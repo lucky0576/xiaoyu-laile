@@ -19,7 +19,7 @@ export const COMPANY = {
   /** 对外品牌名 */
   brand: '小鱼来了',
   /** 统一社会信用代码（18 位） */
-  creditCode: '91330108MAKRA7J83D',
+  creditCode: '91330108MAKRA7183D',
   /** 企业类型 */
   type: '有限责任公司（自然人独资）',
   /** 法定代表人 */

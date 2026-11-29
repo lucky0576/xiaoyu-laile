@@ -23,7 +23,7 @@
 
     <view class="foot">
       运营主体：杭州硕鱼科技有限公司<br />
-      统一社会信用代码：91330108MAKRA7J83D
+      统一社会信用代码：91330108MAKRA7183D
     </view>
   </view>
 </template>

@@ -23,7 +23,7 @@ import { onLoad } from '@dcloudio/uni-app';
 
 const COMPANY = {
   name: '杭州硕鱼科技有限公司',
-  creditCode: '91330108MAKRA7J83D',
+  creditCode: '91330108MAKRA7183D',
   address: '浙江省杭州市滨江区西兴街道滨文路7号1幢24楼2402-4室',
   legalPerson: '卢云',
   phone: '13456693544',

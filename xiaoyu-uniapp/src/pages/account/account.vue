@@ -35,7 +35,7 @@
 
     <view class="foot">
       小鱼来了 · 杭州硕鱼科技有限公司
-      <view class="tiny">统一社会信用代码 91330108MAKRA7J83D</view>
+      <view class="tiny">统一社会信用代码 91330108MAKRA7183D</view>
     </view>
   </view>
 </template>
