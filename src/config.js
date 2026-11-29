@@ -206,8 +206,20 @@ export const config = {
   /* 微信：公众号（网页授权 + JS-SDK 分享）与开放平台（扫码/APP 登录）  */
   /* ---------------------------------------------------------------- */
   wechat: {
+    /*
+     * 双号矩阵：
+     *   服务号（WECHAT_APP_ID）—— 做功能：网页授权登录、自定义分享、场景对接
+     *   订阅号（WECHAT_SUB_APP_ID）—— 做内容：每天 1 次群发 × 8 篇
+     *
+     * 为什么分开：服务号群发每自然月只有 4 次，撑不起「每天发内容」；
+     * 订阅号每天 1 次正好补上。两者各有一个 AppID，互不干扰。
+     */
     appId: env('WECHAT_APP_ID', ''),
     appSecret: env('WECHAT_APP_SECRET', ''),
+    /** 订阅号：用于每日内容分发（每天 1 次群发） */
+    subAppId: env('WECHAT_SUB_APP_ID', ''),
+    subAppSecret: env('WECHAT_SUB_APP_SECRET', ''),
+    subToken: env('WECHAT_SUB_TOKEN', ''),
     /** 开放平台网站应用，用于 PC 扫码登录 */
     openAppId: env('WECHAT_OPEN_APP_ID', ''),
     openAppSecret: env('WECHAT_OPEN_APP_SECRET', ''),

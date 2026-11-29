@@ -362,11 +362,13 @@ function selectThemedIssue({ candidates, themeCfg, size, d }) {
  *   date      期号日期 YYYY-MM-DD（默认今天）
  *   dryRun    不去重（预览用）
  */
-export function selectIssue({ size = 8, date = '', dryRun = false, theme = '' } = {}) {
+export function selectIssue({ size = 8, date = '', dryRun = false, theme = '', excludeIds = null } = {}) {
   const d = date || new Date().toISOString().slice(0, 10);
   const dayStart = Date.parse(d + 'T00:00:00Z') || nowMs();
   // 按月排产时同一主题的相邻期可能隔 7 天以上，去重窗口放宽到 20 天
   const pushed = dryRun ? new Set() : recentlyPushedIds(theme ? 20 : 7);
+  // 每日排产时，前面几天已经排掉的条目也要排除，避免同一周反复推同一条
+  if (excludeIds && excludeIds.size) for (const id of excludeIds) pushed.add(id);
   const themeCfg = themeByKey(theme);
   const themeCats = themeCfg ? themeCfg.categories : null;
 
@@ -612,6 +614,99 @@ export function listIssues(limit = 30) {
 }
 
 /* ------------------------------------------------------------------ */
+/* 每日排产（订阅号用：每天 1 次群发 × 8 篇）                          */
+/* ------------------------------------------------------------------ */
+
+function addDays(isoDate, n) {
+  const t = Date.parse(isoDate + 'T00:00:00Z');
+  return new Date(t + n * DAY).toISOString().slice(0, 10);
+}
+
+/**
+ * 订阅号每日排产：从 startDate 起连续 days 天，每天 8 条，类型均衡。
+ *
+ * 与服务号月度规划的区别：
+ *   · 不做主题（每天都发，主题化反而重复）
+ *   · 必须保证「同一周内不重复推同一条」——否则读者第二天又看到一样的内容
+ *   · 状态按日期判断：过去=错过，今天=待发，未来=计划中
+ */
+export function buildDailyPlan({ startDate = '', days = 7 } = {}) {
+  const today = new Date().toISOString().slice(0, 10);
+  const start = startDate || today;
+  const n = Math.max(1, Math.min(days, 14));
+
+  const published = issuesCol()
+    .all()
+    .filter((x) => x.channel !== 'service' && String(x.date || '') >= addDays(start, -30));
+
+  const publishedDates = new Set(published.map((p) => String(p.date || '')));
+  const usedIds = new Set(recentlyPushedIds(30));
+
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const d = addDays(start, i);
+    let status;
+    if (publishedDates.has(d)) status = 'done';
+    else if (d < today) status = 'missed';
+    else if (d === today) status = 'due';
+    else status = 'planned';
+
+    let preview = null;
+    if (status !== 'done') {
+      try {
+        const sel = selectIssue({ size: 8, date: d, dryRun: true, excludeIds: usedIds });
+        for (const x of sel.items) usedIds.add(x.item.id);
+        preview = {
+          size: sel.size,
+          headline: sel.headline
+            ? {
+                id: sel.headline.item.id,
+                title: displayTitle(sel.headline.item),
+                category: sel.headline.item.category,
+              }
+            : null,
+          others: sel.others.map((x) => ({
+            id: x.item.id,
+            title: displayTitle(x.item),
+            category: x.item.category,
+            categoryName: (CATEGORY_META[x.item.category] || {}).name || x.item.category,
+          })),
+          byCategory: sel.items.reduce((acc, x) => {
+            const k = (CATEGORY_META[x.item.category] || {}).name || x.item.category;
+            acc[k] = (acc[k] || 0) + 1;
+            return acc;
+          }, {}),
+        };
+      } catch {
+        preview = null;
+      }
+    }
+
+    out.push({
+      date: d,
+      weekday: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][new Date(d + 'T00:00:00Z').getUTCDay()],
+      status,
+      preview,
+    });
+  }
+
+  return {
+    account: 'subscription',
+    startDate: start,
+    days: n,
+    items: out,
+    summary: {
+      total: out.length,
+      done: out.filter((x) => x.status === 'done').length,
+      due: out.filter((x) => x.status === 'due').length,
+      planned: out.filter((x) => x.status === 'planned').length,
+      missed: out.filter((x) => x.status === 'missed').length,
+      articlesPerDay: 8,
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /* 月度规划（方案 B 核心）                                             */
 /* ------------------------------------------------------------------ */
 
@@ -709,12 +804,85 @@ export function buildMonthlyPlan(year, month) {
   };
 }
 
+/* ------------------------------------------------------------------ */
+/* 排产提醒                                                            */
+/* ------------------------------------------------------------------ */
+
+/** 提醒去重：同一期同一天只提醒一次 */
+const remindCol = () => db.collection('wechat_remind_log');
+
+function alreadyReminded(key) {
+  const today = new Date().toISOString().slice(0, 10);
+  return Boolean(remindCol().findOne((x) => x.key === key && x.date === today));
+}
+
+function markReminded(key, title) {
+  try {
+    remindCol().insert({ id: newId('wrl'), key, date: new Date().toISOString().slice(0, 10), title });
+    db.flush();
+  } catch { /* 忽略 */ }
+}
+
+/**
+ * 检查有没有「该发还没发」的期，给管理员发站内通知。
+ *
+ * 为什么需要：服务号一个月只有 4 次额度，错过一期等于这个月的内容节奏断了。
+ * 靠人记不靠谱，所以让系统在时间窗内反复提醒，直到标记已发布为止。
+ */
+export function remindDueIssues() {
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth() + 1;
+  const today = now.toISOString().slice(0, 10);
+  const dayOfMonth = now.getUTCDate();
+
+  const out = { service: [], subscription: [] };
+
+  // ① 服务号：本月 4 期里，已过建议日但还没发的
+  try {
+    const plan = buildMonthlyPlan(year, month);
+    for (const it of plan.issues || []) {
+      if (it.status !== 'overdue') continue;
+      const key = `svc:${year}-${month}:${it.theme.key}`;
+      if (alreadyReminded(key)) continue;
+      out.service.push({
+        key,
+        title: `公众号「${it.theme.name}」逾期未发`,
+        body: `建议发送日 ${it.suggestedDate}（${it.theme.dayHint}），已过 ${dayOfMonth - Number(it.suggestedDate.slice(8, 10))} 天。`
+          + `本月还有 ${plan.summary.pending + plan.summary.overdue} 期待发。`,
+      });
+      markReminded(key, it.theme.name);
+    }
+  } catch { /* 忽略 */ }
+
+  // ② 订阅号：今天该发但还没发（如果配了订阅号才提醒）
+  try {
+    const dp = buildDailyPlan({ days: 1 });
+    const todayItem = (dp.items || [])[0];
+    if (todayItem && todayItem.status === 'due') {
+      const key = `sub:${today}`;
+      if (!alreadyReminded(key)) {
+        out.subscription.push({
+          key,
+          title: '订阅号今日 8 条待发布',
+          body: `今天（${today}）的每日内容还没发，进「公众号排产」生成即可。`,
+        });
+        markReminded(key, '今日每日内容');
+      }
+    }
+  } catch { /* 忽略 */ }
+
+  return out;
+}
+
 export default {
   CATEGORY_META,
   ISSUE_THEMES,
   themeByKey,
   selectIssue,
   buildMonthlyPlan,
+  buildDailyPlan,
+  remindDueIssues,
   buildArticle,
   getArticle,
   buildIssue,

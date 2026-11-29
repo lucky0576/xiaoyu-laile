@@ -1014,3 +1014,62 @@
   font-size: 13px; line-height: 1.75; color: #333d4d;
   max-height: 260px; overflow-y: auto;
 }
+
+/* ---- 公众号排产：双号状态 ---- */
+.wxi-acc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.wxi-acc-card {
+  padding: 12px 14px; border-radius: 12px; background: #fff;
+  border: 1px solid #eef2f9;
+}
+.wxi-acc-card.on { border-color: #07c160; box-shadow: 0 2px 10px rgba(7, 193, 96, .1); }
+.wxi-acc-t { font-size: 13px; font-weight: 800; color: #16202e; }
+.wxi-acc-r { margin-top: 5px; font-size: 11px; color: #7a8798; line-height: 1.55; }
+.wxi-acc-l { margin-top: 4px; font-size: 11px; color: #1a6dff; font-weight: 600; }
+.wxi-acc-id { margin-top: 6px; font-size: 10.5px; color: #a8b4c8; }
+
+/* ---- 标签页 ---- */
+.wxi-tabs { display: flex; gap: 8px; margin: 14px 0 4px; }
+.wxi-tab {
+  padding: 9px 16px; border-radius: 10px; background: #fff;
+  border: 1px solid #e2e9f4; color: #51617a; font-size: 12.5px;
+  cursor: pointer; white-space: nowrap;
+}
+.wxi-tab.active { background: #07c160; border-color: #07c160; color: #fff; font-weight: 700; }
+.wxi-panel.hide { display: none; }
+
+/* ---- 订阅号：每日排产 ---- */
+.wxi-daily-head { display: flex; align-items: center; margin: 14px 0 10px; }
+.wxi-daily-t { font-size: 14px; font-weight: 800; color: #16202e; }
+.wxi-daily { display: flex; flex-direction: column; gap: 10px; }
+.wxi-day {
+  padding: 13px 15px; border-radius: 13px; background: #fff;
+  border: 1px solid #eef2f9; border-left: 4px solid #c5cfe0;
+}
+.wxi-day.due { border-left-color: #07c160; box-shadow: 0 2px 10px rgba(7, 193, 96, .1); }
+.wxi-day.done { border-left-color: #07c160; background: #fbfffd; }
+.wxi-day.missed { border-left-color: #d33; background: #fffafa; }
+.wxi-day.planned { border-left-color: #1a6dff; }
+.wxi-day-head { display: flex; align-items: center; gap: 9px; }
+.wxi-day-date { font-size: 14px; font-weight: 800; color: #16202e; }
+.wxi-day-week { font-size: 11.5px; color: #8a9bb5; }
+.wxi-day-body { margin-top: 9px; }
+.wxi-day-cats { margin-top: 7px; font-size: 11px; color: #8a9bb5; }
+.wxi-day-done { margin-top: 8px; font-size: 12px; color: #1f8a4c; }
+
+/* ---- 封面图弹层 ---- */
+.wxi-cover-box { max-width: 960px; }
+.wxi-cover-body {
+  padding: 24px; display: flex; flex-direction: column; align-items: center;
+  gap: 14px; background: #f4f7fc; overflow: auto;
+}
+.wxi-cover-canvas {
+  max-width: 100%; height: auto; display: block;
+  border-radius: 10px; box-shadow: 0 6px 24px rgba(10, 20, 40, .18);
+  background: #0b2a5b;
+}
+.wxi-cover-tip { font-size: 12px; color: #7a8798; }
+
+@media (max-width: 600px) {
+  .wxi-acc { grid-template-columns: 1fr; }
+  .wxi-cover-body { padding: 14px; }
+}

@@ -61,4 +61,41 @@ export function wechatStatus() {
   };
 }
 
-export default { wechatStatus };
+export default { wechatStatus, wechatAccounts };
+
+/**
+ * 双号矩阵状态。
+ *   服务号：做功能（网页授权登录、自定义分享）—— 群发每月 4 次
+ *   订阅号：做内容（每天 1 次 × 8 篇）
+ */
+export function wechatAccounts() {
+  const svc = config.wechat;
+  const mask = (v) => {
+    const t = String(v || '');
+    if (!t) return '';
+    return t.length <= 8 ? `${t.slice(0, 2)}****` : `${t.slice(0, 6)}****${t.slice(-2)}`;
+  };
+  const one = (appId, appSecret, token) => ({
+    configured: Boolean(appId && appSecret),
+    hasToken: Boolean(token),
+    appIdMasked: mask(appId),
+  });
+  return {
+    service: {
+      name: '服务号',
+      role: '功能：网页授权登录 · 自定义分享 · 场景对接',
+      contentRule: '群发每自然月 4 次，每次最多 8 篇',
+      maxPerMonth: 32,
+      ...one(svc.appId, svc.appSecret, svc.token),
+    },
+    subscription: {
+      name: '订阅号',
+      role: '内容：每天 1 次群发 × 8 篇',
+      contentRule: '群发每天 1 次，每次最多 8 篇',
+      maxPerMonth: 240,
+      ...one(svc.subAppId, svc.subAppSecret, svc.subToken),
+    },
+    verified: false,
+    note: '两个号都需要完成微信认证，群发/发布接口才可用。未认证期间只能生成内容后手动发布。',
+  };
+}

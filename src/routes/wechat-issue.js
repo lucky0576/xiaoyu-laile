@@ -16,6 +16,7 @@
 import { httpError } from '../http/app.js';
 import { data, fail, num, mustAuth } from './_util.js';
 import svc from '../services/wechat-issue.js';
+import * as wechatStatus from '../services/wechat-status.js';
 
 function mustAdmin(req) {
   const user = mustAuth(req);
@@ -62,6 +63,9 @@ export default function registerWeChatIssueRoutes(app) {
   /* ---------------- 公开：限制说明 ---------------- */
   app.get('/api/wechat/publish-limits', (req, res) => data(res, LIMITS));
 
+  /** 双号矩阵状态（服务号做功能 / 订阅号做内容） */
+  app.get('/api/wechat/accounts', (req, res) => data(res, wechatStatus.wechatAccounts()));
+
   /* ---------------- 管理端 ---------------- */
   app.get('/api/admin/wechat/categories', (req, res) => {
     mustAdmin(req);
@@ -77,6 +81,16 @@ export default function registerWeChatIssueRoutes(app) {
     const y = Math.max(2020, Math.min(year, 2100));
     const m = Math.max(1, Math.min(month, 12));
     return data(res, svc.buildMonthlyPlan(y, m));
+  });
+
+  /** 订阅号每日排产：未来 N 天，每天 8 条 */
+  app.get('/api/admin/wechat/daily-plan', (req, res) => {
+    mustAdmin(req);
+    const plan = svc.buildDailyPlan({
+      startDate: String(req.query.startDate || '').slice(0, 10),
+      days: num(req.query.days, 7),
+    });
+    return data(res, plan);
   });
 
   /** 主题清单 */

@@ -22,6 +22,7 @@ import backupSvc from './src/services/backup.js';
 import bidReminders from './src/services/bid-reminders.js';
 import biddingZj from './src/services/bidding-zj.js';
 import hzCrawl from './src/services/hz-crawl.js';
+import wechatIssue from './src/services/wechat-issue.js';
 import { seedIfEmpty } from './scripts/seed.js';
 
 /*
@@ -141,6 +142,36 @@ function startJobs() {
    *   首页是服务端渲染，直接 GET 就能拿到通知列表（零依赖，不需要浏览器）。
    *   每 2 小时检查一次是否到点（默认间隔 20 小时），避免重启后立刻跑。
    */
+  /* 公众号排产提醒：服务号每月 4 期是稀缺额度，错过一期整月节奏就断了。
+   * 每 6 小时检查一次，有「该发未发」的期就通知管理员（同一天同一期只提醒一次）。
+   */
+  run('wechat-issue-remind', () => {
+    let r;
+    try {
+      r = wechatIssue.remindDueIssues();
+    } catch (err) {
+      console.warn('[job:wechat-issue-remind] 检查失败:', err.message);
+      return {};
+    }
+    const due = [...(r.service || []), ...(r.subscription || [])];
+    if (!due.length) return {};
+    // 找管理员（isAdmin 的用户）
+    const admins = db.collection('users').all().filter((u) => u && u.isAdmin && !u.banned);
+    for (const item of due) {
+      for (const a of admins) {
+        notifySvc.notify({
+          userId: a.id,
+          type: 'system',
+          title: item.title,
+          body: item.body,
+          link: '#/admin-wechat-issue',
+          meta: { channel: 'wechat-issue', key: item.key },
+        });
+      }
+    }
+    return { reminded: due.length, admins: admins.length };
+  }, 6 * 60 * 60_000);
+
   run('hz-crawl', () => {
     if (!hzCrawl.isDue(20)) return {};
     hzCrawl
