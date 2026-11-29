@@ -627,6 +627,14 @@ export const service = {
   adminHzCrawlNow: () => api.post('/api/admin/hz-policy/crawl', {}),
   hzPolicyCrawlStatus: () => api.get('/api/hz-policy/crawl-status'),
 
+  /* ---------------- 公众号内容排产 ---------------- */
+  wechatPublishLimits: () => api.get('/api/wechat/publish-limits'),
+  adminWechatIssue: (query) => api.get('/api/admin/wechat/issue', query),
+  adminWechatIssuePreview: (query) => api.get('/api/admin/wechat/issue/preview', query),
+  adminWechatArticle: (id) => api.get(`/api/admin/wechat/article/${encodeURIComponent(id)}`),
+  adminWechatMark: (body) => api.post('/api/admin/wechat/issue/mark', body),
+  adminWechatIssues: (query) => api.get('/api/admin/wechat/issues', query),
+
   /* 管理端：场景广场交易 */
   adminHzNeeds: (query) => api.get('/api/admin/hangzhou/needs', query),
   adminHzNeedCreate: (body) => api.post('/api/admin/hangzhou/needs', body),

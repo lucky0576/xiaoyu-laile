@@ -1,0 +1,142 @@
+/**
+ * 小鱼来了 — 公众号内容排产接口
+ *
+ * 公开（只读限制说明）：
+ *   GET  /api/wechat/publish-limits          微信发布次数/权限的真实限制
+ *
+ * 管理端：
+ *   GET  /api/admin/wechat/issue             预览某一期（含正文 HTML）
+ *   GET  /api/admin/wechat/issue/preview     选品列表（轻量，不含 HTML）
+ *   GET  /api/admin/wechat/article/:id       单条图文
+ *   POST /api/admin/wechat/issue/mark        标记某期已推送（用于 7 天去重）
+ *   GET  /api/admin/wechat/issues            历史期数
+ *   GET  /api/admin/wechat/categories        类型配置
+ */
+
+import { httpError } from '../http/app.js';
+import { data, fail, num, mustAuth } from './_util.js';
+import svc from '../services/wechat-issue.js';
+
+function mustAdmin(req) {
+  const user = mustAuth(req);
+  if (!user.isAdmin) throw httpError(403, '需要管理员权限');
+  return user;
+}
+
+/**
+ * 微信的发布限制（2026-11 核对官方文档）：
+ *   服务号群发：每自然月 4 次，每次最多 8 篇
+ *   订阅号群发：每天 1 次，每次最多 8 篇
+ *   「发布」接口（不推送）：2025-07 起对企业未认证账号收回权限
+ *
+ * 把这个如实暴露给前端，避免运营以为「配好了就能每天发 8 条」。
+ */
+const LIMITS = {
+  serviceAccount: {
+    name: '服务号',
+    massPerMonth: 4,
+    articlesPerMass: 8,
+    maxPerMonth: 32,
+    massToAll: '每月 4 次推送，每次最多 8 篇',
+    publish: '「发布」接口可发多条但不推送，只进历史消息；企业未认证账号自 2025-07 起被收回该权限',
+  },
+  subscriptionAccount: {
+    name: '订阅号',
+    massPerDay: 1,
+    articlesPerMass: 8,
+    maxPerDay: 8,
+    massToAll: '每天 1 次推送，每次最多 8 篇',
+    publish: '同上，需认证',
+  },
+  current: {
+    accountType: '服务号',
+    verified: false,
+    // 未认证时连群发接口都调不了
+    canMassSend: false,
+    canPublish: false,
+    note: '公众号尚未完成微信认证，群发与发布接口均不可用。现阶段只能生成内容后在公众号后台手动发布。',
+  },
+};
+
+export default function registerWeChatIssueRoutes(app) {
+  /* ---------------- 公开：限制说明 ---------------- */
+  app.get('/api/wechat/publish-limits', (req, res) => data(res, LIMITS));
+
+  /* ---------------- 管理端 ---------------- */
+  app.get('/api/admin/wechat/categories', (req, res) => {
+    mustAdmin(req);
+    return data(res, { items: svc.CATEGORY_META });
+  });
+
+  /** 选品预览（轻量，不带 HTML） */
+  app.get('/api/admin/wechat/issue/preview', (req, res) => {
+    mustAdmin(req);
+    const size = Math.max(1, Math.min(num(req.query.size, 8), 8));
+    const sel = svc.selectIssue({
+      size,
+      date: String(req.query.date || '').slice(0, 10),
+      dryRun: req.query.dryRun === '1',
+    });
+    return data(res, {
+      date: sel.date,
+      size: sel.size,
+      stats: sel.stats,
+      items: sel.items.map((x) => {
+        const a = svc.buildArticle(x.item);
+        return {
+          id: a.id,
+          category: a.category,
+          categoryName: a.categoryName,
+          title: a.title,
+          digest: a.digest,
+          facts: a.facts,
+          url: a.url,
+          coverUrl: a.coverUrl,
+          score: x.score,
+        };
+      }),
+    });
+  });
+
+  /** 完整一期（含正文 HTML，可直接复制） */
+  app.get('/api/admin/wechat/issue', (req, res) => {
+    mustAdmin(req);
+    const size = Math.max(1, Math.min(num(req.query.size, 8), 8));
+    const issue = svc.buildIssue({
+      size,
+      date: String(req.query.date || '').slice(0, 10),
+      dryRun: req.query.dryRun === '1',
+    });
+    return data(res, issue);
+  });
+
+  /** 单条图文（含正文 HTML） */
+  app.get('/api/admin/wechat/article/:id', (req, res) => {
+    mustAdmin(req);
+    const a = svc.getArticle(req.params.id);
+    if (!a) return fail(res, '信息不存在', 404, 'not_found');
+    return data(res, { article: a });
+  });
+
+  /** 标记已推送 */
+  app.post('/api/admin/wechat/issue/mark', (req, res) => {
+    mustAdmin(req);
+    const body = req.body || {};
+    const items = Array.isArray(body.items) ? body.items : [];
+    if (!items.length) return fail(res, '没有要标记的内容', 400, 'empty');
+    const doc = svc.markIssuePublished(
+      { date: body.date || new Date().toISOString().slice(0, 10), items },
+      { channel: body.channel || 'manual' },
+    );
+    return data(res, { issue: doc });
+  });
+
+  /** 历史期数 */
+  app.get('/api/admin/wechat/issues', (req, res) => {
+    mustAdmin(req);
+    const items = svc.listIssues(num(req.query.limit, 30));
+    return data(res, { items, total: items.length });
+  });
+
+  return app;
+}

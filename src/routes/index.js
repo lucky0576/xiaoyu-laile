@@ -21,6 +21,7 @@ import registerDramaRoutes from './dramas.js';
 import registerZhejiangRoutes from './zhejiang.js';
 import registerHangzhouRoutes from './hangzhou.js';
 import registerHzPolicyRoutes from './hzpolicy.js';
+import registerWeChatIssueRoutes from './wechat-issue.js';
 
 export default function registerRoutes(app) {
   registerCoreRoutes(app);
@@ -43,5 +44,6 @@ export default function registerRoutes(app) {
   registerZhejiangRoutes(app);
   registerHangzhouRoutes(app);
   registerHzPolicyRoutes(app);
+  registerWeChatIssueRoutes(app);
   return app;
 }

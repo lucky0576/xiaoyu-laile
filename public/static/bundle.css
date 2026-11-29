@@ -10817,6 +10817,99 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 .hpadm-form .req { color: #d33; }
 .hpadm-form .input, .hpadm-form .textarea { width: 100%; box-sizing: border-box; }
 
+/* ================================================================== */
+/* 公众号内容排产  #/admin-wechat-issue                                */
+/* ================================================================== */
+.wxi-page { padding-bottom: 40px; }
+.wxi-hero {
+  padding: 18px; border-radius: 16px;
+  background: linear-gradient(135deg, #07c160, #059a4c);
+  color: #fff;
+}
+.wxi-hero-t { font-size: 20px; font-weight: 800; }
+.wxi-hero-s { margin-top: 7px; font-size: 12.5px; opacity: .9; }
+
+/* 限制说明 */
+.wxi-warn {
+  margin-top: 14px; padding: 14px 16px; border-radius: 12px;
+  background: #fff8ec; border: 1px solid #ffe3bd;
+}
+.wxi-warn-t { font-size: 13.5px; font-weight: 800; color: #b45309; }
+.wxi-warn-l { margin: 8px 0 0; padding-left: 18px; }
+.wxi-warn-l li { font-size: 12px; color: #7a5a2e; line-height: 1.8; margin-bottom: 4px; }
+.wxi-warn-l b { color: #c0392b; }
+.wxi-warn-s {
+  margin-top: 10px; padding-top: 9px; border-top: 1px dashed #ffd9a8;
+  font-size: 11.5px; color: #8a6a3a; line-height: 1.75;
+}
+
+.wxi-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 10px; }
+
+/* 文章卡片 */
+.wxi-list { display: flex; flex-direction: column; gap: 10px; }
+.wxi-card {
+  padding: 13px 14px; border-radius: 13px; background: #fff;
+  border: 1px solid #eef2f9; box-shadow: 0 2px 8px rgba(0, 0, 0, .04);
+}
+.wxi-card.headline { border-color: #07c160; box-shadow: 0 3px 12px rgba(7, 193, 96, .12); }
+.wxi-card-head { display: flex; align-items: center; gap: 7px; }
+.wxi-badge {
+  padding: 2px 9px; border-radius: 5px; color: #fff;
+  font-size: 10.5px; font-weight: 700;
+}
+.wxi-tag-head {
+  padding: 2px 8px; border-radius: 5px; background: #07c160;
+  color: #fff; font-size: 10.5px; font-weight: 700;
+}
+.wxi-tag-sub { font-size: 10.5px; color: #93a3bb; }
+.wxi-idx { margin-left: auto; font-size: 11px; color: #c5cfe0; font-weight: 700; }
+.wxi-title { margin-top: 8px; font-size: 14px; font-weight: 700; color: #16202e; line-height: 1.55; }
+.wxi-digest { margin-top: 6px; font-size: 12px; color: #7a8798; line-height: 1.7; }
+.wxi-ops { display: flex; gap: 7px; margin-top: 10px; }
+.wxi-op {
+  padding: 6px 13px; border-radius: 7px; border: 1px solid #e2e9f4;
+  background: #fff; color: #51617a; font-size: 11.5px; cursor: pointer;
+  text-decoration: none; text-align: center;
+}
+.wxi-op.primary { background: #07c160; border-color: #07c160; color: #fff; font-weight: 600; }
+
+/* 历史 */
+.wxi-hist { margin-top: 20px; }
+.wxi-hist-t { font-size: 12.5px; font-weight: 700; color: #51617a; margin-bottom: 8px; }
+.wxi-hist-row {
+  display: flex; gap: 14px; padding: 9px 12px; border-radius: 9px;
+  background: #f8fafd; font-size: 11.5px; color: #51617a; margin-bottom: 6px;
+}
+
+/* 预览弹层 */
+.wxi-modal {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(10, 15, 25, .55);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.wxi-modal.hide { display: none; }
+.wxi-modal-box {
+  width: 100%; max-width: 720px; max-height: 88vh;
+  background: #fff; border-radius: 14px; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.wxi-modal-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 11px 14px; border-bottom: 1px solid #eef2f9;
+  font-size: 12.5px; font-weight: 700; color: #16202e;
+}
+.wxi-modal-bar > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wxi-modal-body {
+  padding: 18px 20px 26px; overflow-y: auto;
+  font-size: 15px; line-height: 1.8; color: #333d4d;
+}
+.wxi-modal-body a { color: #1a6dff; }
+
+@media (max-width: 430px) {
+  .wxi-modal-box { max-height: 92vh; }
+  .wxi-modal-body { padding: 14px 15px 22px; }
+}
+
 /* ==== hangzhou.css ==== */
 /* ================================================================== */
 /* 杭州 AI+X 场景供需对接                                              */
