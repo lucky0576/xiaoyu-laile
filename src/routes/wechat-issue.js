@@ -68,6 +68,23 @@ export default function registerWeChatIssueRoutes(app) {
     return data(res, { items: svc.CATEGORY_META });
   });
 
+  /** 月度规划：4 期主题 + 每期选品概要 + 已发/待发/逾期状态 */
+  app.get('/api/admin/wechat/plan', (req, res) => {
+    mustAdmin(req);
+    const now = new Date();
+    const year = num(req.query.year, now.getUTCFullYear());
+    const month = num(req.query.month, now.getUTCMonth() + 1);
+    const y = Math.max(2020, Math.min(year, 2100));
+    const m = Math.max(1, Math.min(month, 12));
+    return data(res, svc.buildMonthlyPlan(y, m));
+  });
+
+  /** 主题清单 */
+  app.get('/api/admin/wechat/themes', (req, res) => {
+    mustAdmin(req);
+    return data(res, { items: svc.ISSUE_THEMES });
+  });
+
   /** 选品预览（轻量，不带 HTML） */
   app.get('/api/admin/wechat/issue/preview', (req, res) => {
     mustAdmin(req);
@@ -76,6 +93,7 @@ export default function registerWeChatIssueRoutes(app) {
       size,
       date: String(req.query.date || '').slice(0, 10),
       dryRun: req.query.dryRun === '1',
+      theme: String(req.query.theme || '').slice(0, 20),
     });
     return data(res, {
       date: sel.date,
@@ -106,6 +124,7 @@ export default function registerWeChatIssueRoutes(app) {
       size,
       date: String(req.query.date || '').slice(0, 10),
       dryRun: req.query.dryRun === '1',
+      theme: String(req.query.theme || '').slice(0, 20),
     });
     return data(res, issue);
   });
@@ -126,7 +145,7 @@ export default function registerWeChatIssueRoutes(app) {
     if (!items.length) return fail(res, '没有要标记的内容', 400, 'empty');
     const doc = svc.markIssuePublished(
       { date: body.date || new Date().toISOString().slice(0, 10), items },
-      { channel: body.channel || 'manual' },
+      { channel: body.channel || 'manual', themeKey: body.themeKey || '', themeName: body.themeName || '' },
     );
     return data(res, { issue: doc });
   });

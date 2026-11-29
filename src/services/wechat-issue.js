@@ -40,6 +40,59 @@ export const CATEGORY_META = {
   bounty: { name: '悬赏', icon: '🎯', color: '#f59e0b', quota: 1 },
 };
 
+/* ------------------------------------------------------------------ */
+/* 月度主题（方案 B：服务号每月只有 4 次群发，必须主题化）              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 服务号一个月只有 4 次推送机会，这是稀缺资源。
+ * 如果每次都是「随机 8 条」，读者看不出规律，也不会形成期待。
+ * 所以固定成 4 个主题、固定在每月的几个时间窗发，让读者养成习惯。
+ */
+export const ISSUE_THEMES = [
+  {
+    key: 'policy',
+    no: 1,
+    name: '政策月报',
+    subtitle: '本月可申报的补贴与扶持政策',
+    dayHint: '每月 1—5 日',
+    categories: ['subsidy', 'project'],
+    why: '企业最关心「能拿多少钱」。月初发，正好对上申报窗口期。',
+  },
+  {
+    key: 'business',
+    no: 2,
+    name: '商机速递',
+    subtitle: '本月招投标精选与贸易供需',
+    dayHint: '每月 8—12 日',
+    categories: ['bidding', 'trade'],
+    why: '招标金额、截止时间一目了然，帮企业找订单。',
+  },
+  {
+    key: 'project',
+    no: 3,
+    name: '项目精选',
+    subtitle: '优质项目与融资需求',
+    dayHint: '每月 15—20 日',
+    categories: ['project', 'tech'],
+    why: '有融资需求的项目 + 找合作的项目，吸引投资人和服务商。',
+  },
+  {
+    key: 'review',
+    no: 4,
+    name: '月末盘点',
+    subtitle: '科技成果 · 活动 · 平台动态',
+    dayHint: '每月 22—28 日',
+    categories: ['tech', 'event', 'bounty', 'subsidy', 'project', 'trade', 'bidding'],
+    balanced: true,
+    why: '本月值得关注的成果与活动，展示平台生态与专业度。',
+  },
+];
+
+export function themeByKey(key) {
+  return ISSUE_THEMES.find((t) => t.key === key) || null;
+}
+
 /** 编排顺序：头条优先从这些类型里挑 */
 const HEADLINE_ORDER = ['project', 'subsidy', 'trade', 'tech', 'bidding', 'event', 'bounty'];
 
@@ -195,16 +248,127 @@ function scoreItem(item, dayStart) {
 }
 
 /**
+ * 主题模式的选品。
+ *
+ * 与常规模式的区别：
+ *   · 候选池先按主题类型切分，主题内的优先
+ *   · 头条强制取主题的第一类型（如政策月报的头条必须是补贴/政策类）
+ *   · 主题内单类型上限放松到 3，避免只有一两类时凑不满
+ *   · 主题内不够才用主题外补位，并在返回里标注补位数量
+ */
+function selectThemedIssue({ candidates, themeCfg, size, d }) {
+  const CAT_CAP_RELAXED = 3;
+  const cats = themeCfg.categories;
+  const primary = cats[0];
+
+  const inTheme = candidates.filter((c) => cats.includes(c.item.category));
+  const outTheme = candidates.filter((c) => !cats.includes(c.item.category));
+
+  const picked = [];
+  const ids = new Set();
+  const catCount = {};
+
+  const take = (c, cap) => {
+    const cat = c.item.category;
+    if ((catCount[cat] || 0) >= cap) return false;
+    picked.push(c);
+    ids.add(c.item.id);
+    catCount[cat] = (catCount[cat] || 0) + 1;
+    return true;
+  };
+
+  // ① 头条：严格取主题第一类型
+  const head = inTheme.find((c) => c.item.category === primary) || inTheme[0] || outTheme[0];
+  if (head) take(head, 9);
+
+  /*
+   * ② 主题内取货。
+   *
+   * 两种模式：
+   *   balanced（月末盘点）—— 在主题覆盖的所有类型之间轮取，追求多样性
+   *   其它 —— 主类型封顶 5 条、副类型 3 条。
+   *
+   * 主类型为什么是 5 而不是不限：政策月报的「政策补贴」全库只有 9 条，
+   * 放开会被同一类占满；但也不能只给 3 条，否则会变成「政策月报里只有
+   * 2 条政策、其余全是补位的招投标」，名不副实。5 是两种失败中间的取值。
+   */
+  const PRIMARY_CAP = 5;
+  if (themeCfg.balanced) {
+    const byCat = {};
+    for (const c of inTheme) (byCat[c.item.category] = byCat[c.item.category] || []).push(c);
+    const cursor = {};
+    const catList = Object.keys(byCat);
+    let guard = 0;
+    while (picked.length < size && guard++ < 50) {
+      let progressed = false;
+      for (const cat of catList) {
+        if (picked.length >= size) break;
+        const list = byCat[cat];
+        const idx = cursor[cat] || 0;
+        if (idx >= list.length) continue;
+        cursor[cat] = idx + 1;
+        if (take(list[idx], 9)) progressed = true;
+      }
+      if (!progressed) break;
+    }
+  } else {
+    for (const c of inTheme) {
+      if (picked.length >= size) break;
+      if (ids.has(c.item.id)) continue;
+      const cap = c.item.category === primary ? PRIMARY_CAP : CAT_CAP_RELAXED;
+      take(c, cap);
+    }
+  }
+
+  // ③ 主题内不够才补位
+  let filled = 0;
+  for (const c of outTheme) {
+    if (picked.length >= size) break;
+    if (ids.has(c.item.id)) continue;
+    if (take(c, CAT_CAP_RELAXED)) filled++;
+  }
+
+  const items = picked.slice(0, size);
+  return {
+    date: d,
+    theme: {
+      key: themeCfg.key, no: themeCfg.no, name: themeCfg.name,
+      subtitle: themeCfg.subtitle, dayHint: themeCfg.dayHint,
+    },
+    size: items.length,
+    headline: items[0] || null,
+    others: items.slice(1),
+    items,
+    stats: {
+      candidates: candidates.length,
+      themeCandidates: inTheme.length,
+      filledFromOutside: filled,
+      byCategory: Object.fromEntries(
+        Object.entries(
+          candidates.reduce((acc, c) => {
+            acc[c.item.category] = (acc[c.item.category] || 0) + 1;
+            return acc;
+          }, {}),
+        ),
+      ),
+    },
+  };
+}
+
+/**
  * 选出一期内容。
  * @param {object} opts
  *   size      每期条数（默认 8）
  *   date      期号日期 YYYY-MM-DD（默认今天）
  *   dryRun    不去重（预览用）
  */
-export function selectIssue({ size = 8, date = '', dryRun = false } = {}) {
+export function selectIssue({ size = 8, date = '', dryRun = false, theme = '' } = {}) {
   const d = date || new Date().toISOString().slice(0, 10);
   const dayStart = Date.parse(d + 'T00:00:00Z') || nowMs();
-  const pushed = dryRun ? new Set() : recentlyPushedIds(7);
+  // 按月排产时同一主题的相邻期可能隔 7 天以上，去重窗口放宽到 20 天
+  const pushed = dryRun ? new Set() : recentlyPushedIds(theme ? 20 : 7);
+  const themeCfg = themeByKey(theme);
+  const themeCats = themeCfg ? themeCfg.categories : null;
 
   const candidates = listingsCol()
     .all()
@@ -215,8 +379,19 @@ export function selectIssue({ size = 8, date = '', dryRun = false } = {}) {
       return !Number.isFinite(exp) || exp > nowMs();
     })
     .filter((x) => CATEGORY_META[x.category])
-    .map((x) => ({ item: x, score: scoreItem(x, dayStart) }))
+    .map((x) => {
+      let sc = scoreItem(x, dayStart);
+      // 主题优先：命中本期主题类型的加权，其余降权
+      if (themeCats) sc += themeCats.includes(x.category) ? 120 : -80;
+      return { item: x, score: sc };
+    })
     .sort((a, b) => b.score - a.score);
+
+  // 主题模式：走独立路径。主题不是「加权」而是「限定候选池」，
+  // 否则「政策月报」里会混进一堆招投标，读者看不出这是一期政策专题。
+  if (themeCfg) {
+    return selectThemedIssue({ candidates, themeCfg, size, d });
+  }
 
   const byCat = {};
   for (const c of candidates) {
@@ -226,9 +401,10 @@ export function selectIssue({ size = 8, date = '', dryRun = false } = {}) {
   const picked = [];
   const pickedIds = new Set();
 
-  // ① 头条：按优先级找分最高的
+  // ① 头条：按优先级找分最高的（有主题时先走主题内的类型）
   let headline = null;
-  for (const cat of HEADLINE_ORDER) {
+  const headOrder = themeCats ? [...themeCats, ...HEADLINE_ORDER] : HEADLINE_ORDER;
+  for (const cat of headOrder) {
     const list = byCat[cat];
     if (list && list.length) {
       headline = list[0];
@@ -283,6 +459,7 @@ export function selectIssue({ size = 8, date = '', dryRun = false } = {}) {
   const items = picked.slice(0, size);
   return {
     date: d,
+    theme: themeCfg ? { key: themeCfg.key, no: themeCfg.no, name: themeCfg.name, subtitle: themeCfg.subtitle, dayHint: themeCfg.dayHint } : null,
     size: items.length,
     headline: items[0] || null,
     others: items.slice(1),
@@ -397,6 +574,7 @@ export function buildIssue(opts = {}) {
 
   return {
     date: sel.date,
+    theme: sel.theme,
     size: sel.size,
     headline: headline ? { ...headline, html: headline.html + cta } : null,
     others: others.map((a) => ({ ...a, html: a.html + cta })),
@@ -413,6 +591,8 @@ export function markIssuePublished(issue, meta = {}) {
     date: issue.date,
     publishedAt: new Date().toISOString(),
     channel: meta.channel || 'manual',
+    themeKey: meta.themeKey || '',
+    themeName: meta.themeName || '',
     items: issue.items.map((x) => ({
       id: x.item ? x.item.id : x.id,
       category: x.item ? x.item.category : x.category,
@@ -431,9 +611,110 @@ export function listIssues(limit = 30) {
   return all.slice(0, limit);
 }
 
+/* ------------------------------------------------------------------ */
+/* 月度规划（方案 B 核心）                                             */
+/* ------------------------------------------------------------------ */
+
+function monthRange(year, month) {
+  const start = new Date(Date.UTC(year, month - 1, 1));
+  const end = new Date(Date.UTC(year, month, 0));
+  return {
+    startDate: start.toISOString().slice(0, 10),
+    endDate: end.toISOString().slice(0, 10),
+    days: end.getUTCDate(),
+  };
+}
+
+/** 每期的建议发送日：取该主题时间窗的中间那天 */
+function suggestedDate(year, month, theme) {
+  const map = { 1: 3, 2: 10, 3: 18, 4: 25 };
+  const day = map[theme.no] || 1;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * 生成某月的 4 期规划（不含正文 HTML，只有主题与选品概要）。
+ * 同时对照 wechat_issues 里已发布的记录，标出每期是「待发布 / 已发布 / 已过期」。
+ */
+export function buildMonthlyPlan(year, month) {
+  const { startDate, endDate } = monthRange(year, month);
+  const published = issuesCol()
+    .all()
+    .filter((x) => String(x.date || '') >= startDate && String(x.date || '') <= endDate);
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  const issues = ISSUE_THEMES.map((theme) => {
+    const date = suggestedDate(year, month, theme);
+    const done = published.filter((p) => p.themeKey === theme.key);
+    let status = 'pending'; // pending | done | overdue
+    if (done.length) status = 'done';
+    else if (date < today) status = 'overdue';
+
+    let preview = null;
+    if (status !== 'done') {
+      try {
+        const sel = selectIssue({ size: 8, date, theme: theme.key, dryRun: true });
+        preview = {
+          size: sel.size,
+          candidates: sel.stats.candidates,
+          headline: sel.headline
+            ? {
+                id: sel.headline.item.id,
+                title: displayTitle(sel.headline.item),
+                category: sel.headline.item.category,
+                score: sel.headline.score,
+              }
+            : null,
+          others: sel.others.map((x) => ({
+            id: x.item.id,
+            title: displayTitle(x.item),
+            category: x.item.category,
+            categoryName: (CATEGORY_META[x.item.category] || {}).name || x.item.category,
+          })),
+        };
+      } catch {
+        preview = null;
+      }
+    }
+
+    return {
+      theme: {
+        key: theme.key, no: theme.no, name: theme.name, subtitle: theme.subtitle,
+        dayHint: theme.dayHint, why: theme.why, categories: theme.categories,
+      },
+      suggestedDate: date,
+      status,
+      publishedAt: done.length ? done[0].publishedAt : '',
+      publishedItems: done.length ? (done[0].items || []).length : 0,
+      preview,
+    };
+  });
+
+  return {
+    year,
+    month,
+    startDate,
+    endDate,
+    issues,
+    summary: {
+      total: issues.length,
+      done: issues.filter((i) => i.status === 'done').length,
+      pending: issues.filter((i) => i.status === 'pending').length,
+      overdue: issues.filter((i) => i.status === 'overdue').length,
+      articlesPerIssue: 8,
+      monthlyCapacity: 32,
+    },
+  };
+}
+
 export default {
   CATEGORY_META,
+  ISSUE_THEMES,
+  themeByKey,
   selectIssue,
+  buildMonthlyPlan,
   buildArticle,
   getArticle,
   buildIssue,

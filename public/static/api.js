@@ -634,6 +634,8 @@ export const service = {
   adminWechatArticle: (id) => api.get(`/api/admin/wechat/article/${encodeURIComponent(id)}`),
   adminWechatMark: (body) => api.post('/api/admin/wechat/issue/mark', body),
   adminWechatIssues: (query) => api.get('/api/admin/wechat/issues', query),
+  adminWechatPlan: (query) => api.get('/api/admin/wechat/plan', query),
+  adminWechatThemes: () => api.get('/api/admin/wechat/themes'),
 
   /* 管理端：场景广场交易 */
   adminHzNeeds: (query) => api.get('/api/admin/hangzhou/needs', query),

@@ -10910,6 +10910,77 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
   .wxi-modal-body { padding: 14px 15px 22px; }
 }
 
+/* ---- 公众号排产：月度规划 ---- */
+.wxi-month-head {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 16px 0 12px;
+}
+.wxi-nav {
+  padding: 6px 13px; border-radius: 8px; border: 1px solid #e2e9f4;
+  background: #fff; color: #51617a; font-size: 12px; cursor: pointer;
+}
+.wxi-month { font-size: 16px; font-weight: 800; color: #16202e; }
+.wxi-sum { margin-left: auto; font-size: 12px; color: #7a8798; }
+.wxi-sum b { color: #07c160; }
+.wxi-sum b.over { color: #d33; }
+
+.wxi-plan { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.wxi-issue {
+  padding: 15px 16px; border-radius: 14px; background: #fff;
+  border: 1px solid #eef2f9; border-left: 4px solid #1a6dff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .04);
+}
+.wxi-issue.done { border-left-color: #07c160; background: #fbfffd; }
+.wxi-issue.overdue { border-left-color: #d33; background: #fffafa; }
+.wxi-issue-head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.wxi-issue-no {
+  padding: 2px 10px; border-radius: 6px; color: #fff;
+  font-size: 11px; font-weight: 700;
+}
+.wxi-issue-name { font-size: 15px; font-weight: 800; color: #16202e; }
+.wxi-issue-status {
+  margin-left: auto; padding: 2px 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 700;
+}
+.wxi-issue-status.done { background: #e6f7ee; color: #1f8a4c; }
+.wxi-issue-status.pending { background: #eef4ff; color: #1a6dff; }
+.wxi-issue-status.overdue { background: #fde8e8; color: #c92a2a; }
+.wxi-issue-sub { margin-top: 7px; font-size: 11.5px; color: #8a9bb5; }
+.wxi-issue-body { margin-top: 11px; }
+.wxi-issue-line { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 5px; }
+.wxi-issue-line.dim { color: #8a9bb5; font-size: 11.5px; }
+.wxi-mini {
+  flex: none; padding: 1px 7px; border-radius: 4px;
+  background: #07c160; color: #fff; font-size: 10px; font-weight: 700;
+}
+.wxi-mini.sub { background: #c5cfe0; }
+.wxi-issue-t { font-size: 13.5px; font-weight: 700; color: #16202e; line-height: 1.5; }
+.wxi-issue-ops { display: flex; gap: 8px; margin-top: 11px; }
+.wxi-issue-done { margin-top: 10px; font-size: 12px; color: #1f8a4c; }
+.wxi-issue-why {
+  margin-top: 11px; padding-top: 9px; border-top: 1px dashed #eef2f9;
+  font-size: 11.5px; color: #93a3bb; line-height: 1.7;
+}
+.wxi-foot { margin-top: 18px; font-size: 11.5px; color: #a8b4c8; line-height: 1.8; }
+
+/* ---- 一期详情弹层里的文章列表 ---- */
+.wxi-arts { display: flex; flex-direction: column; gap: 14px; }
+.wxi-art {
+  padding: 13px 14px; border-radius: 11px;
+  border: 1px solid #eef2f9; background: #fff;
+}
+.wxi-art-head { display: flex; align-items: center; gap: 8px; }
+.wxi-art-cat { font-size: 11px; color: #8a9bb5; }
+.wxi-art-head .wxi-op { margin-left: auto; padding: 5px 11px; font-size: 11px; }
+.wxi-art-t { margin-top: 8px; font-size: 14px; font-weight: 700; color: #16202e; line-height: 1.5; }
+.wxi-art-d { margin-top: 5px; font-size: 11.5px; color: #8a9bb5; line-height: 1.65; }
+.wxi-art-render {
+  margin-top: 10px; padding: 12px; border-radius: 8px;
+  background: #fafbfd; border: 1px solid #eef2f9;
+  font-size: 13px; line-height: 1.75; color: #333d4d;
+  max-height: 260px; overflow-y: auto;
+}
+
 /* ==== hangzhou.css ==== */
 /* ================================================================== */
 /* 杭州 AI+X 场景供需对接                                              */
