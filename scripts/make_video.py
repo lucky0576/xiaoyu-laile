@@ -1,96 +1,133 @@
 # -*- coding: utf-8 -*-
 """
-合成《小鱼来了 · 融资路演视频》MP4
+合成《小鱼来了 · 融资路演视频》MP4（带配音）
 
-做什么：
-  13 张 1920x1080 画面 + 缓慢推镜（Ken Burns）+ 交叉溶解转场 → H.264 MP4
+流程：
+  1. 每页画面 + 对应旁白音频 → 单独编码成一个片段
+     片段时长 = 音频时长 + 0.7 秒留白（念完不至于立刻被切走）
+  2. 片段用 concat 无损拼接（硬切，保证音画严格同步）
+  3. 首片淡入、末片淡出；每段音频端点做 0.12 秒淡入淡出，消除爆音
 
-为什么没有配音：
-  本机 SAPI 与 WinRT 两套语音栈都不可用（OneCore 引擎报 Internal Speech Error），
-  所以输出「静音成片」。旁白脚本见 docs/小鱼来了-路演视频脚本.md，
-  时长已按旁白字数对齐，导入剪映后加 AI 配音即可严丝合缝。
+为什么硬切不用交叉溶解：
+  有配音时做画面溶解会让两段人声重叠，听起来像结巴。
+  硬切是口播视频的标准做法，靠画面本身的缓推保持不呆板。
+
+配音：Microsoft Edge TTS 神经网络语音 zh-CN-YunyangNeural（云扬，专业播报男声）
+      在服务器上生成（本机没有外网），见 scripts/tts_edge.py
 
 输出：docs/小鱼来了-路演视频.mp4
 """
 import os
+import re
 import subprocess
 import sys
+import glob
 
 ROOT = os.getcwd()
 FRAMES = os.path.join(ROOT, 'data-video', 'frames')
+AUDIO = os.path.join(ROOT, 'data-video', 'audio')
+SEGS = os.path.join(ROOT, 'data-video', 'segs')
 FFMPEG = os.path.join(ROOT, 'data-tools', 'ffmpeg', 'ffmpeg.exe')
 OUT = os.path.join(ROOT, 'docs', '小鱼来了-路演视频.mp4')
 
 FPS = 30
-XFADE = 0.8  # 转场时长（秒）
+PAD = 0.7       # 每段音频后的留白
+FADE = 0.9      # 首尾画面淡入淡出
+AFADE = 0.12    # 音频端点淡入淡出
 
-# 每页时长（秒）：内容多的页给多一点
-DUR = [5.0, 7.0, 7.5, 7.0, 7.5, 7.5, 6.5, 7.0, 6.0, 5.5, 7.0, 6.0, 4.0]
 
-assert os.path.exists(FFMPEG), 'ffmpeg 不存在: ' + FFMPEG
-frames = sorted(f for f in os.listdir(FRAMES) if f.endswith('.png'))
-assert len(frames) == 13, '帧数应为 13，实际 %d' % len(frames)
-assert len(DUR) == 13
+def run(cmd, quiet=True):
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode != 0:
+        print('  ffmpeg 失败:')
+        print((r.stderr or '')[-3000:])
+        sys.exit(1)
+    return r.stderr or ''
 
-total = sum(DUR) - XFADE * (len(DUR) - 1)
-print('  片段 %d 个，总时长 %.1f 秒' % (len(DUR), total))
 
-# ---------- 构造 ffmpeg 命令 ----------
-cmd = [FFMPEG, '-y', '-hide_banner', '-loglevel', 'error']
+def audio_duration(path):
+    """用 ffmpeg -i 解析时长（没有 ffprobe 时最省事的办法）"""
+    out = subprocess.run(
+        [FFMPEG, '-hide_banner', '-i', path],
+        capture_output=True, text=True, encoding='utf-8', errors='replace',
+    ).stderr
+    m = re.search(r'Duration:\s*(\d+):(\d+):(\d+\.\d+)', out)
+    if not m:
+        raise RuntimeError('无法解析时长: ' + path)
+    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
 
-for i, f in enumerate(frames):
-    cmd += ['-loop', '1', '-t', str(DUR[i] + XFADE + 0.5), '-i', os.path.join(FRAMES, f)]
 
-# 每路：放大后 zoompan 缓推，避免放大时糊
-parts = []
-for i in range(len(frames)):
-    parts.append(
-        '[%d:v]scale=2560:1440,'
-        "zoompan=z='min(zoom+0.00035,1.07)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-        ':d=1:s=1920x1080:fps=%d,'
-        'setsar=1,format=yuv420p[v%d]' % (i, FPS, i)
-    )
+def main():
+    assert os.path.exists(FFMPEG), 'ffmpeg 不存在: ' + FFMPEG
+    frames = sorted(glob.glob(os.path.join(FRAMES, 'f*.png')))
+    audios = sorted(glob.glob(os.path.join(AUDIO, '*.mp3')))
+    assert len(frames) == 13, '帧数应为 13，实际 %d' % len(frames)
+    assert len(audios) == 13, '音频数应为 13，实际 %d' % len(audios)
 
-# 链式 xfade
-cur = 'v0'
-offset = 0.0
-for i in range(1, len(frames)):
-    offset += DUR[i - 1] - XFADE
-    nxt = 'x%d' % i
-    parts.append(
-        '[%s][v%d]xfade=transition=fade:duration=%s:offset=%s[%s]'
-        % (cur, i, XFADE, round(offset, 3), nxt)
-    )
-    cur = nxt
+    os.makedirs(SEGS, exist_ok=True)
+    for f in glob.glob(os.path.join(SEGS, '*.mp4')):
+        os.remove(f)
 
-# 首尾淡入淡出
-parts.append(
-    '[%s]fade=t=in:st=0:d=0.8,fade=t=out:st=%s:d=0.8[out]'
-    % (cur, round(total - 0.8, 3))
-)
+    total = 0.0
+    seg_files = []
+    print('  逐段编码…')
+    for i, (img, aud) in enumerate(zip(frames, audios)):
+        ad = audio_duration(aud)
+        dur = ad + PAD
+        total += dur
+        seg = os.path.join(SEGS, 's%02d.mp4' % (i + 1))
 
-cmd += [
-    '-filter_complex', ';'.join(parts),
-    '-map', '[out]',
-    '-c:v', 'libx264',
-    '-preset', 'medium',
-    '-crf', '20',
-    '-pix_fmt', 'yuv420p',
-    '-movflags', '+faststart',
-    '-r', str(FPS),
-    '-t', str(round(total, 3)),
-    OUT,
-]
+        vf = (
+            'scale=2560:1440,'
+            "zoompan=z='min(zoom+0.00035,1.07)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+            ':d=1:s=1920x1080:fps=%d,'
+            'setsar=1,format=yuv420p' % FPS
+        )
+        if i == 0:
+            vf += ',fade=t=in:st=0:d=%.2f' % FADE
+        if i == len(frames) - 1:
+            vf += ',fade=t=out:st=%.2f:d=%.2f' % (max(0.0, dur - FADE), FADE)
 
-print('  开始合成…')
-r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
-if r.returncode != 0:
-    print('  ffmpeg 失败:')
-    print(r.stderr[-4000:] if r.stderr else '(no stderr)')
-    sys.exit(1)
+        # 音频：补静音到目标时长 + 端点微淡入淡出
+        af = (
+            'apad,atrim=0:%.3f,asetpts=N/SR/TB,'
+            'afade=t=in:st=0:d=%.2f,afade=t=out:st=%.3f:d=%.2f'
+            % (dur, AFADE, max(0.0, dur - AFADE - 0.05), AFADE)
+        )
 
-if r.stderr.strip():
-    print('  ffmpeg 提示:', r.stderr.strip()[:800])
+        run([
+            FFMPEG, '-y', '-hide_banner', '-loglevel', 'error',
+            '-loop', '1', '-t', '%.3f' % dur, '-i', img,
+            '-i', aud,
+            '-filter_complex', '[0:v]%s[v];[1:a]%s[a]' % (vf, af),
+            '-map', '[v]', '-map', '[a]',
+            '-c:v', 'libx264', '-preset', 'medium', '-crf', '20',
+            '-c:a', 'aac', '-b:a', '128k', '-ar', '44100', '-ac', '2',
+            '-r', str(FPS), '-t', '%.3f' % dur,
+            '-movflags', '+faststart',
+            seg,
+        ])
+        seg_files.append(seg)
+        print('    s%02d  %5.2fs (音频 %.2fs)' % (i + 1, dur, ad))
 
-size = os.path.getsize(OUT)
-print('  完成: %s  (%.1f MB)' % (OUT, size / 1024 / 1024))
+    # concat
+    listfile = os.path.join(SEGS, 'list.txt')
+    with open(listfile, 'w', encoding='utf-8', newline='\n') as fh:
+        for s in seg_files:
+            fh.write("file '%s'\n" % s.replace('\\', '/'))
+
+    print('  拼接…')
+    run([
+        FFMPEG, '-y', '-hide_banner', '-loglevel', 'error',
+        '-f', 'concat', '-safe', '0', '-i', listfile,
+        '-c', 'copy', '-movflags', '+faststart',
+        OUT,
+    ])
+
+    size = os.path.getsize(OUT)
+    m, s = divmod(total, 60)
+    print('  完成: %s  (%.1f MB, %d:%04.1f)' % (OUT, size / 1024 / 1024, int(m), s))
+
+
+if __name__ == '__main__':
+    main()
