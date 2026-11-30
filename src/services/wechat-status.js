@@ -7,7 +7,7 @@
  */
 
 import { config } from '../config.js';
-import wechat from './wechat.js';
+import wechat, { getAccessToken } from './wechat.js';
 
 const REQUIRED = [
   { key: 'WECHAT_APP_ID', label: '公众号 AppID', desc: '微信公众平台 → 开发 → 基本配置 → AppID' },
@@ -128,7 +128,7 @@ export async function getAccountVerify() {
 
   let token = '';
   try {
-    token = await wechat.getAccessToken();
+    token = await getAccessToken();
   } catch (err) {
     const r = {
       configured: true,
