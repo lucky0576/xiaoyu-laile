@@ -429,6 +429,17 @@ export async function renderLogin(ctx, query) {
       root.querySelector('#lg-wx')?.addEventListener('click', async () => {
         try {
           const res = await service.wechatUrl('mp');
+          /*
+           * 公众号未认证时微信不开放网页授权，跳过去只会报错或没反应。
+           * 后端会返回 blocked=true + 具体原因，这里直接告诉用户改用什么方式登录。
+           */
+          if (res.blocked) {
+            ui.toast(res.hint || '微信公众号未完成认证，暂不支持微信登录', 'err');
+            setTimeout(() => {
+              if (res.suggestion) ui.toast(res.suggestion, 'info');
+            }, 1600);
+            return;
+          }
           if (res.url) location.href = res.url;
           else ui.toast(res.hint || '微信登录未配置', 'err');
         } catch (err) {

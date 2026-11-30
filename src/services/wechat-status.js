@@ -61,7 +61,7 @@ export function wechatStatus() {
   };
 }
 
-export default { wechatStatus, wechatAccounts };
+export default { wechatStatus, wechatAccounts, getAccountVerify };
 
 /**
  * 双号矩阵状态。
@@ -98,4 +98,81 @@ export function wechatAccounts() {
     verified: false,
     note: '两个号都需要完成微信认证，群发/发布接口才可用。未认证期间只能生成内容后手动发布。',
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* 认证状态与网页授权可用性                                            */
+/* ------------------------------------------------------------------ */
+
+/** 缓存 10 分钟，避免每次登录都调微信接口 */
+let _verifyCache = { at: 0, data: null };
+
+/**
+ * 查公众号是否完成微信认证。
+ *
+ * 为什么必须查这个而不是看配置有没有填：
+ *   微信规定「网页授权」只有**已认证服务号**才能用，未认证账号从根上不支持。
+ *   配置全填对也会失败，用户点了「微信登录」只看到「请在微信客户端打开」或
+ *   干脆没反应，会以为网站坏了。
+ */
+export async function getAccountVerify() {
+  const now = Date.now();
+  if (_verifyCache.data && now - _verifyCache.at < 10 * 60_000) return _verifyCache.data;
+
+  const configured = Boolean(config.wechat.appId && config.wechat.appSecret);
+  if (!configured) {
+    const r = { configured: false, verified: false, accountType: null, reason: '公众号未配置 AppID/AppSecret' };
+    _verifyCache = { at: now, data: r };
+    return r;
+  }
+
+  let token = '';
+  try {
+    token = await wechat.getAccessToken();
+  } catch (err) {
+    const r = {
+      configured: true,
+      verified: false,
+      accountType: null,
+      reason: '获取 access_token 失败：' + (err.message || '未知错误'),
+      unknown: true,
+    };
+    _verifyCache = { at: now, data: r };
+    return r;
+  }
+
+  try {
+    const res = await fetch(
+      `https://api.weixin.qq.com/cgi-bin/account/getaccountbasicinfo?access_token=${token}`,
+    );
+    const d = await res.json();
+    const accountType = d.account_type === 1 ? '服务号' : d.account_type === 0 ? '订阅号' : '未知';
+    const verified = Boolean(d.wx_verify_info && d.wx_verify_info.qualification_verify);
+    const r = {
+      configured: true,
+      verified,
+      accountType,
+      nickname: d.nickname || '',
+      principalName: d.principal_name || '',
+      // 未认证服务号 = 网页授权不可用，这是微信政策，不是配置问题
+      webAuthAvailable: accountType === '服务号' && verified,
+      reason: verified
+        ? ''
+        : accountType === '服务号'
+          ? '服务号未完成微信认证，微信不开放网页授权（微信政策：仅已认证服务号支持）'
+          : '当前账号不是服务号，网页授权仅服务号支持',
+    };
+    _verifyCache = { at: now, data: r };
+    return r;
+  } catch (err) {
+    const r = {
+      configured: true,
+      verified: false,
+      accountType: null,
+      reason: '查询认证状态失败：' + (err.message || '未知错误'),
+      unknown: true,
+    };
+    _verifyCache = { at: now, data: r };
+    return r;
+  }
 }

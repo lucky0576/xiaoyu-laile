@@ -17,6 +17,7 @@ import { saveUploads, filePublic } from '../services/files.js';
 import notifySvc from '../services/notify.js';
 import chatSvc from '../services/chat.js';
 import wechat from '../services/wechat.js';
+import * as wechatStatus from '../services/wechat-status.js';
 import douyin from '../services/douyin.js';
 import listingsSvc from '../services/listings.js';
 import verifySvc from '../services/verification.js';
@@ -381,18 +382,46 @@ export default function registerAuthUserRoutes(app) {
   /* ================================================================ */
   /* 微信登录                                                          */
   /* ================================================================ */
-  app.get('/api/auth/wechat/url', (req, res) => {
+  app.get('/api/auth/wechat/url', async (req, res) => {
     const mode = String(req.query.mode || 'mp');
     const redirect = String(req.query.redirect || `${baseUrl(req)}/api/wechat/callback`);
     const state = String(req.query.state || Math.random().toString(36).slice(2));
     const url = mode === 'open' ? wechat.qrConnectUrl(redirect, state) : wechat.mpOAuthUrl(redirect, state);
+
+    /*
+     * 公众号网页登录的坑：URL 能生成 ≠ 能用。
+     * 微信规定「网页授权」只有**已认证服务号**支持，未认证账号从根上不支持，
+     * 配置全填对也会在微信里报错或直接没反应。
+     * 所以这里先查真实认证状态，不可用就明确告知，别让用户点了没反应。
+     */
+    let verify = null;
+    if (mode === 'mp') {
+      try {
+        verify = await wechatStatus.getAccountVerify();
+      } catch {
+        verify = null;
+      }
+    }
+
+    const mpBlocked = mode === 'mp' && verify && verify.webAuthAvailable === false;
+
     return data(res, {
       mode,
       url,
-      ready: Boolean(url),
+      ready: Boolean(url) && !mpBlocked,
       status: wechat.status(),
       demoAvailable: config.wechat.demoMode,
-      hint: url ? '' : '未配置微信公众号/开放平台 AppID，可使用「演示登录」体验完整流程',
+      verify,
+      blocked: mpBlocked,
+      hint: mpBlocked
+        ? verify.reason
+        : url
+          ? ''
+          : '未配置微信公众号/开放平台 AppID，可使用「演示登录」体验完整流程',
+      // 给用户一个明确的替代方案
+      suggestion: mpBlocked
+        ? '请先用手机号或邮箱登录。公众号完成微信认证（300 元/年）后即可开启微信登录。'
+        : '',
     });
   });
 
