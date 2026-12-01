@@ -128,6 +128,48 @@ async function pageHome() {
     ${inds.map(indCard).join('')}
   </div>
 
+  <div class="city-band">
+    <img src="/img/lishui-city.jpg" alt="丽水城市全景" loading="lazy">
+    <span class="city-band-cap">瓯江穿城 · 群山环抱 · 浙江绿谷</span>
+    <span class="city-band-src">图源：丽水市人民政府官网</span>
+  </div>
+
+  <section class="airobot">
+    <div class="airobot-tag">🤖 未来百年的大方向</div>
+    <h2>AI + 机器人，<em>未来会辅助所有产业和行业</em></h2>
+    <div class="airobot-p">
+      这不是某个行业的升级，而是<b>全产业的底层重构</b>——
+      制造业、农业、医疗、文旅、物流、建筑，都会被 AI 与机器人重新做一遍。
+      对丽水来说，这既是招商的最大机会，也是五大主导产业升级的共同底座。
+    </div>
+    <div class="airobot-grid">
+      <div class="airobot-item">
+        <b>AI + 精密制造</b>
+        <span>具身智能机器人零部件、精密传动，丽水已有轴承与精密制造基础</span>
+      </div>
+      <div class="airobot-item">
+        <b>AI + 短剧内容</b>
+        <span>AI 生成把内容成本降到 1/20，丽水的算力与创新券正好对口</span>
+      </div>
+      <div class="airobot-item">
+        <b>AI + 半导体</b>
+        <span>AI 芯片、算力基础设施，与丽水「万亩千亿」特色半导体平台协同</span>
+      </div>
+      <div class="airobot-item">
+        <b>AI + 中医药康养</b>
+        <span>AI 辅助诊疗、智能康养设备，结合丽水「中国长寿之乡」</span>
+      </div>
+      <div class="airobot-item">
+        <b>AI + 农业</b>
+        <span>智慧农业、无人机植保，服务青田稻鱼共生等全球农遗</span>
+      </div>
+      <div class="airobot-item">
+        <b>AI + 文旅</b>
+        <span>数字人导览、AI 内容生产，放大丽水摄影之乡与梯田 IP</span>
+      </div>
+    </div>
+  </section>
+
   <div class="sec-h">
     <h2>正在招募</h2>
     <a class="sec-more" href="#/projects">查看全部 →</a>
@@ -165,20 +207,24 @@ async function pageHome() {
   </div>`;
 }
 
-/* 产业卡（带配图，一横栏两块） */
+/* 产业卡（配图 + 数据直接叠在图上，节省纵向空间） */
 function indCard(i) {
+  const stats = (i.stats || []).slice(0, 4);
+  const isNum = (v) => /[\d%]/.test(v);
   return `
   <div class="ind" data-ind="${esc(i.key)}">
     <div class="ind-media" style="background:${esc(i.color || '#2b3a67')}">
       <img src="${esc(i.img || '')}" alt="${esc(i.name)}" loading="lazy">
       <span class="ind-media-tag">${i.icon || ''}</span>
-    </div>
-    <div class="ind-body">
-      <div class="ind-n">${esc(i.name)}</div>
-      <div class="ind-t">${esc(i.tagline)}</div>
-      <div class="ind-s">
-        ${i.stats.slice(0, 4).map(s => `
-          <div><b>${esc(s.v)}</b><span>${esc(s.k)}</span></div>`).join('')}
+      <div class="ind-head">
+        <div class="ind-n">${esc(i.name)}</div>
+        <div class="ind-t">${esc(i.tagline)}</div>
+      </div>
+      <div class="ind-stat-bar">
+        ${stats.map(s => `
+          <div class="ind-stat ${isNum(s.v) ? 'hot' : ''}">
+            <b>${esc(s.v)}</b><span>${esc(s.k)}</span>
+          </div>`).join('')}
       </div>
     </div>
   </div>`;

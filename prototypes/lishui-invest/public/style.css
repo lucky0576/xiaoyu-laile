@@ -408,7 +408,7 @@ h4 { font-size: 14px; }
   font-weight: 600;
 }
 
-/* ---------- 产业卡（一横栏两块 + 配图） ---------- */
+/* ---------- 产业卡（一横栏两块，数据叠在图上） ---------- */
 .ind-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -423,37 +423,95 @@ h4 { font-size: 14px; }
   transition: all .18s;
   display: flex;
   flex-direction: column;
+  position: relative;
 }
 .ind:hover { box-shadow: var(--shadow-h); transform: translateY(-2px); border-color: #cddefa; }
+
+/* 图片区：容纳配图 + 叠加的数据 */
 .ind-media {
   position: relative;
-  height: 132px;
+  height: 236px;
   overflow: hidden;
   background: #eef3f8;
 }
-.ind-media img {
+.ind-media > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
   transition: transform .35s;
 }
-.ind:hover .ind-media img { transform: scale(1.04); }
+.ind:hover .ind-media > img { transform: scale(1.045); }
+
+/* 顶部图标角标 */
 .ind-media-tag {
   position: absolute;
   left: 14px;
   top: 14px;
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .3));
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .45));
 }
-.ind-body { padding: 16px 18px 18px; flex: 1; display: flex; flex-direction: column; }
-.ind-n { font-size: 17px; font-weight: 800; color: var(--ink); letter-spacing: .3px; }
-.ind-t { font-size: 12.5px; color: var(--green); font-weight: 600; margin-top: 3px; margin-bottom: 12px; }
-.ind-s { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; }
-.ind-s > div { background: var(--bg); border-radius: 9px; padding: 8px 10px; }
-.ind-s b { display: block; font-size: 14px; color: var(--blue); line-height: 1.35; }
-.ind-s span { font-size: 11px; color: var(--muted); }
+
+/* 标题直接压在图上 */
+.ind-head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 92px;
+  padding: 0 16px;
+  background: linear-gradient(to top, rgba(3, 16, 28, .0), rgba(3, 16, 28, .0));
+}
+.ind-n {
+  font-size: 19px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: .4px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .6);
+  line-height: 1.3;
+}
+.ind-t {
+  font-size: 12px;
+  color: #b9f0d8;
+  font-weight: 600;
+  margin-top: 3px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .6);
+}
+
+/* 数据条：压在图片底部，半透明玻璃效果 */
+.ind-stat-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: rgba(255, 255, 255, .16);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid rgba(255, 255, 255, .22);
+}
+.ind-stat {
+  padding: 9px 12px;
+  background: rgba(6, 22, 36, .52);
+}
+.ind-stat b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.25;
+  letter-spacing: .2px;
+}
+.ind-stat span {
+  display: block;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, .74);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+/* 动态数据用暖色区分 */
+.ind-stat.hot b { color: #ffd98a; }
 
 /* 链条 */
 .chain { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
@@ -898,4 +956,159 @@ table.tbl tr:hover td { background: #fafcfe; }
   .show-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
   .show-cover { height: 96px; }
   .page-bg-terrace, .page-bg-celadon { background-size: 340px auto; }
+}
+
+/* ==================================================================
+   丽水官网实景横图（全宽）
+   ================================================================== */
+.city-band {
+  position: relative;
+  margin: 26px 0 30px;
+  border-radius: 16px;
+  overflow: hidden;
+  height: 190px;
+  background: #123;
+  box-shadow: var(--shadow);
+}
+.city-band img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 62%;
+  display: block;
+}
+.city-band-cap {
+  position: absolute;
+  left: 20px;
+  bottom: 16px;
+  padding: 6px 14px;
+  border-radius: 100px;
+  background: rgba(6, 22, 36, .58);
+  backdrop-filter: blur(8px);
+  color: #eaf7f0;
+  font-size: 12px;
+  letter-spacing: .5px;
+}
+.city-band-src {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, .6);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+}
+
+/* ==================================================================
+   AI + 机器人板块
+   ================================================================== */
+.airobot {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 34px 36px;
+  margin: 30px 0;
+  color: #fff;
+  background:
+    radial-gradient(900px 300px at 88% 8%, rgba(107, 184, 163, .34), transparent 62%),
+    linear-gradient(135deg, #0a2334 0%, #14374a 46%, #1b5a52 100%);
+  box-shadow: 0 8px 30px rgba(9, 40, 60, .2);
+}
+.airobot::after {
+  content: '';
+  position: absolute;
+  right: -70px;
+  top: -70px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .14);
+}
+.airobot::before {
+  content: '';
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .1);
+}
+.airobot-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px;
+  border-radius: 100px;
+  background: rgba(255, 255, 255, .13);
+  border: 1px solid rgba(255, 255, 255, .2);
+  font-size: 12.5px;
+  color: #b9f0d8;
+  margin-bottom: 16px;
+}
+.airobot h2 {
+  color: #fff;
+  font-size: 25px;
+  line-height: 1.42;
+  margin-bottom: 14px;
+  position: relative;
+  z-index: 1;
+  letter-spacing: .4px;
+}
+.airobot h2 em {
+  font-style: normal;
+  color: #ffd98a;
+}
+.airobot-p {
+  font-size: 14px;
+  line-height: 1.9;
+  color: rgba(255, 255, 255, .88);
+  max-width: 660px;
+  margin-bottom: 22px;
+  position: relative;
+  z-index: 1;
+}
+.airobot-p b { color: #9fe8cf; }
+
+.airobot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+.airobot-item {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .13);
+}
+.airobot-item b {
+  display: block;
+  font-size: 13.5px;
+  color: #fff;
+  margin-bottom: 5px;
+  font-weight: 700;
+}
+.airobot-item span {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, .72);
+  line-height: 1.6;
+}
+
+@media (max-width: 860px) {
+  .ind-media { height: 210px; }
+  .ind-head { bottom: 86px; }
+  .city-band { height: 150px; }
+  .airobot { padding: 26px 22px; border-radius: 16px; }
+  .airobot h2 { font-size: 20px; }
+}
+@media (max-width: 520px) {
+  .ind-media { height: 196px; }
+  .ind-n { font-size: 17px; }
+  .ind-stat { padding: 7px 10px; }
+  .ind-stat b { font-size: 13px; }
+  .city-band { height: 128px; }
+  .airobot { padding: 22px 18px; }
+  .airobot h2 { font-size: 18px; }
+  .airobot-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
 }
