@@ -172,6 +172,59 @@ async function j(method, path, body) {
   check('看板有内容统计', stats.body?.data?.content?.policies > 0);
   check('看板 contact 计数 >= 1', (stats.body?.data?.leads?.byStatus?.contacted || 0) >= 1);
 
+  /* 8.5 招商项目 / 短剧 / 名片 */
+  console.log('\n[8.5] 招商项目与丽水名片');
+  const projs = await j('GET', '/api/projects');
+  check('招商项目列表 200', projs.status === 200);
+  check('项目 3 个', projs.body?.data?.total === 3, 'got ' + projs.body?.data?.total);
+
+  const projOne = await j('GET', '/api/projects/agent');
+  check('项目详情 200', projOne.status === 200);
+  check('项目带面向对象', (projOne.body?.data?.target?.length || 0) > 0);
+  check('项目带支持政策', (projOne.body?.data?.support?.length || 0) > 0);
+  check('项目带流程步骤', (projOne.body?.data?.steps?.length || 0) > 0);
+  check('项目带配图', (projOne.body?.data?.img || '').startsWith('/img/'));
+
+  const proj404 = await j('GET', '/api/projects/nope');
+  check('不存在项目 404', proj404.status === 404);
+
+  const shows = await j('GET', '/api/shows');
+  check('短剧展示 200', shows.status === 200);
+  check('短剧 >= 5 部', (shows.body?.data?.total || 0) >= 5);
+
+  const showsAi = await j('GET', '/api/shows?type=' + encodeURIComponent('AI'));
+  check('按类型筛短剧有结果', (showsAi.body?.data?.total || 0) > 0);
+
+  const honors = await j('GET', '/api/honors');
+  check('丽水名片 200', honors.status === 200);
+  check('名片 >= 15 项', (honors.body?.data?.total || 0) >= 15, 'got ' + honors.body?.data?.total);
+  check('名片分组 >= 3', (honors.body?.data?.groups?.length || 0) >= 3);
+
+  /* 8.6 服务商申请 */
+  console.log('\n[8.6] 服务商申请');
+  const aphone = '139' + String(Date.now()).slice(-8);
+  const ap1 = await j('POST', '/api/agent-applications', {
+    name: '测试机构', phone: aphone, org: '某招商公司',
+    kind: '招商服务机构', resource: '长三角企业资源',
+  });
+  check('申请 200', ap1.status === 200);
+  check('申请返回 id', !!ap1.body?.data?.id);
+  check('首次不重复', ap1.body?.data?.duplicate === false);
+
+  const ap2 = await j('POST', '/api/agent-applications', {
+    name: '测试机构', phone: aphone, org: '某招商公司',
+  });
+  check('10 分钟内重复被拦截', ap2.body?.data?.duplicate === true);
+
+  const ap3 = await j('POST', '/api/agent-applications', { name: '张三', phone: '13800001111' });
+  check('缺机构名 400', ap3.status === 400);
+
+  const ap4 = await j('POST', '/api/agent-applications', { name: '', phone: '13800001111', org: 'x' });
+  check('缺联系人 400', ap4.status === 400);
+
+  const ap5 = await j('GET', '/api/admin/agent-applications');
+  check('后台可见申请', (ap5.body?.data?.total || 0) > 0);
+
   /* 9. 静态与兜底 */
   console.log('\n[9] 静态资源与路由');
   const idx = await fetch(BASE + '/');

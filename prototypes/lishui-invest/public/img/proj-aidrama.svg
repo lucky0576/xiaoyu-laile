@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="pd" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1d4a45"/><stop offset="55%" stop-color="#2f6b5c"/><stop offset="100%" stop-color="#4a8377"/>
+    </linearGradient>
+    <linearGradient id="film" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e8f6f1"/><stop offset="100%" stop-color="#a8d5c8"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="200" fill="url(#pd)"/>
+  <g opacity=".16" stroke="#d6f0e6" stroke-width="1">
+    <path d="M0 50 H400 M0 150 H400"/>
+  </g>
+  <!-- 胶片 -->
+  <g transform="translate(268 96) rotate(-8)">
+    <rect x="-76" y="-48" width="152" height="96" rx="8" fill="url(#film)"/>
+    <g fill="#2f6b5c">
+      <rect x="-68" y="-40" width="12" height="10" rx="2"/><rect x="-46" y="-40" width="12" height="10" rx="2"/>
+      <rect x="-24" y="-40" width="12" height="10" rx="2"/><rect x="-2" y="-40" width="12" height="10" rx="2"/>
+      <rect x="20" y="-40" width="12" height="10" rx="2"/><rect x="42" y="-40" width="12" height="10" rx="2"/>
+      <rect x="-68" y="30" width="12" height="10" rx="2"/><rect x="-46" y="30" width="12" height="10" rx="2"/>
+      <rect x="-24" y="30" width="12" height="10" rx="2"/><rect x="-2" y="30" width="12" height="10" rx="2"/>
+      <rect x="20" y="30" width="12" height="10" rx="2"/><rect x="42" y="30" width="12" height="10" rx="2"/>
+    </g>
+    <circle cx="0" cy="0" r="22" fill="#2f6b5c" opacity=".85"/>
+    <path d="M-7 -11 L12 0 L-7 11 Z" fill="#e8f6f1"/>
+  </g>
+  <!-- AI 芯片 -->
+  <g transform="translate(96 104)">
+    <rect x="-34" y="-34" width="68" height="68" rx="9" fill="#e8f6f1" opacity=".92"/>
+    <rect x="-16" y="-16" width="32" height="32" rx="5" fill="#2f6b5c"/>
+    <g stroke="#e8f6f1" stroke-width="2.4" stroke-linecap="round">
+      <path d="M-34 -18 h-12 M-34 0 h-12 M-34 18 h-12 M34 -18 h12 M34 0 h12 M34 18 h12"/>
+      <path d="M-18 -34 v-12 M0 -34 v-12 M18 -34 v-12 M-18 34 v12 M0 34 v12 M18 34 v12"/>
+    </g>
+    <text x="0" y="6" fill="#c8f0e2" font-size="15" font-weight="bold" text-anchor="middle"
+          font-family="PingFang SC,Microsoft YaHei,sans-serif">AI</text>
+  </g>
+  <text x="26" y="182" fill="#d6f0e6" font-size="13" font-family="PingFang SC,Microsoft YaHei,sans-serif" opacity=".85">算力 + 创新券 · 可规模化生产</text>
+</svg>

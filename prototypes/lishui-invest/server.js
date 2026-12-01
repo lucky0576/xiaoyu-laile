@@ -10,7 +10,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-import { POLICIES, INDUSTRIES, CARRIERS, QA, FALLBACK_ANSWER, PLATFORM_STATS, DEFAULTS } from './data/seed.js';
+import { POLICIES, INDUSTRIES, CARRIERS, QA, FALLBACK_ANSWER, PLATFORM_STATS, DEFAULTS,
+  PROJECTS, SHOWS, HONORS } from './data/seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, 'public');
@@ -171,6 +172,8 @@ route('GET', '/api/site', (req, res) =>
       policies: db.policies.length,
       industries: INDUSTRIES.length,
       carriers: CARRIERS.length,
+      projects: PROJECTS.length,
+      shows: SHOWS.length,
       leads: db.leads.length,
     },
     disclaimer: '本平台为原型演示版本，数据来源于丽水市政府及部门公开信息，'
@@ -370,6 +373,69 @@ route('POST', '/api/leads', async (req, res) => {
   persist();
   ok(res, { id: lead.id, duplicate: false, message: '登记成功，我们会在 1 个工作日内联系你' });
 });
+
+/* --- 招商项目 --- */
+route('GET', '/api/projects', (req, res) => ok(res, { total: PROJECTS.length, list: PROJECTS }));
+
+route('GET', '/api/projects/:key', (req, res, params) => {
+  const p = PROJECTS.find((x) => x.key === params.key);
+  if (!p) return bad(res, '项目不存在', 404);
+  ok(res, p);
+});
+
+/* --- 短剧展示墙 --- */
+route('GET', '/api/shows', (req, res, params, url) => {
+  const type = url.searchParams.get('type') || '';
+  let list = SHOWS.slice();
+  if (type) list = list.filter((x) => x.type.includes(type));
+  ok(res, { total: list.length, list });
+});
+
+/* --- 丽水名片 --- */
+route('GET', '/api/honors', (req, res) => {
+  const total = HONORS.reduce((a, g) => a + g.items.length, 0);
+  ok(res, { total, groups: HONORS });
+});
+
+/* --- 服务商申请 --- */
+route('POST', '/api/agent-applications', async (req, res) => {
+  let body;
+  try {
+    body = await readBody(req);
+  } catch (e) {
+    return bad(res, e.message);
+  }
+  const name = String(body.name || '').trim();
+  const phone = String(body.phone || '').trim();
+  const org = String(body.org || '').trim();
+  const kind = String(body.kind || '').trim();
+  if (!name) return bad(res, '请填写联系人');
+  if (!phone) return bad(res, '请填写联系电话');
+  if (!/^[0-9+\-\s()]{6,20}$/.test(phone)) return bad(res, '请填写有效的联系电话');
+  if (!org) return bad(res, '请填写机构名称');
+
+  const now = Date.now();
+  const dup = (db.agentApps || []).find(
+    (a) => a.phone === phone && now - new Date(a.createdAt).getTime() < 10 * 60 * 1000,
+  );
+  if (dup) {
+    return ok(res, { id: dup.id, duplicate: true, message: '我们已收到你的申请，会尽快联系你' });
+  }
+  const app = {
+    id: newId('app'), name, phone, org, kind,
+    resource: String(body.resource || '').trim(),
+    status: 'pending',
+    createdAt: new Date(now).toISOString(),
+    updatedAt: new Date(now).toISOString(),
+  };
+  if (!Array.isArray(db.agentApps)) db.agentApps = [];
+  db.agentApps.unshift(app);
+  persist();
+  ok(res, { id: app.id, duplicate: false, message: '申请已提交，我们会在 2 个工作日内联系你' });
+});
+
+route('GET', '/api/admin/agent-applications', (req, res) =>
+  ok(res, { total: (db.agentApps || []).length, list: db.agentApps || [] }));
 
 /* --- 后台 --- */
 route('GET', '/api/admin/leads', (req, res, params, url) => {

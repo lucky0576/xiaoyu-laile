@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="bt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eaf7f0"/><stop offset="100%" stop-color="#f7fbf9"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="400" fill="url(#bt)"/>
+  <g fill="none" stroke="#bfe3d0" stroke-width="2" opacity=".55">
+    <path d="M-20 120 Q200 70 420 108 Q620 142 820 100"/>
+    <path d="M-20 168 Q200 118 420 156 Q620 190 820 148"/>
+    <path d="M-20 216 Q200 166 420 204 Q620 238 820 196"/>
+    <path d="M-20 264 Q200 214 420 252 Q620 286 820 244"/>
+    <path d="M-20 312 Q200 262 420 300 Q620 334 820 292"/>
+    <path d="M-20 360 Q200 310 420 348 Q620 382 820 340"/>
+  </g>
+  <g fill="#d8eee2" opacity=".5">
+    <circle cx="700" cy="70" r="46"/>
+  </g>
+</svg>
