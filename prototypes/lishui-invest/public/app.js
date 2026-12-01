@@ -73,9 +73,9 @@ async function pageHome() {
 
   return `
   <section class="hero">
-    <div class="hero-badge">🏔 浙江绿谷 · 丽水</div>
-    <h1>让目标企业<br>更快找到丽水</h1>
-    <p>政策一查就懂 · 产业一眼看清 · 载体一站对接<br>
+    <div class="hero-badge">🏔 浙江绿谷 · 瓯江之源 · 丽水</div>
+    <h1>让目标企业<br><em>更快找到丽水</em></h1>
+    <p><b>政策一查就懂</b> · <b>产业一眼看清</b> · <b>载体一站对接</b><br>
        ${esc(site.subtitle)}</p>
     <div class="hero-actions">
       <a class="hero-btn" href="#/policy">查政策</a>
@@ -125,16 +125,7 @@ async function pageHome() {
     <a class="sec-more" href="#/industry">查看全部 →</a>
   </div>
   <div class="ind-grid">
-    ${inds.map(i => `
-      <div class="ind" data-ind="${esc(i.key)}">
-        <div class="ind-ico">${i.icon}</div>
-        <div class="ind-n">${esc(i.name)}</div>
-        <div class="ind-t">${esc(i.tagline)}</div>
-        <div class="ind-s">
-          ${i.stats.slice(0, 2).map(s => `
-            <div><b>${esc(s.v)}</b><span>${esc(s.k)}</span></div>`).join('')}
-        </div>
-      </div>`).join('')}
+    ${inds.map(indCard).join('')}
   </div>
 
   <div class="sec-h">
@@ -147,6 +138,25 @@ async function pageHome() {
 
   <div class="mt20 pad card small dim" style="text-align:center">
     ${esc(site.disclaimer)}
+  </div>`;
+}
+
+/* 产业卡（带配图，一横栏两块） */
+function indCard(i) {
+  return `
+  <div class="ind" data-ind="${esc(i.key)}">
+    <div class="ind-media" style="background:${esc(i.color || '#2b3a67')}">
+      <img src="${esc(i.img || '')}" alt="${esc(i.name)}" loading="lazy">
+      <span class="ind-media-tag">${i.icon || ''}</span>
+    </div>
+    <div class="ind-body">
+      <div class="ind-n">${esc(i.name)}</div>
+      <div class="ind-t">${esc(i.tagline)}</div>
+      <div class="ind-s">
+        ${i.stats.slice(0, 4).map(s => `
+          <div><b>${esc(s.v)}</b><span>${esc(s.k)}</span></div>`).join('')}
+      </div>
+    </div>
   </div>`;
 }
 
@@ -181,16 +191,7 @@ async function pageIndustry() {
     </div>
   </div>
   <div class="ind-grid">
-    ${inds.map(i => `
-      <div class="ind" data-ind="${esc(i.key)}">
-        <div class="ind-ico">${i.icon}</div>
-        <div class="ind-n">${esc(i.name)}</div>
-        <div class="ind-t">${esc(i.tagline)}</div>
-        <div class="ind-s">
-          ${i.stats.slice(0, 4).map(s => `
-            <div><b>${esc(s.v)}</b><span>${esc(s.k)}</span></div>`).join('')}
-        </div>
-      </div>`).join('')}
+    ${inds.map(indCard).join('')}
   </div>`;
 }
 

@@ -291,6 +291,9 @@ export const POLICIES = [
 export const INDUSTRIES = [
   {
     key: 'semiconductor',
+    img: '/img/ind-semiconductor.svg',
+    color: '#3b4a9e',
+    accent: '#6f7fd8',
     name: '特色半导体',
     icon: '🔬',
     tagline: '山区"无中生有"发展新质生产力的样板',
@@ -321,6 +324,9 @@ export const INDUSTRIES = [
   },
   {
     key: 'equipment',
+    img: '/img/ind-equipment.svg',
+    color: '#2c5368',
+    accent: '#4d8299',
     name: '高端装备',
     icon: '⚙️',
     tagline: '千亿级先进制造业集群',
@@ -348,6 +354,9 @@ export const INDUSTRIES = [
   },
   {
     key: 'newenergy',
+    img: '/img/ind-newenergy.svg',
+    color: '#17705a',
+    accent: '#3aa87d',
     name: '新能源新材料',
     icon: '🔋',
     tagline: '重点培育方向',
@@ -366,6 +375,9 @@ export const INDUSTRIES = [
   },
   {
     key: 'light',
+    img: '/img/ind-light.svg',
+    color: '#4a8377',
+    accent: '#7fb3a4',
     name: '时尚轻工',
     icon: '👕',
     tagline: '传统优势产业升级',
@@ -384,6 +396,9 @@ export const INDUSTRIES = [
   },
   {
     key: 'tcm',
+    img: '/img/ind-tcm.svg',
+    color: '#3d6b3f',
+    accent: '#6b9a5e',
     name: '中医药大健康',
     icon: '🌿',
     tagline: '重点培育方向',

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="l1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2f5d5a"/><stop offset="55%" stop-color="#4a8377"/><stop offset="100%" stop-color="#8fb7a4"/>
+    </linearGradient>
+    <linearGradient id="celadon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d8efe6"/><stop offset="55%" stop-color="#9fd6c4"/><stop offset="100%" stop-color="#6bb8a3"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f0c987"/><stop offset="100%" stop-color="#c9924a"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="200" fill="url(#l1)"/>
+  <g opacity=".14" stroke="#e6f5ee" stroke-width="1">
+    <circle cx="80" cy="50" r="46" fill="none"/>
+    <circle cx="340" cy="160" r="60" fill="none"/>
+  </g>
+  <!-- 青瓷瓶 -->
+  <g transform="translate(300 104)">
+    <path d="M-9 -58 h18 v12 c0 7 4 10 10 14 14 9 22 23 22 38 0 20 -17 34 -41 34
+             s-41 -14 -41 -34 c0 -15 8 -29 22 -38 6 -4 10 -7 10 -14 Z" fill="url(#celadon)"/>
+    <path d="M-9 -58 h18 v12 h-18 Z" fill="#6bb8a3" opacity=".8"/>
+    <ellipse cx="0" cy="0" rx="41" ry="7" fill="#ffffff" opacity=".18"/>
+    <path d="M-26 6 q10 -10 22 -4" stroke="#ffffff" stroke-width="2.5" fill="none" opacity=".45" stroke-linecap="round"/>
+    <path d="M-18 24 q12 -8 24 -2" stroke="#ffffff" stroke-width="2.5" fill="none" opacity=".35" stroke-linecap="round"/>
+  </g>
+  <!-- 木玩积木 -->
+  <g transform="translate(96 116)">
+    <rect x="-38" y="6" width="40" height="34" rx="6" fill="url(#wood)"/>
+    <rect x="6" y="6" width="40" height="34" rx="6" fill="url(#wood)" opacity=".85"/>
+    <rect x="-16" y="-32" width="40" height="34" rx="6" fill="url(#wood)" opacity=".95"/>
+    <circle cx="-18" cy="23" r="5" fill="#8a5f2a" opacity=".45"/>
+    <circle cx="26" cy="23" r="5" fill="#8a5f2a" opacity=".45"/>
+    <circle cx="4" cy="-15" r="5" fill="#8a5f2a" opacity=".45"/>
+  </g>
+  <text x="26" y="182" fill="#e6f5ee" font-size="13" font-family="PingFang SC,Microsoft YaHei,sans-serif" opacity=".85">龙泉青瓷 · 云和木玩 · 文创设计</text>
+</svg>

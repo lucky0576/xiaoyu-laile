@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="t1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2a4a2e"/><stop offset="55%" stop-color="#3d6b3f"/><stop offset="100%" stop-color="#6b9a5e"/>
+    </linearGradient>
+    <linearGradient id="leafA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c8e6a0"/><stop offset="100%" stop-color="#7fb356"/>
+    </linearGradient>
+    <linearGradient id="leafB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a8d47a"/><stop offset="100%" stop-color="#5d8f3a"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="200" fill="url(#t1)"/>
+  <!-- 远山 -->
+  <path d="M0 132 L58 100 L104 122 L158 88 L214 124 L272 96 L330 128 L400 100 L400 200 L0 200 Z"
+        fill="#2a4a2e" opacity=".45"/>
+  <g opacity=".16" stroke="#dff0c8" stroke-width="1">
+    <path d="M0 60 H400"/>
+  </g>
+  <!-- 草本 -->
+  <g transform="translate(292 108)">
+    <path d="M0 56 V-34" stroke="#7fb356" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g fill="url(#leafA)">
+      <path d="M0 30 C-30 26 -40 4 -34 -12 C-14 -8 2 6 0 30 Z"/>
+      <path d="M0 4 C30 0 40 -22 34 -38 C14 -34 -2 -20 0 4 Z"/>
+      <path d="M0 -20 C-26 -24 -34 -44 -28 -58 C-10 -54 2 -42 0 -20 Z" opacity=".9"/>
+    </g>
+    <g fill="url(#leafB)" opacity=".85">
+      <path d="M0 44 C22 40 30 24 26 12 C10 16 -2 28 0 44 Z"/>
+    </g>
+  </g>
+  <g transform="translate(90 128)" opacity=".7">
+    <ellipse cx="0" cy="0" rx="26" ry="16" fill="#a8d47a" transform="rotate(-20)"/>
+    <ellipse cx="30" cy="14" rx="20" ry="12" fill="#7fb356" transform="rotate(14)"/>
+  </g>
+  <text x="26" y="182" fill="#e4f3d4" font-size="13" font-family="PingFang SC,Microsoft YaHei,sans-serif" opacity=".85">中药材 · 饮片加工 · 康养文旅</text>
+</svg>

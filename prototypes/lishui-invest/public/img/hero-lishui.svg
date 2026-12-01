@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 640" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0%"   stop-color="#0b2d43"/>
+      <stop offset="38%"  stop-color="#155e73"/>
+      <stop offset="68%"  stop-color="#1d8a7a"/>
+      <stop offset="100%" stop-color="#2f9b62"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%"   stop-color="#ffd98a" stop-opacity=".85"/>
+      <stop offset="55%"  stop-color="#f5c96b" stop-opacity=".28"/>
+      <stop offset="100%" stop-color="#f5c96b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a7f86"/><stop offset="100%" stop-color="#1a5c6b"/>
+    </linearGradient>
+    <linearGradient id="m2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#17616e"/><stop offset="100%" stop-color="#0f4353"/>
+    </linearGradient>
+    <linearGradient id="m3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d4a58"/><stop offset="100%" stop-color="#082f3d"/>
+    </linearGradient>
+    <linearGradient id="terrace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4bb877" stop-opacity=".92"/>
+      <stop offset="55%" stop-color="#3aa06a" stop-opacity=".9"/>
+      <stop offset="100%" stop-color="#2b8760" stop-opacity=".9"/>
+    </linearGradient>
+    <linearGradient id="river" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8fd6cf" stop-opacity=".55"/>
+      <stop offset="50%" stop-color="#c8ead8" stop-opacity=".42"/>
+      <stop offset="100%" stop-color="#8fd6cf" stop-opacity=".5"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="640" fill="url(#sky)"/>
+
+  <!-- 晨光 -->
+  <circle cx="1210" cy="150" r="330" fill="url(#sunGlow)"/>
+  <circle cx="1210" cy="150" r="66" fill="#ffe2a3" opacity=".92"/>
+
+  <!-- 云海 -->
+  <g fill="#dff3ee" opacity=".16">
+    <ellipse cx="300" cy="196" rx="210" ry="26"/>
+    <ellipse cx="520" cy="176" rx="150" ry="19"/>
+    <ellipse cx="980" cy="210" rx="180" ry="22"/>
+    <ellipse cx="1420" cy="188" rx="200" ry="24"/>
+  </g>
+  <g fill="#eafaf5" opacity=".1">
+    <ellipse cx="420" cy="250" rx="260" ry="20"/>
+    <ellipse cx="1180" cy="268" rx="300" ry="22"/>
+  </g>
+
+  <!-- 远山 -->
+  <path d="M0 300 L150 214 L268 268 L392 178 L520 258 L640 196 L760 268 L900 190 L1030 262 L1160 206 L1300 272 L1420 220 L1600 292 L1600 640 L0 640 Z"
+        fill="url(#m1)" opacity=".55"/>
+
+  <!-- 中山 -->
+  <path d="M0 372 L120 296 L232 344 L360 258 L470 330 L596 272 L712 340 L846 268 L962 332 L1090 286 L1210 348 L1340 296 L1470 350 L1600 300 L1600 640 L0 640 Z"
+        fill="url(#m2)" opacity=".8"/>
+
+  <!-- 近山（深） -->
+  <path d="M0 448 L150 386 L280 428 L400 372 L520 424 L660 380 L800 436 L940 388 L1080 440 L1220 394 L1360 442 L1490 400 L1600 438 L1600 640 L0 640 Z"
+        fill="url(#m3)" opacity=".92"/>
+
+  <!-- 云和梯田（右侧） -->
+  <g opacity=".9">
+    <path d="M1010 470 Q1180 430 1420 452 Q1540 462 1600 458 L1600 520 Q1400 512 1220 500 Q1080 490 1010 486 Z" fill="url(#terrace)"/>
+    <path d="M1050 522 Q1230 486 1450 506 Q1550 514 1600 510 L1600 556 Q1420 552 1250 542 Q1120 534 1050 530 Z" fill="url(#terrace)" opacity=".82"/>
+    <path d="M1100 570 Q1270 540 1470 556 Q1560 562 1600 558 L1600 606 Q1430 602 1280 594 Q1160 588 1100 584 Z" fill="url(#terrace)" opacity=".68"/>
+  </g>
+
+  <!-- 瓯江 -->
+  <path d="M0 520 Q210 494 420 516 Q640 540 860 512 Q1080 484 1300 512 Q1460 532 1600 508
+           L1600 640 L0 640 Z" fill="url(#river)"/>
+  <g stroke="#ffffff" stroke-linecap="round" opacity=".22">
+    <path d="M120 566 Q260 552 400 562" stroke-width="2" fill="none"/>
+    <path d="M520 596 Q660 582 800 592" stroke-width="2" fill="none"/>
+    <path d="M240 616 Q400 602 560 612" stroke-width="2" fill="none"/>
+    <path d="M900 578 Q1030 566 1160 574" stroke-width="2" fill="none"/>
+  </g>
+
+  <!-- 左侧压暗，保证文字可读 -->
+  <linearGradient id="scrim" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%"   stop-color="#07202e" stop-opacity=".82"/>
+    <stop offset="46%"  stop-color="#07202e" stop-opacity=".5"/>
+    <stop offset="78%"  stop-color="#07202e" stop-opacity=".12"/>
+    <stop offset="100%" stop-color="#07202e" stop-opacity="0"/>
+  </linearGradient>
+  <rect width="1600" height="640" fill="url(#scrim)"/>
+</svg>

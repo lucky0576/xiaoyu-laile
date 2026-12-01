@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="n1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f4d3e"/><stop offset="55%" stop-color="#17705a"/><stop offset="100%" stop-color="#2e9e73"/>
+    </linearGradient>
+    <linearGradient id="batt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e9fff5"/><stop offset="100%" stop-color="#a8e6c9"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="200" fill="url(#n1)"/>
+  <g opacity=".14" stroke="#bff2d9" stroke-width="1">
+    <path d="M0 66 H400 M0 128 H400"/>
+  </g>
+  <g transform="translate(278 100)">
+    <rect x="-56" y="-46" width="112" height="92" rx="12" fill="url(#batt)"/>
+    <rect x="-14" y="-56" width="28" height="12" rx="4" fill="#c9eeff"/>
+    <g fill="#17705a">
+      <rect x="-40" y="-30" width="18" height="22" rx="4"/>
+      <rect x="-14" y="-30" width="18" height="22" rx="4"/>
+      <rect x="12" y="-30" width="18" height="22" rx="4"/>
+      <rect x="-40" y="2" width="18" height="22" rx="4"/>
+      <rect x="-14" y="2" width="18" height="22" rx="4"/>
+      <rect x="12" y="2" width="18" height="22" rx="4" opacity=".35"/>
+    </g>
+    <path d="M6 -14 L-8 6 H2 L-4 20 L10 -2 H0 Z" fill="#ffd166" stroke="none"/>
+  </g>
+  <g opacity=".5" stroke="#cdeede" stroke-width="2" fill="none">
+    <path d="M36 54 L74 54 L92 72 L92 120 L74 138 L36 138"/>
+    <path d="M150 74 L176 74 L190 88 L190 118 L176 132 L150 132"/>
+  </g>
+  <text x="26" y="182" fill="#cdeede" font-size="13" font-family="PingFang SC,Microsoft YaHei,sans-serif" opacity=".85">锂电材料 · 光伏组件 · 储能系统</text>
+</svg>
