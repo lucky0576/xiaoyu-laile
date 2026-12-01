@@ -424,6 +424,7 @@ export const INDUSTRIES = [
 export const CARRIERS = [
   {
     id: 'c1',
+    img: '/img/gov/county-liandou.jpg',
     name: '丽水经济技术开发区',
     area: '丽水市区',
     type: '国家级开发区',
@@ -434,6 +435,7 @@ export const CARRIERS = [
   },
   {
     id: 'c2',
+    img: '/img/gov/county-liandou.jpg',
     name: '莲都区',
     area: '丽水市区',
     type: '市辖区',
@@ -445,6 +447,7 @@ export const CARRIERS = [
   },
   {
     id: 'c3',
+    img: '/img/gov/county-jinyun.jpg',
     name: '缙云县',
     area: '丽水北部',
     type: '县级',
@@ -454,6 +457,7 @@ export const CARRIERS = [
   },
   {
     id: 'c4',
+    img: '/img/gov/county-qingtian.jpg',
     name: '青田县',
     area: '丽水东南',
     type: '县级',
@@ -463,6 +467,7 @@ export const CARRIERS = [
   },
   {
     id: 'c5',
+    img: '/img/gov/county-longquan.jpg',
     name: '龙泉市',
     area: '丽水西南',
     type: '县级市',
@@ -472,6 +477,7 @@ export const CARRIERS = [
   },
   {
     id: 'c6',
+    img: '/img/gov/county-suichang.jpg',
     name: '遂昌县',
     area: '丽水西北',
     type: '县级',
@@ -481,6 +487,7 @@ export const CARRIERS = [
   },
   {
     id: 'c7',
+    img: '/img/gov/county-songyang.jpg',
     name: '松阳县',
     area: '丽水西北',
     type: '县级',
@@ -490,6 +497,7 @@ export const CARRIERS = [
   },
   {
     id: 'c8',
+    img: '/img/gov/county-yunhe.jpg',
     name: '云和县',
     area: '丽水南部',
     type: '县级',
@@ -499,6 +507,7 @@ export const CARRIERS = [
   },
   {
     id: 'c9',
+    img: '/img/gov/county-jingning.jpg',
     name: '景宁畲族自治县',
     area: '丽水南部',
     type: '自治县',
@@ -508,6 +517,7 @@ export const CARRIERS = [
   },
   {
     id: 'c10',
+    img: '/img/gov/county-liandou.jpg',
     name: '古堰画乡',
     area: '莲都区',
     type: '文化产业基地',

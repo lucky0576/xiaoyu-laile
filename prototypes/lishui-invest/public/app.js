@@ -73,14 +73,15 @@ async function pageHome() {
 
   return `
   <section class="hero">
-    <div class="hero-badge">🏔 浙江绿谷 · 瓯江之源 · 丽水</div>
-    <h1>让目标企业<br><em>更快找到丽水</em></h1>
+    <div class="hero-badge">🏔 浙江绿谷 · 瓯江之源</div>
+    <h1>秀山丽水活力城<br><em>欢迎您</em></h1>
     <p><b>政策一查就懂</b> · <b>产业一眼看清</b> · <b>载体一站对接</b><br>
-       ${esc(site.subtitle)}</p>
+       1.73 万平方公里 · 9 个县（市、区）· 268.9 万人口</p>
     <div class="hero-actions">
       <a class="hero-btn" href="#/policy">查政策</a>
       <a class="hero-btn ghost" href="#/ai">问问 AI</a>
     </div>
+    <span class="hero-src">图源：丽水市人民政府官网</span>
   </section>
 
   <div class="stats">
@@ -132,6 +133,17 @@ async function pageHome() {
     <img src="/img/lishui-city.jpg" alt="丽水城市全景" loading="lazy">
     <span class="city-band-cap">瓯江穿城 · 群山环抱 · 浙江绿谷</span>
     <span class="city-band-src">图源：丽水市人民政府官网</span>
+  </div>
+
+  <div class="photo-duo">
+    <figure class="photo-card">
+      <img src="/img/photo-yingxinglou.jpg" alt="应星楼" loading="lazy">
+      <figcaption>应星楼 · 处州地标</figcaption>
+    </figure>
+    <figure class="photo-card">
+      <img src="/img/lishui-river.jpg" alt="瓯江" loading="lazy">
+      <figcaption>瓯江 · 一江碧水穿城过</figcaption>
+    </figure>
   </div>
 
   <section class="airobot">
@@ -487,7 +499,9 @@ async function pageCarrier() {
 
 function carCard(c) {
   return `
-  <div class="item">
+  <div class="item car-item">
+    ${c.img ? `<div class="car-media"><img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy"></div>` : ''}
+    <div class="car-body">
     <div class="item-h">
       <div>
         <div class="item-t">${esc(c.name)}</div>
@@ -504,6 +518,7 @@ function carCard(c) {
     </div>
     <div class="item-d">空间：${esc(c.space)}</div>
     <div class="small dim mt8">${esc(c.note)}</div>
+    </div>
   </div>`;
 }
 
