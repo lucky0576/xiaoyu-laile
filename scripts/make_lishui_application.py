@@ -250,7 +250,7 @@ def add_page_footer(doc):
     t(' 页 —')
 
 
-def add_seal(doc, width_cm=3.2):
+def add_seal(doc, width_cm=4.0):
     """落款处加盖公章（样章）"""
     path = os.path.join(FIG, 'seal-company.png')
     if not os.path.exists(path):
@@ -261,12 +261,7 @@ def add_seal(doc, width_cm=3.2):
     p.paragraph_format.space_before = Pt(4)
     p.paragraph_format.space_after = Pt(0)
     p.add_run().add_picture(path, width=Cm(width_cm))
-    cap = doc.add_paragraph()
-    cap.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    cap.paragraph_format.space_before = Pt(0)
-    cap.paragraph_format.space_after = Pt(4)
-    set_font(cap.add_run('（样章 · 正式提交请加盖实体公章）'), size=8,
-             color=GREY, font='宋体')
+    p.paragraph_format.space_after = Pt(2)
 
 
 # ====================================================================== #
@@ -326,7 +321,7 @@ para(doc, '申请单位：杭州硕鱼科技有限公司', size=11, color=INK,
      align=WD_ALIGN_PARAGRAPH.RIGHT, after=4)
 para(doc, '2026 年 12 月    日（盖章）', size=11, color=INK,
      align=WD_ALIGN_PARAGRAPH.RIGHT, after=2)
-add_seal(doc, width_cm=2.8)
+add_seal(doc, width_cm=3.4)
 
 # ================= 一、对丽水的理解 =================
 h1(doc, '一、我们对丽水招商工作的理解')
@@ -806,6 +801,7 @@ callout(doc, [
 ], fill='F0F9FA')
 
 # ================= 十一、附件 =================
+doc.add_page_break()
 h1(doc, '十一、附件清单')
 
 table(doc, ['序号', '材料', '状态'], [
