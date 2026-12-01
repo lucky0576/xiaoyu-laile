@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>丽水招商引资数字化平台</title>
+<meta name="description" content="丽水招商引资数字化平台 — 政策库、产业地图、载体资源、AI 招商问答、意向登记">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏔</text></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#/">
+      <span class="brand-mark">丽</span>
+      <span class="brand-txt">
+        <b>丽水招商引资</b>
+        <i>数字化平台</i>
+      </span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#/" data-k="">首页</a>
+      <a href="#/industry" data-k="industry">产业地图</a>
+      <a href="#/policy" data-k="policy">政策库</a>
+      <a href="#/carrier" data-k="carrier">载体资源</a>
+      <a href="#/ai" data-k="ai">AI 问答</a>
+      <a href="#/apply" data-k="apply">意向登记</a>
+    </nav>
+    <a class="nav-admin" href="#/admin" title="招商人员后台">后台</a>
+  </div>
+</header>
+
+<main id="app" class="app">
+  <div class="loading">正在加载…</div>
+</main>
+
+<footer class="footer">
+  <div class="footer-in">
+    <div class="footer-col">
+      <b>丽水招商引资数字化平台</b>
+      <p>让目标企业更快找到丽水、更准确理解丽水</p>
+    </div>
+    <div class="footer-col">
+      <b>快速入口</b>
+      <p><a href="#/policy">政策库</a> · <a href="#/industry">产业地图</a> · <a href="#/carrier">载体资源</a></p>
+    </div>
+    <div class="footer-col">
+      <b>联系方式</b>
+      <p>丽水市招商引资主管部门</p>
+      <p class="dim">本平台为原型演示版本</p>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    数据来源：丽水市政府及部门公开信息 · 本平台为原型演示，正式版需与官方数据核对
+  </div>
+</footer>
+
+<div id="toast" class="toast"></div>
+<div id="sheet" class="sheet-mask" hidden>
+  <div class="sheet" id="sheet-body"></div>
+</div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>
