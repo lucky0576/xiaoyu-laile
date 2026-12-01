@@ -385,7 +385,7 @@ para(doc, '', after=14)
 hrule(doc)
 _letter_sig = para(doc, '杭州硕鱼科技有限公司（盖章）', size=11, color=INK,
                    align=WD_ALIGN_PARAGRAPH.RIGHT, after=5)
-para(doc, '2026 年 12 月     日', size=11, color=INK,
+para(doc, '2026 年 12 月 2 日', size=11, color=INK,
      align=WD_ALIGN_PARAGRAPH.RIGHT, after=2)
 add_seal_on(_letter_sig, width_cm=3.6, x_cm=12.6, y_cm=-1.1)
 
@@ -897,7 +897,7 @@ _sig_anchor = para(doc, '杭州硕鱼科技有限公司（盖章）', size=11, c
                    align=WD_ALIGN_PARAGRAPH.RIGHT, after=5)
 para(doc, '法定代表人（签字）：卢云', size=11, color=INK,
      align=WD_ALIGN_PARAGRAPH.RIGHT, after=5)
-para(doc, '2026 年 12 月     日', size=11, color=INK,
+para(doc, '2026 年 12 月 2 日', size=11, color=INK,
      align=WD_ALIGN_PARAGRAPH.RIGHT, after=2)
 
 # 印章居中下压「署名 + 日期」两行

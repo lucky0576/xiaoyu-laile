@@ -1051,6 +1051,12 @@ function bindPage(key) {
   /* AI */
   if (key === 'ai') {
     $('#ai-go').addEventListener('click', () => askAi($('#ai-q').value));
+    // 支持 ?ai=问题 自动提问（截图/演示用）
+    const preset = new URLSearchParams(location.search).get('ai');
+    if (preset) {
+      $('#ai-q').value = preset;
+      setTimeout(() => askAi(preset), 120);
+    }
     $('#ai-q').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) askAi($('#ai-q').value);
     });
