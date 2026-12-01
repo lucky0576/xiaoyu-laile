@@ -142,6 +142,7 @@ export default function registerCoreRoutes(app) {
       'tags.css',
       'zhejiang.css',
       'hangzhou.css',
+      'geo.css',
     ];
     let etag = '';
     const parts = [];

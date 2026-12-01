@@ -29,6 +29,7 @@ const ORDER = [
   'tags.css',
   'zhejiang.css',
   'hangzhou.css',
+  'geo.css',
   'welcome-apple.css',
 ];
 

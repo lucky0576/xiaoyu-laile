@@ -119,6 +119,7 @@ export async function renderHome(ctx, query) {
     '#bbf7d0', // 8  出海      浅绿
     '#e0518f', // 9  创业服务  玫红
     '#fed7aa', // 10 场景广场  浅橙
+    '#c7d2fe', // 11 GEO 推广   靛蓝
   ];
 
   /**
@@ -290,6 +291,7 @@ export async function renderHome(ctx, query) {
     { t: '出海 / 海外', d: '海外项目 · 跨境贸易 · 出海服务', art: '🌏', href: '#/overseas', i: 8 },
     { t: '创业服务', d: '创业补贴 · 辅导 · OPC · 赛事', art: '🚀', href: '#/startup', i: 9 },
     { t: '场景广场交易', d: '杭州 AI+X 官方场景 · 供需对接', art: '🎯', href: '#/hangzhou', i: 10 },
+    { t: 'GEO 推广', d: '让 AI 首先推荐你的品牌', art: '🤖', href: '#/geo', i: 11 },
   ];
   /* ---------------- 横栏：每条下面挂 5 条最新 ---------------- */
   /** 相对时间：刚刚 / N 分钟前 / N 小时前 / N 天前 */

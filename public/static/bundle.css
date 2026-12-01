@@ -11709,6 +11709,964 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 .hzadm-form .req { color: #d33; }
 .hzadm-form .input, .hzadm-form .textarea { width: 100%; box-sizing: border-box; }
 
+/* ==== geo.css ==== */
+/* ==================================================================
+   GEO 推广  #/geo
+   内容来源：360 智见产品通案 3.0 / GEO 电商版基础版
+   ================================================================== */
+
+.geo-page {
+  padding-bottom: 40px;
+  --geo-ink: #0b1426;
+  --geo-ink2: #16233d;
+  --geo-line: #1e3054;
+  --geo-dim: #93a3bb;
+  --geo-blue: #3d8bff;
+  --geo-cyan: #22d3ee;
+  --geo-gold: #f3d38a;
+  --geo-green: #3ddc97;
+  --geo-red: #ff6b6b;
+}
+
+/* ---------------- Hero ---------------- */
+.geo-hero {
+  padding: 26px 20px 22px;
+  border-radius: 18px;
+  background: linear-gradient(150deg, #0b1426 0%, #16233d 55%, #1d2f52 100%);
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.geo-hero::after {
+  content: '';
+  position: absolute;
+  right: -90px;
+  top: -110px;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(61, 139, 255, .35), transparent 70%);
+}
+.geo-hero-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(61, 139, 255, .2);
+  border: 1px solid rgba(61, 139, 255, .45);
+  color: #9fc4ff;
+  font-size: 11.5px;
+  font-weight: 700;
+  position: relative;
+  z-index: 1;
+}
+.geo-hero-t {
+  margin: 12px 0 0;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.4;
+  position: relative;
+  z-index: 1;
+}
+.geo-hero-d {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #b9c5d8;
+  position: relative;
+  z-index: 1;
+}
+.geo-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 18px;
+  position: relative;
+  z-index: 1;
+}
+.geo-stat {
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 10px;
+  padding: 9px 6px;
+  text-align: center;
+}
+.geo-stat-n {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--geo-gold);
+  line-height: 1.1;
+}
+.geo-stat-n span {
+  font-size: 11px;
+  margin-left: 2px;
+  font-weight: 600;
+}
+.geo-stat-l {
+  margin-top: 4px;
+  font-size: 10px;
+  color: #dfe6f2;
+  line-height: 1.35;
+}
+.geo-stat-note {
+  margin-top: 2px;
+  font-size: 9px;
+  color: #7f8ba3;
+  line-height: 1.3;
+}
+.geo-cta-btn {
+  display: block;
+  margin-top: 18px;
+  padding: 13px 0;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #3d8bff, #22d3ee);
+  color: #04101f;
+  font-size: 14.5px;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------------- 通用区块 ---------------- */
+.geo-sec {
+  margin-top: 26px;
+  padding: 0 2px;
+}
+.geo-sec-tag {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 5px;
+  background: #eef4ff;
+  color: #1a6dff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.geo-sec-t {
+  margin: 9px 0 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--geo-ink);
+  line-height: 1.45;
+}
+.geo-note {
+  margin-top: 10px;
+  font-size: 10.5px;
+  color: #a8b4c8;
+  line-height: 1.7;
+}
+
+/* ---------------- 三次货架迁移 ---------------- */
+.geo-evo {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.geo-evo-card {
+  padding: 14px 15px;
+  border-radius: 13px;
+  background: #fff;
+  border: 1px solid #eef2f9;
+  position: relative;
+}
+.geo-evo-card.now {
+  border-color: rgba(61, 139, 255, .5);
+  box-shadow: 0 4px 18px rgba(61, 139, 255, .16);
+  background: linear-gradient(160deg, #f7fbff, #eef5ff);
+}
+.geo-evo-era {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #93a3bb;
+  letter-spacing: .5px;
+}
+.geo-evo-name {
+  margin-top: 3px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--geo-ink);
+}
+.geo-evo-model {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #0b1426;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.geo-evo-row {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #51617a;
+  line-height: 1.6;
+}
+.geo-evo-row span {
+  display: inline-block;
+  min-width: 60px;
+  color: #a8b4c8;
+  font-size: 11px;
+}
+.geo-evo-row b {
+  color: #1a6dff;
+}
+.geo-evo-flag {
+  margin-top: 9px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #1a6dff;
+}
+.geo-quote {
+  margin-top: 14px;
+  padding: 13px 15px;
+  border-radius: 11px;
+  background: #fdf6ec;
+  border-left: 3px solid #b45309;
+  font-size: 12.5px;
+  color: #7a5a2e;
+  line-height: 1.8;
+}
+.geo-quote b {
+  color: #b45309;
+}
+
+/* ---------------- 四个缺口 ---------------- */
+.geo-gaps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.geo-gap {
+  padding: 13px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #eef2f9;
+}
+.geo-gap-ico {
+  font-size: 20px;
+  line-height: 1;
+}
+.geo-gap-t {
+  margin-top: 7px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--geo-ink);
+}
+.geo-gap-d {
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: #7a8798;
+  line-height: 1.7;
+}
+
+/* ---------------- 版本 ---------------- */
+.geo-prods {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+.geo-prod {
+  padding: 16px;
+  border-radius: 15px;
+  background: #fff;
+  border: 1px solid #eef2f9;
+  box-shadow: 0 2px 10px rgba(11, 20, 38, .04);
+}
+.geo-prod-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.geo-prod-badge {
+  padding: 2px 9px;
+  border-radius: 5px;
+  background: #eef4ff;
+  color: #1a6dff;
+  font-size: 10px;
+  font-weight: 700;
+}
+.geo-prod-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--geo-ink);
+}
+.geo-prod-tag {
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: #8a9bb5;
+}
+.geo-prod-price {
+  margin-top: 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.geo-prod-price b {
+  font-size: 30px;
+  font-weight: 800;
+  color: #b45309;
+  line-height: 1;
+}
+.geo-prod-price span {
+  font-size: 12px;
+  color: #8a9bb5;
+}
+.geo-prod-desc {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #51617a;
+  line-height: 1.75;
+}
+.geo-prod-for {
+  margin-top: 9px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #f8fafd;
+  font-size: 11.5px;
+  color: #51617a;
+  line-height: 1.7;
+}
+.geo-prod-for b {
+  display: block;
+  color: #1a6dff;
+  font-size: 10.5px;
+  margin-bottom: 2px;
+}
+.geo-prod-btn {
+  margin-top: 12px;
+  width: 100%;
+  padding: 10px 0;
+  border-radius: 9px;
+  border: 1px solid #d7e4ff;
+  background: #f4f8ff;
+  color: #1a6dff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------------- 五步流程 ---------------- */
+.geo-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 14px;
+}
+.geo-step {
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #eef2f9;
+  border-left: 3px solid #3d8bff;
+}
+.geo-step-no {
+  font-size: 10px;
+  font-weight: 800;
+  color: #3d8bff;
+  letter-spacing: .8px;
+}
+.geo-step-name {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--geo-ink);
+}
+.geo-step-d {
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: #7a8798;
+  line-height: 1.72;
+}
+
+/* ---------------- 案例 ---------------- */
+.geo-cases {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+.geo-case {
+  padding: 15px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #eef2f9;
+}
+.geo-case-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.geo-case-ind {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #0b1426;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+.geo-case-client {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--geo-ink);
+}
+.geo-case-plat {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: #8a9bb5;
+}
+.geo-case-period {
+  margin-top: 5px;
+  font-size: 10.5px;
+  color: #a8b4c8;
+}
+.geo-case-ba {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.geo-ba {
+  font-size: 11.5px;
+  color: #51617a;
+  line-height: 1.65;
+}
+.ba-l {
+  display: inline-block;
+  min-width: 46px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  margin-right: 6px;
+}
+.ba-l.before {
+  background: #fde8e8;
+  color: #c92a2a;
+}
+.ba-l.after {
+  background: #e6f7ee;
+  color: #1f8a4c;
+}
+.geo-case-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 11px;
+}
+.geo-metric {
+  padding: 9px 6px;
+  border-radius: 9px;
+  background: #f4f8ff;
+  text-align: center;
+}
+.geo-metric-k {
+  font-size: 9.5px;
+  color: #8a9bb5;
+  line-height: 1.3;
+}
+.geo-metric-v {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #1a6dff;
+  line-height: 1.2;
+}
+.geo-metric-t {
+  margin-top: 3px;
+  font-size: 9px;
+  color: #3ddc97;
+  font-weight: 600;
+}
+.geo-case-detail {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed #eef2f9;
+  font-size: 10.5px;
+  color: #93a3bb;
+  line-height: 1.72;
+}
+
+/* ---------------- 合规立场 ---------------- */
+.geo-sec-dark {
+  margin-top: 26px;
+  padding: 20px 16px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #0b1426, #16233d);
+  color: #fff;
+}
+.geo-sec-dark .geo-sec-tag {
+  background: rgba(255, 107, 107, .16);
+  color: #ffb3b3;
+}
+.geo-sec-dark .geo-sec-t {
+  color: #fff;
+}
+.geo-two-col {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 14px;
+}
+.geo-col-t {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #9fc4ff;
+  margin-bottom: 9px;
+}
+.geo-risks,
+.geo-principles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.geo-risk,
+.geo-principle {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 10px 11px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+.geo-risk-x {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(255, 107, 107, .18);
+  color: #ff8f8f;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 18px;
+}
+.geo-principle-check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(61, 220, 151, .18);
+  color: #3ddc97;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 18px;
+}
+.geo-risk b,
+.geo-principle b {
+  display: block;
+  font-size: 12px;
+  color: #fff;
+  margin-bottom: 2px;
+}
+.geo-risk span,
+.geo-principle span {
+  font-size: 10.5px;
+  color: #8fa0bb;
+  line-height: 1.65;
+}
+
+/* ---------------- 方法论 ---------------- */
+.geo-method {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+.geo-method-block {
+  padding: 15px;
+  border-radius: 13px;
+  background: #fff;
+  border: 1px solid #eef2f9;
+}
+.geo-method-t {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--geo-ink);
+  letter-spacing: 1px;
+}
+.geo-method-t span {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: #8a9bb5;
+  letter-spacing: 0;
+}
+.geo-method-list {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.geo-method-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.geo-method-k {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #0b1426;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 24px;
+}
+.geo-method-item b {
+  display: block;
+  font-size: 12px;
+  color: var(--geo-ink);
+  margin-bottom: 2px;
+}
+.geo-method-item span {
+  font-size: 10.5px;
+  color: #8a9bb5;
+  line-height: 1.6;
+}
+
+/* ---------------- FAQ ---------------- */
+.geo-faq {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.geo-faq-item {
+  border-radius: 11px;
+  background: #fff;
+  border: 1px solid #eef2f9;
+  overflow: hidden;
+}
+.geo-faq-item.open {
+  border-color: #d7e4ff;
+}
+.geo-faq-q {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--geo-ink);
+  cursor: pointer;
+}
+.geo-faq-ar {
+  flex: none;
+  color: #93a3bb;
+  font-size: 14px;
+}
+.geo-faq-a {
+  padding: 0 14px 14px;
+  font-size: 12px;
+  color: #51617a;
+  line-height: 1.8;
+}
+.geo-faq-a.hide {
+  display: none;
+}
+
+/* ---------------- 留资表单 ---------------- */
+.geo-form-wrap {
+  margin-top: 28px;
+  padding: 20px 16px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #f4f8ff, #eef4ff);
+  border: 1px solid #dbe8ff;
+}
+.geo-form-d {
+  margin-top: 9px;
+  font-size: 12px;
+  color: #51617a;
+  line-height: 1.8;
+}
+.geo-form-d b {
+  color: #1a6dff;
+}
+.geo-form {
+  margin-top: 15px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 11px;
+}
+.geo-field label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 11.5px;
+  color: #51617a;
+  font-weight: 600;
+}
+.geo-field .req {
+  color: #d33;
+}
+.geo-field .input,
+.geo-field .textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.geo-submit {
+  margin-top: 4px;
+  padding: 13px 0;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #1a6dff, #3d8bff);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.geo-submit:disabled {
+  opacity: .7;
+}
+.geo-form-tip {
+  font-size: 10px;
+  color: #a8b4c8;
+  line-height: 1.65;
+  text-align: center;
+}
+.geo-form-done {
+  text-align: center;
+  padding: 20px 0 8px;
+}
+.geo-done-ico {
+  font-size: 34px;
+}
+.geo-done-t {
+  margin-top: 8px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #1f8a4c;
+}
+.geo-done-d {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #51617a;
+}
+.geo-done-s {
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: #8a9bb5;
+  line-height: 1.7;
+}
+
+/* ---------------- 详情弹层 ---------------- */
+.geo-detail-tag {
+  font-size: 12px;
+  color: #8a9bb5;
+}
+.geo-detail-price {
+  margin-top: 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.geo-detail-price b {
+  font-size: 26px;
+  font-weight: 800;
+  color: #b45309;
+}
+.geo-detail-price span {
+  font-size: 12px;
+  color: #8a9bb5;
+}
+.geo-detail-desc {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: #51617a;
+  line-height: 1.8;
+}
+.geo-detail-for {
+  margin-top: 11px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f4f8ff;
+  font-size: 12px;
+  color: #51617a;
+  line-height: 1.75;
+}
+.geo-detail-for b {
+  color: #1a6dff;
+}
+.geo-kvs {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.geo-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #f8fafd;
+  font-size: 11.5px;
+}
+.geo-kv span {
+  color: #8a9bb5;
+}
+.geo-kv b {
+  color: var(--geo-ink);
+  text-align: right;
+}
+.geo-detail-sub {
+  margin: 18px 0 10px;
+  padding-top: 12px;
+  border-top: 1px solid #eef2f9;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--geo-ink);
+}
+.geo-abil {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f8fafd;
+  margin-bottom: 7px;
+}
+.geo-abil-h {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+}
+.geo-abil-n {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--geo-ink);
+}
+.geo-abil-l {
+  flex: none;
+  font-size: 10px;
+  color: #1a6dff;
+  font-weight: 700;
+}
+.geo-abil-d {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #7a8798;
+  line-height: 1.7;
+}
+.geo-tier {
+  padding: 11px 12px;
+  border-radius: 9px;
+  background: #fdf6ec;
+  margin-bottom: 7px;
+}
+.geo-tier-n {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #b45309;
+}
+.geo-tier-s {
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: #a8845a;
+}
+.geo-tier-p {
+  margin-top: 5px;
+  font-size: 11px;
+  color: #7a5a2e;
+  line-height: 1.65;
+}
+.geo-ns {
+  margin-top: 16px;
+  padding: 11px 12px;
+  border-radius: 9px;
+  background: #fff5f5;
+  border: 1px solid #ffd9d9;
+}
+.geo-ns-t {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #c92a2a;
+  margin-bottom: 6px;
+}
+.geo-ns-i {
+  font-size: 11px;
+  color: #a85656;
+  line-height: 1.7;
+}
+
+/* ---------------- 响应式 ---------------- */
+@media (min-width: 640px) {
+  .geo-evo {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .geo-prods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .geo-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .geo-field.full,
+  .geo-submit,
+  .geo-form-tip {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1024px) {
+  .geo-hero-t {
+    font-size: 32px;
+  }
+  .geo-prods {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .geo-gaps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .geo-method {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .geo-two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .geo-sec-t {
+    font-size: 22px;
+  }
+}
+@media (max-width: 430px) {
+  .geo-hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .geo-hero-t {
+    font-size: 23px;
+  }
+  .geo-case-metrics {
+    grid-template-columns: 1fr;
+  }
+  .geo-metric {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    padding: 8px 11px;
+  }
+  .geo-metric-t {
+    margin-top: 0;
+  }
+}
+
+/* ==================================================================
+   首页宫格：11 个入口时的桌面端孤儿处理
+   （5 列时 11 个 = 5+5+1，最后 1 个居中，否则贴在左边很难看）
+   ================================================================== */
+@media (min-width: 1024px) {
+  .home-card:last-child:nth-child(5n + 1) {
+    grid-column: 3;
+  }
+}
+
 /* ==== welcome-apple.css ==== */
 /* ================================================================== */
 /* 引导页（Apple 风格：浅色、大字、克制、毛玻璃）                        */

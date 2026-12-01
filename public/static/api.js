@@ -639,6 +639,12 @@ export const service = {
   adminWechatDailyPlan: (query) => api.get('/api/admin/wechat/daily-plan', query),
   wechatAccounts: () => api.get('/api/wechat/accounts'),
 
+  /* ---------------- GEO 推广 ---------------- */
+  geoMeta: () => api.get('/api/geo/meta'),
+  geoLead: (body) => api.post('/api/geo/lead', body),
+  adminGeoLeads: () => api.get('/api/admin/geo/leads'),
+  adminGeoLeadStatus: (id, status) => api.put(`/api/admin/geo/leads/${encodeURIComponent(id)}/status`, { status }),
+
   /* 管理端：场景广场交易 */
   adminHzNeeds: (query) => api.get('/api/admin/hangzhou/needs', query),
   adminHzNeedCreate: (body) => api.post('/api/admin/hangzhou/needs', body),

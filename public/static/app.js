@@ -94,6 +94,7 @@ const viewsHangzhouAdmin = lazyView(() => import('./views-hangzhou-admin.js'));
 const viewsHzPolicy = lazyView(() => import('./views-hz-policy.js'));
 const viewsHzPolicyAdmin = lazyView(() => import('./views-hz-policy-admin.js'));
 const viewsWechatIssue = lazyView(() => import('./views-wechat-issue.js'));
+const viewsGeo = lazyView(() => import('./views-geo.js'));
 const viewsPublish = lazyView(() => import('./views-publish.js'));
 const viewsAccount = lazyView(() => import('./views-account.js'));
 const viewsChat = lazyView(() => import('./views-chat.js'));
@@ -527,6 +528,8 @@ async function resolveView({ segs, query }) {
       return viewsBidAssistant.renderBidAssistant(ctx, query);
     case 'card':
       return viewsCard.renderCard(ctx, query);
+    case 'geo':
+      return viewsGeo.renderGeo(ctx, query);
     case 'admin-wechat-issue':
       return viewsWechatIssue.renderAdminWechatIssue(ctx, query);
     case 'admin-hz-policy':
