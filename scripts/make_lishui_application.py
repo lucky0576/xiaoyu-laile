@@ -12,12 +12,17 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
-FONT = '微软雅黑'
+# —— 公文字体体系 ——
+FONT_BODY = '仿宋'      # 正文
+FONT_HEI = '黑体'       # 一级标题
+FONT_KAI = '楷体'       # 二级标题
+FONT = FONT_BODY
 NAVY = RGBColor(0x0D, 0x2B, 0x4E)
 BLUE = RGBColor(0x1A, 0x6D, 0xFF)
 TEAL = RGBColor(0x0F, 0x7B, 0x8A)
 GREY = RGBColor(0x60, 0x70, 0x89)
 BODY = RGBColor(0x33, 0x3D, 0x4D)
+INK = RGBColor(0x16, 0x20, 0x2E)
 GOLD = RGBColor(0xB4, 0x53, 0x09)
 RED = RGBColor(0xC0, 0x39, 0x2B)
 GREEN = RGBColor(0x1F, 0x8A, 0x4C)
@@ -25,8 +30,9 @@ GREEN = RGBColor(0x1F, 0x8A, 0x4C)
 FIG = os.path.join('docs', 'lishui-figs')
 
 
-def set_font(run, size=10.5, bold=False, color=None):
-    run.font.name = FONT
+def set_font(run, size=10.5, bold=False, color=None, font=None):
+    fn = font or FONT_BODY
+    run.font.name = fn
     run.font.size = Pt(size)
     run.font.bold = bold
     if color is not None:
@@ -37,21 +43,21 @@ def set_font(run, size=10.5, bold=False, color=None):
         rFonts = OxmlElement('w:rFonts')
         rPr.append(rFonts)
     for a in ('w:eastAsia', 'w:ascii', 'w:hAnsi'):
-        rFonts.set(qn(a), FONT)
+        rFonts.set(qn(a), fn)
 
 
-def rich(p, text, size=10.5, color=BODY, base_bold=False):
+def rich(p, text, size=10.5, color=BODY, base_bold=False, font=None):
     """往段落里写文字，支持 **加粗** 语法"""
     parts = str(text).split('**')
     for i, part in enumerate(parts):
         if not part:
             continue
         is_bold = base_bold or (i % 2 == 1)
-        set_font(p.add_run(part), size=size, bold=is_bold, color=color)
+        set_font(p.add_run(part), size=size, bold=is_bold, color=color, font=font)
 
 
 def para(doc, text='', size=10.5, bold=False, color=None, align=None,
-         before=0, after=6, line=1.75, first=0):
+         before=0, after=4, line=1.55, first=0, font=None):
     p = doc.add_paragraph()
     if align is not None:
         p.alignment = align
@@ -63,16 +69,17 @@ def para(doc, text='', size=10.5, bold=False, color=None, align=None,
         pf.first_line_indent = Cm(first)
     if text:
         rich(p, text, size=size, color=color if color is not None else BODY,
-             base_bold=bold)
+             base_bold=bold, font=font)
     return p
 
 
 def h1(doc, t):
     p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(15)
-    p.paragraph_format.space_after = Pt(8)
-    p.paragraph_format.line_spacing = 1.3
-    set_font(p.add_run(t), size=14, bold=True, color=NAVY)
+    p.paragraph_format.space_before = Pt(11)
+    p.paragraph_format.space_after = Pt(5)
+    p.paragraph_format.line_spacing = 1.35
+    p.paragraph_format.keep_with_next = True
+    set_font(p.add_run(t), size=14, bold=False, color=INK, font=FONT_HEI)
     pPr = p._p.get_or_add_pPr()
     pbdr = OxmlElement('w:pBdr')
     b = OxmlElement('w:bottom')
@@ -86,14 +93,15 @@ def h1(doc, t):
 
 def h2(doc, t):
     p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(11)
-    p.paragraph_format.space_after = Pt(4)
-    p.paragraph_format.line_spacing = 1.3
-    set_font(p.add_run(t), size=11.5, bold=True, color=BLUE)
+    p.paragraph_format.space_before = Pt(8)
+    p.paragraph_format.space_after = Pt(3)
+    p.paragraph_format.line_spacing = 1.35
+    p.paragraph_format.keep_with_next = True
+    set_font(p.add_run(t), size=11.5, bold=True, color=INK, font=FONT_KAI)
 
 
 def body(doc, t):
-    return para(doc, t, size=10.5, color=BODY, first=0.74, after=6, line=1.78)
+    return para(doc, t, size=11, color=INK, first=0.78, after=4, line=1.62)
 
 
 def bullet(doc, t):
@@ -103,9 +111,9 @@ def bullet(doc, t):
     pf.first_line_indent = Cm(-0.4)
     pf.space_before = Pt(0)
     pf.space_after = Pt(3)
-    pf.line_spacing = 1.7
+    pf.line_spacing = 1.58
     set_font(p.add_run('· '), size=10.5, bold=True, color=TEAL)
-    rich(p, t, size=10.5, color=BODY)
+    rich(p, t, size=10.5, color=INK)
 
 
 def shade(cell, hexcolor):
@@ -211,23 +219,82 @@ def hrule(doc):
     pPr.append(pbdr)
 
 
+def add_page_footer(doc):
+    """页脚居中插入「— 第 N 页 —」"""
+    footer = doc.sections[0].footer
+    p = footer.paragraphs[0] if footer.paragraphs else footer.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    def t(txt):
+        r = p.add_run(txt)
+        set_font(r, size=9, color=GREY, font='宋体')
+
+    t('— 第 ')
+
+    r1 = p.add_run()
+    set_font(r1, size=9, color=GREY, font='宋体')
+    f1 = OxmlElement('w:fldChar'); f1.set(qn('w:fldCharType'), 'begin')
+    r1._r.append(f1)
+
+    r2 = p.add_run()
+    set_font(r2, size=9, color=GREY, font='宋体')
+    it = OxmlElement('w:instrText'); it.set(qn('xml:space'), 'preserve')
+    it.text = ' PAGE '
+    r2._r.append(it)
+
+    r3 = p.add_run()
+    set_font(r3, size=9, color=GREY, font='宋体')
+    f2 = OxmlElement('w:fldChar'); f2.set(qn('w:fldCharType'), 'end')
+    r3._r.append(f2)
+
+    t(' 页 —')
+
+
+def add_seal(doc, width_cm=3.2):
+    """落款处加盖公章（样章）"""
+    path = os.path.join(FIG, 'seal-company.png')
+    if not os.path.exists(path):
+        print('  WARN 缺公章图：', path)
+        return
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    p.paragraph_format.space_before = Pt(4)
+    p.paragraph_format.space_after = Pt(0)
+    p.add_run().add_picture(path, width=Cm(width_cm))
+    cap = doc.add_paragraph()
+    cap.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    cap.paragraph_format.space_before = Pt(0)
+    cap.paragraph_format.space_after = Pt(4)
+    set_font(cap.add_run('（样章 · 正式提交请加盖实体公章）'), size=8,
+             color=GREY, font='宋体')
+
+
 # ====================================================================== #
 doc = Document()
 sec = doc.sections[0]
 sec.page_width, sec.page_height = Cm(21.0), Cm(29.7)
-sec.left_margin = sec.right_margin = Cm(2.2)
-sec.top_margin = sec.bottom_margin = Cm(2.1)
+# 版心：收紧四边，减少留白（比公文标准略窄，用于提升信息密度）
+sec.left_margin = Cm(2.4)
+sec.right_margin = Cm(2.2)
+sec.top_margin = Cm(2.2)
+sec.bottom_margin = Cm(2.0)
 
 st = doc.styles['Normal']
-st.font.name = FONT
-st.font.size = Pt(10.5)
-st.element.rPr.rFonts.set(qn('w:eastAsia'), FONT)
+st.font.name = FONT_BODY
+st.font.size = Pt(11)
+st.element.rPr.rFonts.set(qn('w:eastAsia'), FONT_BODY)
+st.paragraph_format.line_spacing = 1.55
+st.paragraph_format.space_after = Pt(3)
+
+add_page_footer(doc)
 
 # ---------------- 封面 ----------------
 for _ in range(4):
     para(doc, '', after=0)
-para(doc, '关于参与丽水市招商引资', size=16, color=TEAL, align=WD_ALIGN_PARAGRAPH.CENTER, after=8)
-para(doc, '数字化服务的申请', size=28, bold=True, color=NAVY, align=WD_ALIGN_PARAGRAPH.CENTER, after=8)
+para(doc, '关于参与丽水市招商引资', size=17, color=TEAL,
+     align=WD_ALIGN_PARAGRAPH.CENTER, after=8, font=FONT_KAI)
+para(doc, '数字化服务的申请', size=30, bold=True, color=NAVY,
+     align=WD_ALIGN_PARAGRAPH.CENTER, after=8, font=FONT_HEI)
 para(doc, '（含服务方案与报价）', size=13, color=GREY, align=WD_ALIGN_PARAGRAPH.CENTER, after=40)
 hrule(doc)
 para(doc, '申报单位：杭州硕鱼科技有限公司', size=12, bold=True, color=NAVY,
@@ -236,6 +303,7 @@ para(doc, '统一社会信用代码：91330108MAKRA7183D', size=10, color=GREY,
      align=WD_ALIGN_PARAGRAPH.CENTER, after=4)
 para(doc, '法定代表人：卢云', size=10, color=GREY, align=WD_ALIGN_PARAGRAPH.CENTER, after=30)
 para(doc, '2026 年 12 月', size=11, color=GREY, align=WD_ALIGN_PARAGRAPH.CENTER)
+
 
 doc.add_page_break()
 
@@ -254,11 +322,13 @@ body(doc, '特此申请参与丽水市招商引资数字化服务。以下方案
 
 para(doc, '', after=14)
 hrule(doc)
-para(doc, '申请单位：杭州硕鱼科技有限公司', size=10.5, color=BODY, align=WD_ALIGN_PARAGRAPH.RIGHT, after=4)
-para(doc, '2026 年 12 月    日（盖章）', size=10.5, color=BODY, align=WD_ALIGN_PARAGRAPH.RIGHT)
+para(doc, '申请单位：杭州硕鱼科技有限公司', size=11, color=INK,
+     align=WD_ALIGN_PARAGRAPH.RIGHT, after=4)
+para(doc, '2026 年 12 月    日（盖章）', size=11, color=INK,
+     align=WD_ALIGN_PARAGRAPH.RIGHT, after=2)
+add_seal(doc, width_cm=2.8)
 
 # ================= 一、对丽水的理解 =================
-doc.add_page_break()
 h1(doc, '一、我们对丽水招商工作的理解')
 
 h2(doc, '1.1 产业主战场：2310 先进制造业集群')
@@ -313,7 +383,6 @@ body(doc, '这意味着招商出现了第二战场：**除了把平台做好等�
           '这就是本方案板块五（GEO 招商推广）要解决的问题。')
 
 # ================= 二、AI 短剧的机会 =================
-doc.add_page_break()
 h1(doc, '二、AI 短剧：产业机会与丽水定位')
 
 body(doc, '这里说的是「AI 短剧」——用 AI 生成画面与配音的短剧，不是真人实拍。'
@@ -368,7 +437,6 @@ body(doc, '② 杭州上城区已推出「AIGC 视听黄金十条」（大模型
           '我们建议丽水在「算力 + 创新券 + 低成本」上做差异化，而不是照搬杭州的 Token 补贴。')
 
 # ================= 三、服务方案 =================
-doc.add_page_break()
 h1(doc, '三、服务方案（五大板块）')
 
 h2(doc, '板块一：丽水招商引资数字化平台（入口，4 周交付）')
@@ -493,7 +561,6 @@ body(doc, 'AI 的答案本身是动态的，没有任何服务方能承诺「某
           '我们也不做 AI 投毒、刷排名这类操作——那会让城市形象进入低信任源名单。')
 
 # ================= 四、加分项 ================
-doc.add_page_break()
 h1(doc, '四、我们能为丽水带来的额外价值（加分项）')
 
 body(doc, '这些不是合同约定的交付内容，是我们认为对丽水有实际帮助、'
@@ -531,7 +598,6 @@ callout(doc, [
 ], fill='F0F9FA')
 
 # ================= 五、建议 =================
-doc.add_page_break()
 h1(doc, '五、给丽水的三条建议')
 
 body(doc, '这一节不属于服务内容，是我们基于行业观察给出的建议，供贵方内部参考。')
@@ -562,7 +628,6 @@ body(doc, '理由：招商最难的是「第一个客户」。有了样板企业
           '后面 50 家的说服成本会低很多。')
 
 # ================= 六、政策依据 =================
-doc.add_page_break()
 h1(doc, '六、政策依据与建议配套')
 
 h2(doc, '6.1 国家与省级政策')
@@ -606,7 +671,6 @@ body(doc, '以上建议仅供参考，具体是否采纳由贵方决定。'
           '我们提出这些，是因为希望这个合作能真正做出成果，而不是签完就结束。')
 
 # ================= 七、实施计划 =================
-doc.add_page_break()
 h1(doc, '七、分阶段实施计划')
 
 table(doc, ['阶段', '时间', '交付内容', '验收标准'], [
@@ -645,7 +709,6 @@ callout(doc, [
 ], fill='FFF3F3')
 
 # ================= 九、报价 =================
-doc.add_page_break()
 h1(doc, '九、报价')
 
 body(doc, '按「轻量启动 → 标准合作 → 深度合作」三档设计，'
@@ -713,7 +776,6 @@ table(doc, ['节点', '比例', '说明'], [
 ], widths=[5.0, 3.0, 8.8], fs=9.5)
 
 # ================= 十、承诺 =================
-doc.add_page_break()
 h1(doc, '十、我们的承诺与说明')
 
 h2(doc, '10.1 我们承诺的')
@@ -756,14 +818,23 @@ table(doc, ['序号', '材料', '状态'], [
     ['7', '本方案配图原件（4 张）', '随附'],
 ], widths=[1.4, 10.2, 4.2], fs=9.5)
 
-para(doc, '', after=20)
+para(doc, '', after=8)
 hrule(doc)
-para(doc, '申请单位（盖章）：杭州硕鱼科技有限公司', size=10.5, color=BODY, after=5)
-para(doc, '法定代表人（签字）：卢云', size=10.5, color=BODY, after=5)
-para(doc, '联系人：卢云', size=10.5, color=BODY, after=3)
-para(doc, '电话：134 5669 3544　　邮箱：service@xiaoyulaile.online', size=10.5, color=BODY, after=3)
-para(doc, '平台：https://xiaoyulaile.online', size=10.5, color=BODY, after=3)
-para(doc, '日期：2026 年 12 月    日', size=10.5, color=BODY)
+
+sig_lines = [
+    '申请单位（盖章）：杭州硕鱼科技有限公司',
+    '法定代表人（签字）：卢云',
+    '联系人：卢云',
+    '电话：134 5669 3544',
+    '邮箱：service@xiaoyulaile.online',
+    '平台：https://xiaoyulaile.online',
+    '日期：2026 年 12 月    日',
+]
+for _i, _line in enumerate(sig_lines):
+    para(doc, _line, size=11, color=INK, align=WD_ALIGN_PARAGRAPH.RIGHT,
+         after=5 if _i < len(sig_lines) - 1 else 2)
+
+add_seal(doc)
 
 # ================= 附录 A：GEO 诊断报告样本 =================
 doc.add_page_break()
@@ -809,7 +880,6 @@ body(doc, '这张图是整份报告最核心的一页。它说明的不是「丽
           '而是「丽水在 AI 这个新入口上还没被看见」——'
           '而这个差距是可以通过内容与信源建设补上的。')
 
-doc.add_page_break()
 h2(doc, 'A.3 按问题类型拆解（模拟数据）')
 para(doc, '', after=2)
 figure(doc, 'geo-type-gap.png', '图 A-2　按问题类型拆解，丽水在哪些问题上完全缺席（模拟数据）', width_cm=15.6)
