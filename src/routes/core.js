@@ -1122,6 +1122,7 @@ export default function registerCoreRoutes(app) {
       name: config.appName,
       slogan: config.appSlogan,
       icpNotice: config.icpNotice || '',
+      icpNumber: config.icpNumber || '',
       categories: CATEGORIES.map((c) => ({ id: c.id, name: c.name, icon: c.icon, types: c.types })),
       durations: listingsSvc.DURATION_OPTIONS,
       ai: ai.aiStatus(),

@@ -56,6 +56,10 @@ export const COMPANY = {
   },
   /** 网站域名（不带协议） */
   domain: 'xiaoyulaile.online',
+  /** ICP 备案号（2026-12-01 下证，工信部备案管理系统可查） */
+  icpNumber: '浙ICP备2026106644号-1',
+  /** ICP 备案查询地址（工信部官方） */
+  icpUrl: 'https://beian.miit.gov.cn/',
 };
 
 /** 一行式主体描述：杭州硕鱼科技有限公司（小鱼来了） */
@@ -74,6 +78,7 @@ export function companyRegistryRows() {
     { k: '成立日期', v: COMPANY.establishedAt },
     { k: '注册地址', v: COMPANY.address },
     { k: '登记机关', v: COMPANY.registry },
+    { k: 'ICP 备案号', v: COMPANY.icpNumber },
   ];
 }
 

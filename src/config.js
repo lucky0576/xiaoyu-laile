@@ -95,6 +95,13 @@ for (const d of [DATA_DIR, UPLOAD_DIR, TMP_DIR]) {
 
 export const config = {
   appName: env('APP_NAME', '小鱼来了'),
+
+  /*
+   * ICP 备案号（2026-12-01 下证）。
+   * 展示位置：首页页脚、关于页、备案页。链接统一指向工信部备案管理系统。
+   */
+  icpNumber: env('ICP_NUMBER', '浙ICP备2026106644号-1'),
+
   appSlogan: env('APP_SLOGAN', '小鱼来了 · AI 驱动的产业互联网 B2B B2G平台｜让每一条好项目，都被对的人看见'),
 
   /*
@@ -109,7 +116,8 @@ export const config = {
    */
   icpNotice: (() => {
     const raw = process.env.ICP_NOTICE;
-    if (raw === undefined) return '小鱼来了正在办理 ICP 备案，预计月底前完成';
+    // 备案已于 2026-12-01 下证，默认不显示提示（要临时提示时用 ICP_NOTICE 覆盖）
+    if (raw === undefined) return '';
     const t = String(raw).trim();
     if (!t || ['off', '0', 'false', 'none', 'no'].includes(t.toLowerCase())) return '';
     return t;
@@ -273,4 +281,5 @@ export default config;
  *   false  恢复全文展示。
  * 用环境变量 NEWS_BRIEF=0 可以关掉，不必改代码。
  */
-export const NEWS_BRIEF = String(process.env.NEWS_BRIEF ?? '1') !== '0';
+// 备案已完成，默认展示全文；如需临时收紧，把 NEWS_BRIEF 设为 1
+export const NEWS_BRIEF = String(process.env.NEWS_BRIEF ?? '0') !== '0';
