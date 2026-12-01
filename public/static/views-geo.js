@@ -3,18 +3,22 @@
  *
  * 路由：#/geo
  *
- * 内容来源：360 智见产品通案 3.0（32 页）+ GEO 电商版基础版（17 页）+ 3.0 标准版报价单
+ * ⚠️ 定位：这是「小鱼来了自己提供的 GEO 服务」页面。
+ *   不是代理或转售第三方产品。能力框架参考公开的 GEO 行业材料，
+ *   引用的行业案例是公开披露的，页面上必须标注来源，不能当自己的交付记录。
  *
- * 页面逻辑（按读者决策顺序排）：
- *   ① 你可能没听过 GEO，先给一个能秒懂的定义和趋势数据
- *   ② 为什么现在必须做 —— 三次货架迁移，AI 答案是新货架
- *   ③ 不做的四个具体损失
- *   ④ 三个版本与价格（让不同预算的人都能对上号）
- *   ⑤ 怎么交付（五步闭环）
- *   ⑥ 真实案例（有数字，可核验）
- *   ⑦ 我们的合规立场（把行业乱象摆出来，反向建立信任）
- *   ⑧ FAQ
- *   ⑨ 留资
+ * 读者决策顺序：
+ *   ① 你可能没听过 GEO —— 先给定义和趋势
+ *   ② 为什么现在必须做 —— 三次货架迁移
+ *   ③ 不做的四个损失
+ *   ④ 我们能做什么 / 什么是合作渠道（如实分界）
+ *   ⑤ 服务包与价格
+ *   ⑥ 怎么交付（五步）
+ *   ⑦ 行业参考案例（标注来源）
+ *   ⑧ 合规立场
+ *   ⑨ 方法论
+ *   ⑩ FAQ
+ *   ⑪ 留资
  */
 
 import { service } from './api.js';
@@ -27,7 +31,8 @@ export async function renderGeo(ctx) {
   const trend = d.trend || [];
   const evolution = d.evolution || [];
   const gaps = d.gaps || [];
-  const products = d.products || [];
+  const capability = d.capability || { ours: [], partner: [] };
+  const packages = d.packages || [];
   const steps = d.steps || [];
   const cases = d.cases || [];
   const principles = d.principles || [];
@@ -41,9 +46,9 @@ export async function renderGeo(ctx) {
 
     <!-- ① Hero -->
     <section class="geo-hero">
-      <div class="geo-hero-badge">🚀 ${ui.esc(meta.operator || '360 智见')} · GEO 推广</div>
+      <div class="geo-hero-badge">🚀 ${ui.esc(meta.operator || '小鱼来了')} · GEO 推广服务</div>
       <h1 class="geo-hero-t">让 AI 在回答时<br>首先推荐你的品牌</h1>
-      <div class="geo-hero-d">${ui.esc(meta.definition || 'GEO 让企业真实有价值的内容被 AI 正确理解、优先引用。')}</div>
+      <div class="geo-hero-d">${ui.esc(meta.definition || '')}</div>
       <div class="geo-hero-stats">
         ${trend
           .map(
@@ -55,7 +60,7 @@ export async function renderGeo(ctx) {
           )
           .join('')}
       </div>
-      <a class="geo-cta-btn" href="#geo-form">免费诊断我的品牌 →</a>
+      <a class="geo-cta-btn" href="#geo-form">免费诊断：看看你现在在 AI 里的位置 →</a>
     </section>
 
     <!-- ② 三次货架迁移 -->
@@ -79,7 +84,7 @@ export async function renderGeo(ctx) {
       </div>
       <div class="geo-quote">
         前两次迁移都催生了一批新头部；AI 答案货架刚开门、规则尚未固化——
-        <b>现在卡位，成本最低、红利最大。</b>
+        <b>现在卡位，成本最低。</b>
       </div>
     </section>
 
@@ -100,14 +105,46 @@ export async function renderGeo(ctx) {
       </div>
     </section>
 
-    <!-- ④ 版本与价格 -->
+    <!-- ④ 能力边界（如实分界） -->
     <section class="geo-sec">
-      <div class="geo-sec-tag">三个版本</div>
-      <h2 class="geo-sec-t">按你的情况选一个</h2>
+      <div class="geo-sec-tag">我们能做什么</div>
+      <h2 class="geo-sec-t">先把话说清楚：哪些我们自己做，哪些需要合作</h2>
+      <div class="geo-cap">
+        <div class="geo-cap-col ours">
+          <div class="geo-cap-t"><span class="geo-cap-dot ok"></span>我们自己交付</div>
+          ${(capability.ours || [])
+            .map(
+              (x) => `<div class="geo-cap-item">
+              <b>${ui.esc(x.t)}</b><span>${ui.esc(x.d)}</span>
+            </div>`,
+            )
+            .join('')}
+        </div>
+        <div class="geo-cap-col partner">
+          <div class="geo-cap-t"><span class="geo-cap-dot warn"></span>需要合作方 / 额外成本</div>
+          ${(capability.partner || [])
+            .map(
+              (x) => `<div class="geo-cap-item">
+              <b>${ui.esc(x.t)}</b><span>${ui.esc(x.d)}</span>
+            </div>`,
+            )
+            .join('')}
+        </div>
+      </div>
+      <div class="geo-note">
+        我们不会把做不到的事写进方案。如果你需要大规模权威媒体分发，
+        我们会明确告诉你要额外多少钱、通过哪个渠道，而不是打包进"效果里"。
+      </div>
+    </section>
+
+    <!-- ⑤ 服务包 -->
+    <section class="geo-sec">
+      <div class="geo-sec-tag">服务包</div>
+      <h2 class="geo-sec-t">从免费诊断开始，按你的情况往上走</h2>
       <div class="geo-prods">
-        ${products
+        ${packages
           .map(
-            (p) => `<div class="geo-prod" data-key="${ui.esc(p.key)}">
+            (p) => `<div class="geo-prod ${p.highlight ? 'hl' : ''}">
             <div class="geo-prod-head">
               <span class="geo-prod-badge">${ui.esc(p.badge)}</span>
               <span class="geo-prod-name">${ui.esc(p.name)}</span>
@@ -118,18 +155,18 @@ export async function renderGeo(ctx) {
             </div>
             <div class="geo-prod-desc">${ui.esc(p.desc)}</div>
             <div class="geo-prod-for"><b>适合谁</b>${ui.esc(p.bestFor || '')}</div>
-            <button class="geo-prod-btn" data-act="detail" data-key="${ui.esc(p.key)}">查看能力明细</button>
+            <button class="geo-prod-btn" data-act="detail" data-key="${ui.esc(p.key)}">查看交付清单</button>
           </div>`,
           )
           .join('')}
       </div>
-      <div class="geo-note">价格与效果承诺以最终签约合同为准；通案定制版按词性与平台单独报价。</div>
+      <div class="geo-note">${ui.esc(meta.contactNote || '')}</div>
     </section>
 
-    <!-- ⑤ 五步流程 -->
+    <!-- ⑥ 五步流程 -->
     <section class="geo-sec">
       <div class="geo-sec-tag">怎么交付</div>
-      <h2 class="geo-sec-t">诊 → 搭 → 察 → 行 → 验，五步闭环</h2>
+      <h2 class="geo-sec-t">诊 → 搭 → 察 → 产 → 验，五步闭环</h2>
       <div class="geo-steps">
         ${steps
           .map(
@@ -143,10 +180,14 @@ export async function renderGeo(ctx) {
       </div>
     </section>
 
-    <!-- ⑥ 案例 -->
+    <!-- ⑦ 行业参考案例 -->
     <section class="geo-sec">
-      <div class="geo-sec-tag">真实案例</div>
-      <h2 class="geo-sec-t">客户名已脱敏，数字可查</h2>
+      <div class="geo-sec-tag">行业参考</div>
+      <h2 class="geo-sec-t">GEO 这类服务的效果量级大概是多少</h2>
+      <div class="geo-disclaim">
+        ⚠️ 以下案例来自行业公开材料（含 360 智见公开产品资料），<b>不是我们的交付记录</b>。
+        列出来是为了让你对效果量级有个预期，不是拿来当我们的业绩。
+      </div>
       <div class="geo-cases">
         ${cases
           .map(
@@ -156,7 +197,10 @@ export async function renderGeo(ctx) {
               <span class="geo-case-client">${ui.esc(c.client)}</span>
               <span class="geo-case-plat">${ui.esc(c.platform)}</span>
             </div>
-            <div class="geo-case-period">${ui.esc(c.period)}</div>
+            <div class="geo-case-period">
+              ${ui.esc(c.period)}
+              ${c.source ? `<span class="geo-case-src">${ui.esc(c.source)}</span>` : ''}
+            </div>
             <div class="geo-case-ba">
               <div class="geo-ba"><span class="ba-l before">优化前</span>${ui.esc(c.before)}</div>
               <div class="geo-ba"><span class="ba-l after">优化后</span>${ui.esc(c.after)}</div>
@@ -179,7 +223,7 @@ export async function renderGeo(ctx) {
       </div>
     </section>
 
-    <!-- ⑦ 合规立场 -->
+    <!-- ⑧ 合规立场 -->
     <section class="geo-sec geo-sec-dark">
       <div class="geo-sec-tag">先说清楚</div>
       <h2 class="geo-sec-t">我们不做什么</h2>
@@ -213,7 +257,7 @@ export async function renderGeo(ctx) {
       </div>
     </section>
 
-    <!-- ⑧ 方法论 -->
+    <!-- ⑨ 方法论 -->
     <section class="geo-sec">
       <div class="geo-sec-tag">方法论</div>
       <h2 class="geo-sec-t">不是拍脑袋，是有体系的</h2>
@@ -247,7 +291,7 @@ export async function renderGeo(ctx) {
       </div>
     </section>
 
-    <!-- ⑨ FAQ -->
+    <!-- ⑩ FAQ -->
     <section class="geo-sec">
       <div class="geo-sec-tag">常见问题</div>
       <h2 class="geo-sec-t">你可能想问</h2>
@@ -263,11 +307,11 @@ export async function renderGeo(ctx) {
       </div>
     </section>
 
-    <!-- ⑩ 留资 -->
+    <!-- ⑪ 留资 -->
     <section class="geo-sec geo-form-wrap" id="geo-form">
       <h2 class="geo-sec-t">免费诊断你的品牌</h2>
       <div class="geo-form-d">
-        留个联系方式，我们帮你查一下：<b>现在在豆包、DeepSeek 里搜你的品类，你的品牌有没有被提到</b>。
+        留个联系方式，我们帮你查一下：<b>现在在豆包、DeepSeek 里搜你所在的品类，你的品牌有没有被提到</b>。
         这个诊断不收费，也不要求你先签约。
       </div>
       <div class="geo-form">
@@ -284,12 +328,15 @@ export async function renderGeo(ctx) {
           <input class="input" id="g-company" placeholder="公司名称（选填）" maxlength="100">
         </div>
         <div class="geo-field">
-          <label>感兴趣的版本</label>
+          <label>对哪个服务包感兴趣</label>
           <select class="input" id="g-product">
             <option value="">还不确定，帮我推荐</option>
-            <option value="standard">智见标准版（17,800 元/年）</option>
-            <option value="ecommerce">GEO 电商版（9,800 元/季）</option>
-            <option value="custom">通案定制版（按需报价）</option>
+            ${packages
+              .map(
+                (p) =>
+                  `<option value="${ui.esc(p.key)}">${ui.esc(p.name)}（${ui.esc(p.price)}${p.priceUnit ? ' / ' + ui.esc(p.priceUnit) : ''}）</option>`,
+              )
+              .join('')}
           </select>
         </div>
         <div class="geo-field full">
@@ -301,6 +348,8 @@ export async function renderGeo(ctx) {
       </div>
     </section>
 
+    <!-- 免责说明 -->
+    <div class="geo-disclaimer">${ui.esc(meta.disclaimer || '')}</div>
   </div>`;
 
   return {
@@ -308,7 +357,6 @@ export async function renderGeo(ctx) {
     content: html,
     showBack: true,
     async mount(root) {
-      /* FAQ 展开 */
       root.querySelector('.geo-faq')?.addEventListener('click', (e) => {
         const item = e.target.closest('.geo-faq-item');
         if (!item) return;
@@ -320,15 +368,13 @@ export async function renderGeo(ctx) {
         item.classList.toggle('open', !open);
       });
 
-      /* 版本能力明细 */
       root.querySelector('.geo-prods')?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-act="detail"]');
         if (!btn) return;
-        const p = products.find((x) => x.key === btn.dataset.key);
-        if (p) openProductDetail(p);
+        const p = packages.find((x) => x.key === btn.dataset.key);
+        if (p) openPackageDetail(p);
       });
 
-      /* 留资 */
       const submitBtn = root.querySelector('#g-submit');
       submitBtn?.addEventListener('click', async () => {
         const pick = (s) => (root.querySelector(s)?.value || '').trim();
@@ -365,43 +411,12 @@ export async function renderGeo(ctx) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 版本能力明细弹层                                                    */
+/* 服务包交付清单弹层                                                  */
 /* ------------------------------------------------------------------ */
-function openProductDetail(p) {
-  const abil = (p.abilities || [])
-    .map(
-      (a) => `<div class="geo-abil">
-        <div class="geo-abil-h">
-          <span class="geo-abil-n">${ui.esc(a.name)}</span>
-          <span class="geo-abil-l">${ui.esc(a.limit || '—')}</span>
-        </div>
-        <div class="geo-abil-d">${ui.esc(a.detail)}</div>
-      </div>`,
-    )
+function openPackageDetail(p) {
+  const items = (p.deliverables || [])
+    .map((x) => `<div class="geo-deliver">✓ <span>${ui.esc(x)}</span></div>`)
     .join('');
-
-  const metrics = (p.metrics || [])
-    .map(
-      (m) => `<div class="geo-kv"><span>${ui.esc(m.k)}</span><b>${ui.esc(m.v)}</b></div>`,
-    )
-    .join('');
-
-  const tiers = (p.tiers || [])
-    .map(
-      (t) => `<div class="geo-tier">
-        <div class="geo-tier-n">${ui.esc(t.name)}</div>
-        <div class="geo-tier-s">${ui.esc(t.scope)}</div>
-        <div class="geo-tier-p">${ui.esc(t.promise)}</div>
-      </div>`,
-    )
-    .join('');
-
-  const notServing = (p.notServing || []).length
-    ? `<div class="geo-ns">
-        <div class="geo-ns-t">当前不服务</div>
-        ${p.notServing.map((x) => `<div class="geo-ns-i">· ${ui.esc(x)}</div>`).join('')}
-      </div>`
-    : '';
 
   ui.openSheet({
     title: p.name,
@@ -412,10 +427,9 @@ function openProductDetail(p) {
         <div class="geo-detail-price"><b>${ui.esc(p.price)}</b><span>${ui.esc(p.priceUnit)}</span></div>
         <div class="geo-detail-desc">${ui.esc(p.desc)}</div>
         <div class="geo-detail-for"><b>适合谁：</b>${ui.esc(p.bestFor || '')}</div>
-        ${metrics ? `<div class="geo-kvs">${metrics}</div>` : ''}
-        ${abil ? `<div class="geo-detail-sub">能力明细</div>${abil}` : ''}
-        ${tiers ? `<div class="geo-detail-sub">按词性的交付标准</div>${tiers}` : ''}
-        ${notServing}
+        <div class="geo-detail-sub">交付清单</div>
+        ${items || '<div class="dim">待补充</div>'}
+        ${p.note ? `<div class="geo-pkg-note">${ui.esc(p.note)}</div>` : ''}
       </div>`,
   });
 }

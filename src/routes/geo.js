@@ -13,10 +13,10 @@
 import { httpError } from '../http/app.js';
 import db, { newId } from '../store/db.js';
 import { data, fail, str, mustAuth } from './_util.js';
-import geo, {
-  GEO_TREND, SHELF_EVOLUTION, GEO_GAPS, GEO_PRODUCTS, GEO_STEPS,
-  ECOM_STEPS, GEO_CASES, GEO_PRINCIPLES, GEO_RISKS,
-  GEO_METHOD_CREATE, GEO_METHOD_DART, GEO_FAQ, GEO_META,
+import {
+  GEO_META, GEO_TREND, SHELF_EVOLUTION, GEO_GAPS, GEO_CAPABILITY,
+  GEO_PACKAGES, GEO_STEPS, GEO_CASES, GEO_PRINCIPLES, GEO_RISKS,
+  GEO_METHOD_CREATE, GEO_METHOD_DART, GEO_FAQ,
 } from '../data/geo.js';
 
 const leadsCol = () => db.collection('geo_leads');
@@ -35,9 +35,9 @@ export default function registerGeoRoutes(app) {
       trend: GEO_TREND,
       evolution: SHELF_EVOLUTION,
       gaps: GEO_GAPS,
-      products: GEO_PRODUCTS,
+      capability: GEO_CAPABILITY,
+      packages: GEO_PACKAGES,
       steps: GEO_STEPS,
-      ecomSteps: ECOM_STEPS,
       cases: GEO_CASES,
       principles: GEO_PRINCIPLES,
       risks: GEO_RISKS,

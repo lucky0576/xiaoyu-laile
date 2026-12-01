@@ -954,3 +954,130 @@
     grid-column: 3;
   }
 }
+
+/* ---- 能力边界：我们自己交付 vs 需要合作 ---- */
+.geo-cap {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+.geo-cap-col {
+  padding: 15px;
+  border-radius: 13px;
+  background: #fff;
+  border: 1px solid #eef2f9;
+}
+.geo-cap-col.ours { border-top: 3px solid #12a05a; }
+.geo-cap-col.partner { border-top: 3px solid #e8a33d; background: #fffdf8; }
+.geo-cap-t {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--geo-ink);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.geo-cap-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.geo-cap-dot.ok { background: #12a05a; }
+.geo-cap-dot.warn { background: #e8a33d; }
+.geo-cap-item {
+  padding: 8px 0;
+  border-bottom: 1px dashed #eef2f9;
+}
+.geo-cap-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.geo-cap-item b {
+  display: block;
+  font-size: 12px;
+  color: var(--geo-ink);
+  margin-bottom: 3px;
+}
+.geo-cap-item span {
+  font-size: 11px;
+  color: #7a8798;
+  line-height: 1.68;
+}
+
+/* ---- 案例来源标注 ---- */
+.geo-case-src {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: #f2f4f8;
+  color: #8a9bb5;
+  font-size: 9.5px;
+}
+
+/* ---- 免责提示（案例区顶部） ---- */
+.geo-disclaim {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fffaf2;
+  border: 1px solid #ffe6c2;
+  font-size: 11.5px;
+  color: #8a6a3a;
+  line-height: 1.75;
+}
+.geo-disclaim b { color: #c0392b; }
+
+/* ---- 页面底部免责说明 ---- */
+.geo-disclaimer {
+  margin-top: 22px;
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: #f7f9fc;
+  font-size: 10.5px;
+  color: #93a3bb;
+  line-height: 1.8;
+}
+
+/* ---- 服务包推荐态 ---- */
+.geo-prod.hl {
+  border-color: rgba(26, 109, 255, .42);
+  box-shadow: 0 4px 18px rgba(26, 109, 255, .13);
+  position: relative;
+}
+.geo-prod.hl::after {
+  content: '推荐';
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 3px 11px;
+  border-radius: 0 15px 0 9px;
+  background: linear-gradient(135deg, #1a6dff, #3d8bff);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* ---- 交付清单 ---- */
+.geo-deliver {
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: #f2faf5;
+  color: #1f8a4c;
+  font-size: 11.5px;
+  line-height: 1.6;
+  margin-bottom: 6px;
+}
+.geo-deliver span { color: #3d4d66; }
+.geo-pkg-note {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fdf6ec;
+  font-size: 11px;
+  color: #a8845a;
+  line-height: 1.7;
+}
+
+@media (min-width: 768px) {
+  .geo-cap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
