@@ -600,7 +600,14 @@ async function pageProjects() {
   const shows = (await api('/api/shows')).list;
 
   return `
-  <div class="sec-h"><h2>招商项目</h2></div>
+  <div class="proj-hero">
+    <img src="/img/lishui-river.jpg" alt="瓯江" loading="lazy">
+    <div class="proj-hero-mask">
+      <div class="proj-hero-t">招商项目</div>
+      <div class="proj-hero-d">有资源、有意向的机构和企业，现在就能对接</div>
+    </div>
+    <span class="city-band-src">图源：丽水市人民政府官网</span>
+  </div>
   <div class="card pad mb16 small dim">
     这里是我们正在帮丽水推进的三件事。有资源、有意向的机构和企业，
     都可以直接参与——不用等政府发文件，现在就能对接。
