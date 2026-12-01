@@ -164,8 +164,14 @@ def table(doc, headers, rows, widths=None, fs=9, bold_last=False, center_cols=No
             t.columns[i].width = Cm(w)
             for row in t.rows:
                 row.cells[i].width = Cm(w)
-    for row in t.rows:
+    # 行内不拆 + 整表尽量不跨页（除最后一行外都 keep_with_next）
+    rows = t.rows
+    for i, row in enumerate(rows):
         row._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
+        if i < len(rows) - 1:
+            for cell in row.cells:
+                for _p in cell.paragraphs:
+                    _p.paragraph_format.keep_with_next = True
     return t
 
 
@@ -250,18 +256,78 @@ def add_page_footer(doc):
     t(' 页 —')
 
 
-def add_seal(doc, width_cm=4.0):
-    """落款处加盖公章（样章）"""
-    path = os.path.join(FIG, 'seal-company.png')
+def _emu(cm):
+    """厘米 → EMU（1cm = 360000 EMU）"""
+    return int(cm * 360000)
+
+
+def add_seal_on(anchor_para, width_cm=4.0, x_cm=10.6, y_cm=0.4):
+    """
+    把公章以「浮动图片」形式盖在指定段落上（可压字），
+    而不是单独占一行留在空白处。
+    anchor_para : 落款里"申请单位"那一行
+    x_cm        : 距左边距的水平偏移
+    y_cm        : 相对该段落顶端的垂直偏移（正数向下）
+    """
+    path = os.path.join(FIG, 'seal-stamp.png')
     if not os.path.exists(path):
         print('  WARN 缺公章图：', path)
         return
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    p.paragraph_format.space_before = Pt(4)
-    p.paragraph_format.space_after = Pt(0)
-    p.add_run().add_picture(path, width=Cm(width_cm))
-    p.paragraph_format.space_after = Pt(2)
+
+    # 先以内联方式插入，再改造成浮动
+    run = anchor_para.add_run()
+    run.add_picture(path, width=Cm(width_cm))
+    drawing = run._r.find(qn('w:drawing'))
+    if drawing is None:
+        print('  WARN 公章插入失败')
+        return
+    inline = drawing.find(qn('wp:inline'))
+    if inline is None:
+        return
+
+    # 取出 inline 里的 extent / docPr / graphic
+    extent = inline.find(qn('wp:extent'))
+    effect = inline.find(qn('wp:effectExtent'))
+    docPr = inline.find(qn('wp:docPr'))
+    graphic = inline.find(qn('a:graphic'))
+
+    # 组装 wp:anchor（顺序必须：simplePos, positionH, positionV,
+    #                  extent, effectExtent, wrapNone, docPr, graphic）
+    anchor = OxmlElement('wp:anchor')
+    for k, v in (('distT', '0'), ('distB', '0'), ('distL', '0'), ('distR', '0'),
+                 ('simplePos', '0'), ('relativeHeight', '251659264'),
+                 ('behindDoc', '0'), ('locked', '0'),
+                 ('layoutInCell', '1'), ('allowOverlap', '1')):
+        anchor.set(k, v)
+
+    sp = OxmlElement('wp:simplePos')
+    sp.set('x', '0'); sp.set('y', '0')
+    anchor.append(sp)
+
+    ph = OxmlElement('wp:positionH')
+    ph.set('relativeFrom', 'margin')
+    o1 = OxmlElement('wp:posOffset'); o1.text = str(_emu(x_cm))
+    ph.append(o1); anchor.append(ph)
+
+    pv = OxmlElement('wp:positionV')
+    pv.set('relativeFrom', 'paragraph')
+    o2 = OxmlElement('wp:posOffset'); o2.text = str(_emu(y_cm))
+    pv.append(o2); anchor.append(pv)
+
+    if extent is not None:
+        anchor.append(extent)
+    if effect is not None:
+        anchor.append(effect)
+
+    anchor.append(OxmlElement('wp:wrapNone'))
+
+    if docPr is not None:
+        anchor.append(docPr)
+    if graphic is not None:
+        anchor.append(graphic)
+
+    drawing.remove(inline)
+    drawing.append(anchor)
 
 
 # ====================================================================== #
@@ -317,11 +383,11 @@ body(doc, '特此申请参与丽水市招商引资数字化服务。以下方案
 
 para(doc, '', after=14)
 hrule(doc)
-para(doc, '申请单位：杭州硕鱼科技有限公司', size=11, color=INK,
-     align=WD_ALIGN_PARAGRAPH.RIGHT, after=4)
-para(doc, '2026 年 12 月    日（盖章）', size=11, color=INK,
+_letter_sig = para(doc, '杭州硕鱼科技有限公司（盖章）', size=11, color=INK,
+                   align=WD_ALIGN_PARAGRAPH.RIGHT, after=5)
+para(doc, '2026 年 12 月     日', size=11, color=INK,
      align=WD_ALIGN_PARAGRAPH.RIGHT, after=2)
-add_seal(doc, width_cm=3.4)
+add_seal_on(_letter_sig, width_cm=3.6, x_cm=12.6, y_cm=-1.1)
 
 # ================= 一、对丽水的理解 =================
 h1(doc, '一、我们对丽水招商工作的理解')
@@ -817,20 +883,25 @@ table(doc, ['序号', '材料', '状态'], [
 para(doc, '', after=8)
 hrule(doc)
 
-sig_lines = [
-    '申请单位（盖章）：杭州硕鱼科技有限公司',
-    '法定代表人（签字）：卢云',
-    '联系人：卢云',
-    '电话：134 5669 3544',
-    '邮箱：service@xiaoyulaile.online',
-    '平台：https://xiaoyulaile.online',
-    '日期：2026 年 12 月    日',
-]
-for _i, _line in enumerate(sig_lines):
-    para(doc, _line, size=11, color=INK, align=WD_ALIGN_PARAGRAPH.RIGHT,
-         after=5 if _i < len(sig_lines) - 1 else 2)
+# 联系方式在上
+for _line in ['联系人：卢云',
+              '电话：134 5669 3544',
+              '邮箱：service@xiaoyulaile.online',
+              '平台：https://xiaoyulaile.online']:
+    para(doc, _line, size=11, color=INK, align=WD_ALIGN_PARAGRAPH.RIGHT, after=5)
 
-add_seal(doc)
+para(doc, '', after=6)
+
+# 署名与成文日期相邻（公文规范：印章下压署名与日期）
+_sig_anchor = para(doc, '杭州硕鱼科技有限公司（盖章）', size=11, color=INK,
+                   align=WD_ALIGN_PARAGRAPH.RIGHT, after=5)
+para(doc, '法定代表人（签字）：卢云', size=11, color=INK,
+     align=WD_ALIGN_PARAGRAPH.RIGHT, after=5)
+para(doc, '2026 年 12 月     日', size=11, color=INK,
+     align=WD_ALIGN_PARAGRAPH.RIGHT, after=2)
+
+# 印章居中下压「署名 + 日期」两行
+add_seal_on(_sig_anchor, width_cm=4.2, x_cm=12.0, y_cm=-1.2)
 
 # ================= 附录 A：GEO 诊断报告样本 =================
 doc.add_page_break()
