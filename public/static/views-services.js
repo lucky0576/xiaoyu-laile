@@ -250,6 +250,7 @@ const ALERT_PLANS = [
     tag: '微信 + 邮箱',
     month: '199',
     quarter: '549',
+    half: '1,020',
     year: '1,980',
     desc: '新政策、新招标、新项目、新需求，按你订阅的产业、城市、关键词推给你。',
     includes: [
@@ -270,6 +271,7 @@ const ALERT_PLANS = [
     tag: '微信 + 邮箱 + 短信',
     month: '499',
     quarter: '1,349',
+    half: '2,560',
     year: '4,980',
     desc: '在标准版基础上加短信。招标截止、新政策发布这类重要信息，直接发到手机上。',
     includes: [
@@ -285,6 +287,9 @@ const ALERT_PLANS = [
     topic: 'consult',
   },
 ];
+
+/** 当前选中的计费周期（月/季/半年/年），模块级共享 */
+let CUR_PERIOD = 'year';
 
 /**
  * 服务商拿货价（渠道专享）
@@ -518,7 +523,7 @@ export function serviceEntryHtml(opts = {}) {
 /**
  * 购买弹层：展示对公账户，并说明支付宝 / 微信对公支付待开通
  */
-function openBuySheet(plans, id) {
+function openBuySheet(plans, id, period) {
   const p = plans.find((x) => x.id === id);
   if (!p) return;
 
@@ -526,11 +531,13 @@ function openBuySheet(plans, id) {
   const bank = pay.bank || {};
   const hasBank = bank.enabled && (bank.bankName || bank.accountNo);
 
+  const curP = period || CUR_PERIOD || 'year';
+  const P_LABEL = { month: '月付', quarter: '季付', half: '半年付', year: '年付' };
   const priceRows = [];
-  if (p.month) priceRows.push(['月付', `${p.month} 元`]);
-  if (p.quarter) priceRows.push(['季付', `${p.quarter} 元`]);
-  if (p.half) priceRows.push(['半年付', `${p.half} 元`]);
-  if (p.year) priceRows.push(['年付', `${p.year} 元`]);
+  if (p.month) priceRows.push(['month', '月付', `${p.month} 元`]);
+  if (p.quarter) priceRows.push(['quarter', '季付', `${p.quarter} 元`]);
+  if (p.half) priceRows.push(['half', '半年付', `${p.half} 元`]);
+  if (p.year) priceRows.push(['year', '年付', `${p.year} 元`]);
 
   const payHtml = `
     <div class="buy-pay-tabs">
@@ -583,10 +590,20 @@ function openBuySheet(plans, id) {
         </div>
 
         <div class="buy-prices">
-          ${priceRows.map(([k, v]) => `<div class="buy-price-row"><span>${ui.esc(k)}</span><b>${ui.esc(v)}</b></div>`).join('')}
+          ${priceRows
+            .map(
+              ([pk, k, v]) => `<div class="buy-price-row${pk === curP ? ' on' : ''}">
+                <span>${ui.esc(k)}${pk === curP ? ' · 已选' : ''}</span>
+                <b>${ui.esc(v)}</b>
+              </div>`,
+            )
+            .join('')}
         </div>
 
-        <div class="buy-sec-t">选择周期后按下方方式付款</div>
+        <div class="buy-sec-t">
+          当前选择：<b>${ui.esc(P_LABEL[curP] || curP)}</b>
+          —— 在页面上切换周期可改，或直接告诉我们
+        </div>
         ${payHtml}
 
         <div class="buy-sec-t">购买流程</div>
@@ -640,6 +657,13 @@ export function renderServices(ctx) {
       </div>
     </div>
 
+    <div class="svc-period" id="svc-period">
+      <button type="button" data-p="month">月付</button>
+      <button type="button" data-p="quarter">季付<em>省 9%</em></button>
+      <button type="button" data-p="half">半年付<em>省 12%</em></button>
+      <button type="button" data-p="year" class="on">年付<em>省 17%</em></button>
+    </div>
+
     <div class="svc-sub-grid">
       ${SUB_PLANS.map(
         (p) => `<div class="svc-sub-card${p.hit ? ' svc-hit' : ''}" id="svc-${ui.esc(p.id)}">
@@ -652,10 +676,25 @@ export function renderServices(ctx) {
             </div>
           </div>
           <div class="svc-sub-prices">
-            <div class="svc-sub-row"><span>月付</span><b>${ui.esc(p.month)} 元</b></div>
-            <div class="svc-sub-row"><span>季付</span><b>${ui.esc(p.quarter)} 元</b></div>
-            <div class="svc-sub-row"><span>半年付</span><b>${ui.esc(p.half)} 元</b></div>
-            <div class="svc-sub-row year"><span>年付</span><b>${ui.esc(p.year)} 元</b></div>
+            <div class="svc-pitem" data-p="month">
+              <span class="svc-plabel">月付</span>
+              <b>${ui.esc(p.month)} 元</b>
+            </div>
+            <div class="svc-pitem" data-p="quarter">
+              <span class="svc-plabel">季付</span>
+              <b>${ui.esc(p.quarter)} 元</b>
+              <span class="svc-psave">比月付省 9%</span>
+            </div>
+            <div class="svc-pitem" data-p="half">
+              <span class="svc-plabel">半年付</span>
+              <b>${ui.esc(p.half)} 元</b>
+              <span class="svc-psave">比月付省 12%</span>
+            </div>
+            <div class="svc-pitem" data-p="year">
+              <span class="svc-plabel">年付</span>
+              <b>${ui.esc(p.year)} 元</b>
+              <span class="svc-psave">比月付省 17%</span>
+            </div>
             <div class="svc-sub-eq">${ui.esc(p.yearEq)}</div>
           </div>
           <div class="svc-sub-desc">${ui.esc(p.desc)}</div>
@@ -699,9 +738,21 @@ export function renderServices(ctx) {
             </div>
           </div>
           <div class="svc-alert-prices">
-            <div class="svc-sub-row"><span>月付</span><b>${ui.esc(p.month)} 元</b></div>
-            <div class="svc-sub-row"><span>季付</span><b>${ui.esc(p.quarter)} 元</b></div>
-            <div class="svc-sub-row year"><span>年付</span><b>${ui.esc(p.year)} 元</b></div>
+            <div class="svc-pitem" data-p="month">
+              <span class="svc-plabel">月付</span><b>${ui.esc(p.month)} 元</b>
+            </div>
+            <div class="svc-pitem" data-p="quarter">
+              <span class="svc-plabel">季付</span><b>${ui.esc(p.quarter)} 元</b>
+              <span class="svc-psave">省 9%</span>
+            </div>
+            <div class="svc-pitem" data-p="half">
+              <span class="svc-plabel">半年付</span><b>${ui.esc(p.half)} 元</b>
+              <span class="svc-psave">省 12%</span>
+            </div>
+            <div class="svc-pitem" data-p="year">
+              <span class="svc-plabel">年付</span><b>${ui.esc(p.year)} 元</b>
+              <span class="svc-psave">省 17%</span>
+            </div>
           </div>
           <div class="svc-alert-desc">${ui.esc(p.desc)}</div>
           <div class="svc-sub-list">
@@ -934,12 +985,39 @@ export function renderServices(ctx) {
   /* 绑定「立即购买」 */
   const allPlans = [...SUB_PLANS, ...ALERT_PLANS];
   setTimeout(() => {
+    /* 周期切换 */
+    const urlPeriod = new URLSearchParams(location.search).get('period');
+    if (['month', 'quarter', 'half', 'year'].includes(urlPeriod)) CUR_PERIOD = urlPeriod;
+    const pbar = document.getElementById('svc-period');
+    const applyPeriod = (pv) => {
+      CUR_PERIOD = pv;
+      document.querySelectorAll('.svc-pitem').forEach((el) => {
+        el.classList.toggle('on', el.dataset.p === pv);
+      });
+      document.querySelectorAll('.svc-sub-eq').forEach((el) => {
+        el.style.display = pv === 'year' ? '' : 'none';
+      });
+      if (pbar) {
+        pbar.querySelectorAll('button').forEach((b) => {
+          b.classList.toggle('on', b.dataset.p === pv);
+        });
+      }
+    };
+    if (pbar) {
+      pbar.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => applyPeriod(b.dataset.p));
+      });
+    }
+    applyPeriod(CUR_PERIOD);
+
     document.querySelectorAll('[data-buy]').forEach((btn) => {
-      btn.addEventListener('click', () => openBuySheet(allPlans, btn.dataset.buy));
+      btn.addEventListener('click', () =>
+        openBuySheet(allPlans, btn.dataset.buy, CUR_PERIOD),
+      );
     });
     // 支持 ?buy=<id> 直接打开购买弹层（销售发链接给客户用）
     const autoBuy = new URLSearchParams(location.search).get('buy');
-    if (autoBuy) openBuySheet(allPlans, autoBuy);
+    if (autoBuy) openBuySheet(allPlans, autoBuy, CUR_PERIOD);
   }, 0);
 
   return {
