@@ -3846,3 +3846,25 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 .buy-price-row.on span { color: #0b74ff; font-weight: 700; }
 .buy-price-row.on b { color: #0b74ff; }
+
+/* 复制按钮 */
+.buy-bank-act {
+  display: flex !important;
+  justify-content: flex-start !important;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #bbf7d0;
+}
+.buy-copy {
+  border: 1px solid #86efac;
+  background: #fff;
+  color: #15803d;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  line-height: 1.3;
+}
+.buy-copy:active { background: #dcfce7; }

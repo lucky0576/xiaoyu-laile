@@ -568,7 +568,19 @@ function openBuySheet(plans, id, period) {
         ? `<div class="buy-bank">
              <div class="buy-bank-row"><span>户名</span><b>${ui.esc(bank.accountName || COMPANY.name)}</b></div>
              <div class="buy-bank-row"><span>开户行</span><b>${ui.esc(bank.bankName)}</b></div>
-             <div class="buy-bank-row"><span>账号</span><b class="buy-monos">${ui.esc(bank.accountNo)}</b></div>
+             <div class="buy-bank-row">
+               <span>账号</span>
+               <b class="buy-monos">${ui.esc(bank.accountNo)}</b>
+             </div>
+             ${
+               bank.accountCode
+                 ? `<div class="buy-bank-row"><span>基本户核准号</span><b class="buy-monos">${ui.esc(bank.accountCode)}</b></div>`
+                 : ''
+             }
+             <div class="buy-bank-row buy-bank-act">
+               <button class="buy-copy" type="button" id="buy-copy-acct">📋 复制账号</button>
+               <button class="buy-copy buy-copy2" type="button" id="buy-copy-bank">📋 复制开户行</button>
+             </div>
              <div class="buy-bank-note">${ui.esc(bank.note || '')}</div>
            </div>`
         : `<div class="buy-bank buy-bank-empty">
@@ -620,6 +632,20 @@ function openBuySheet(plans, id, period) {
         </div>
       </div>`,
   });
+
+  /* 复制按钮 */
+  setTimeout(() => {
+    const bindCopy = (id, text, label) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('click', async () => {
+        const ok = await ui.copyText(text);
+        ui.toast(ok ? `${label}已复制` : '复制失败，请手动选择', ok ? 'success' : '');
+      });
+    };
+    bindCopy('buy-copy-acct', bank.accountNo || '', '对公账号');
+    bindCopy('buy-copy-bank', bank.bankName || '', '开户行');
+  }, 0);
 }
 
 export function renderServices(ctx) {
