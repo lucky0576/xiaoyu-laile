@@ -11,6 +11,7 @@
 import * as ui from './ui.js';
 import { shareText, copyWithFeedback } from './clipboard.js';
 import { withSlogan } from './slogan.js';
+import { COMPANY } from './company.js';
 
 const PLANS = [
   {
@@ -483,6 +484,96 @@ export function serviceEntryHtml(opts = {}) {
   </a>`;
 }
 
+/**
+ * 购买弹层：展示对公账户，并说明支付宝 / 微信对公支付待开通
+ */
+function openBuySheet(plans, id) {
+  const p = plans.find((x) => x.id === id);
+  if (!p) return;
+
+  const pay = COMPANY.payment || {};
+  const bank = pay.bank || {};
+  const hasBank = bank.enabled && (bank.bankName || bank.accountNo);
+
+  const priceRows = [];
+  if (p.month) priceRows.push(['月付', `${p.month} 元`]);
+  if (p.quarter) priceRows.push(['季付', `${p.quarter} 元`]);
+  if (p.half) priceRows.push(['半年付', `${p.half} 元`]);
+  if (p.year) priceRows.push(['年付', `${p.year} 元`]);
+
+  const payHtml = `
+    <div class="buy-pay-tabs">
+      <div class="buy-pay-item on">
+        <span class="buy-pay-ico">🏦</span>
+        <div>
+          <b>对公银行转账</b>
+          <span>企业 / 单位客户，可开增值税发票</span>
+        </div>
+      </div>
+      <div class="buy-pay-item off">
+        <span class="buy-pay-ico">💙</span>
+        <div>
+          <b>支付宝对公</b>
+          <span>${ui.esc(pay.alipay?.note || '待开通')}</span>
+        </div>
+      </div>
+      <div class="buy-pay-item off">
+        <span class="buy-pay-ico">💚</span>
+        <div>
+          <b>微信对公支付</b>
+          <span>${ui.esc(pay.wechat?.note || '待开通')}</span>
+        </div>
+      </div>
+    </div>
+    ${
+      hasBank
+        ? `<div class="buy-bank">
+             <div class="buy-bank-row"><span>户名</span><b>${ui.esc(bank.accountName || COMPANY.name)}</b></div>
+             <div class="buy-bank-row"><span>开户行</span><b>${ui.esc(bank.bankName)}</b></div>
+             <div class="buy-bank-row"><span>账号</span><b class="buy-monos">${ui.esc(bank.accountNo)}</b></div>
+             <div class="buy-bank-note">${ui.esc(bank.note || '')}</div>
+           </div>`
+        : `<div class="buy-bank buy-bank-empty">
+             对公账户信息请联系客服获取：
+             <b>${ui.esc(COMPANY.contact.phonePretty || COMPANY.contact.phone)}</b>
+             （支付宝 / 微信对公支付开通后会自动显示在这里）
+           </div>`
+    }
+  `;
+
+  ui.openSheet({
+    title: `购买：${p.name}`,
+    className: 'sheet-lg',
+    content: `
+      <div class="buy-wrap">
+        <div class="buy-head">
+          <div class="buy-name">${p.icon || ''} ${ui.esc(p.name)}</div>
+          <div class="buy-tag">${ui.esc(p.tag || '')}</div>
+        </div>
+
+        <div class="buy-prices">
+          ${priceRows.map(([k, v]) => `<div class="buy-price-row"><span>${ui.esc(k)}</span><b>${ui.esc(v)}</b></div>`).join('')}
+        </div>
+
+        <div class="buy-sec-t">选择周期后按下方方式付款</div>
+        ${payHtml}
+
+        <div class="buy-sec-t">购买流程</div>
+        <div class="buy-flow">
+          <div>1. 选择版本与周期，确认金额</div>
+          <div>2. 对公转账（附言注明单位与版本）</div>
+          <div>3. 转账凭证发客服微信 / 邮箱</div>
+          <div>4. 1 个工作日内开通账号并开发票</div>
+        </div>
+
+        <div class="buy-contact">
+          客服电话 / 微信：<b>${ui.esc(COMPANY.contact.phonePretty || COMPANY.contact.phone)}</b><br>
+          邮箱：<b>${ui.esc(COMPANY.contact.email)}</b>
+        </div>
+      </div>`,
+  });
+}
+
 export function renderServices(ctx) {
   /* 按年化价格从低到高排：客户从上往下看，是「从小到大」的采购阶梯 */
   const byPrice = (a, b) => (a.priceValue || 0) - (b.priceValue || 0);
@@ -540,16 +631,16 @@ export function renderServices(ctx) {
           <div class="svc-sub-list">
             ${p.includes.map((x) => `<div class="svc-sub-li"><span class="svc-dot">✓</span>${ui.esc(x)}</div>`).join('')}
           </div>
-          <div class="svc-sub-geo">🎁 年付赠 ${ui.esc(p.geo)}</div>
+          <div class="svc-sub-geo">🎁 年付赠 1 年 GEO 推广</div>
           <div class="svc-sub-geo svc-sub-geo2">🔔 年付赠 ${ui.esc(
             p.id === 'sub-flag' || p.id === 'sub-gov'
               ? '加强提醒包（含短信）'
               : '标准提醒包（微信 + 邮箱）',
           )}</div>
-          <a class="btn btn-primary btn-block mt12"
-             href="#/contact-us?topic=${encodeURIComponent(p.topic)}&about=${encodeURIComponent(`我想了解【平台订阅·${p.name}】`)}">
-            咨询 / 申请体验
-          </a>
+          <button class="btn btn-primary btn-block mt12" type="button"
+                  data-buy="${ui.esc(p.id)}">
+            立即购买
+          </button>
         </div>`,
       ).join('')}
     </div>
@@ -586,10 +677,10 @@ export function renderServices(ctx) {
             ${p.includes.map((x) => `<div class="svc-sub-li"><span class="svc-dot">✓</span>${ui.esc(x)}</div>`).join('')}
           </div>
           <div class="svc-alert-gift">🎁 ${ui.esc(p.gift)}</div>
-          <a class="btn btn-primary btn-block mt12"
-             href="#/contact-us?topic=${encodeURIComponent(p.topic)}&about=${encodeURIComponent(`我想了解【${p.name}】`)}">
-            咨询 / 订购
-          </a>
+          <button class="btn btn-primary btn-block mt12" type="button"
+                  data-buy="${ui.esc(p.id)}">
+            立即购买
+          </button>
         </div>`,
       ).join('')}
     </div>
@@ -766,6 +857,17 @@ export function renderServices(ctx) {
       小鱼来了 · 让每一条好项目，都被对的人看见
     </div>
   </div>`;
+
+  /* 绑定「立即购买」 */
+  const allPlans = [...SUB_PLANS, ...ALERT_PLANS];
+  setTimeout(() => {
+    document.querySelectorAll('[data-buy]').forEach((btn) => {
+      btn.addEventListener('click', () => openBuySheet(allPlans, btn.dataset.buy));
+    });
+    // 支持 ?buy=<id> 直接打开购买弹层（销售发链接给客户用）
+    const autoBuy = new URLSearchParams(location.search).get('buy');
+    if (autoBuy) openBuySheet(allPlans, autoBuy);
+  }, 0);
 
   return {
     title: '企业服务',

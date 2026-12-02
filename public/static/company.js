@@ -60,6 +60,27 @@ export const COMPANY = {
   icpNumber: '浙ICP备2026106644号-1',
   /** ICP 备案查询地址（工信部官方） */
   icpUrl: 'https://beian.miit.gov.cn/',
+
+  /**
+   * 对公收款信息（购买服务时展示）
+   *
+   * 留空则不展示具体账号，改为提示「请联系客服获取账户信息」。
+   * 填了之后前端会自动显示。支付宝 / 微信对公支付待开通后填 enabled。
+   */
+  payment: {
+    /** 对公银行转账 */
+    bank: {
+      enabled: true,
+      bankName: '',        // 开户行，例：中国工商银行杭州滨江支行
+      accountName: '杭州硕鱼科技有限公司',
+      accountNo: '',       // 对公账号
+      note: '转账时请在附言注明「单位名称 + 购买版本」',
+    },
+    /** 对公支付宝（待开通） */
+    alipay: { enabled: false, note: '对公支付宝正在申请中' },
+    /** 对公微信支付（待开通） */
+    wechat: { enabled: false, note: '对公微信支付正在申请中' },
+  },
 };
 
 /** 一行式主体描述：杭州硕鱼科技有限公司（小鱼来了） */
