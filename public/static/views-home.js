@@ -742,6 +742,20 @@ export async function renderHome(ctx, query) {
   </a>`;
 
   /* 战略合作伙伴横栏：强脑科技专题（放在发布信息下面） */
+  /* 产教合作伙伴横栏：中甲AI */
+  const zhongjiaBarHtml = `<a class="brainco-bar zhongjia-bar" href="#/zhongjia">
+    <div class="brainco-bar-left">
+      <div class="brainco-bar-badge">🎓 产教合作伙伴 · 中甲AI</div>
+      <div class="brainco-bar-t">AI 职业技能实训 · AIGC 影视创作 × AI 大模型开发</div>
+      <div class="brainco-bar-d">20000㎡ 教学科研总部 · 1000+ 联动高校 · 1000+ 就业合作单位</div>
+      <div class="brainco-bar-chips">
+        <span>AIGC 短剧</span><span>大模型 / RAG</span><span>真实项目实训</span><span>人才输送</span>
+      </div>
+      <div class="brainco-bar-cta">进入专题 · 看课程与五大合作方向 ›</div>
+    </div>
+    <div class="zhongjia-bar-art" aria-hidden="true"><b>中甲AI</b><i>产教合作</i></div>
+  </a>`;
+
   const braincoBarHtml = `<a class="brainco-bar" href="#/brainco">
     <div class="brainco-bar-left">
       <div class="brainco-bar-badge">🤝 战略合作伙伴 · BrainCo 强脑科技</div>
@@ -801,6 +815,7 @@ export async function renderHome(ctx, query) {
     topic: topicHtml,
     events: eventQuickHtml,
     brainco: braincoBarHtml,
+    zhongjia: zhongjiaBarHtml,
     tajian: tajianBarHtml,
     projects: projectBarHtml,
     bidding: biddingBarHtml,
@@ -820,7 +835,7 @@ export async function renderHome(ctx, query) {
      * 所以 latest 排第一就等于「紧跟在 AI 搜索下面」。
      */
     'latest',
-    'publish', 'grid', 'brainco', 'topic', 'tajian', 'events', 'metaverse', 'projects', 'bidding', 'ecom', 'opc',
+    'publish', 'grid', 'brainco', 'zhongjia', 'topic', 'tajian', 'events', 'metaverse', 'projects', 'bidding', 'ecom', 'opc',
     'promos', 'rec', 'industries', 'cases', 'stats',
   ];
   const order = (homeLayoutOrder && homeLayoutOrder.length ? homeLayoutOrder : DEFAULT_ORDER).filter(

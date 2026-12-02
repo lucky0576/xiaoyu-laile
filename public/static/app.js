@@ -110,6 +110,7 @@ const viewsInvest = lazyView(() => import('./views-invest.js'));
 const viewsAdminInvest = lazyView(() => import('./views-admin-invest.js'));
 const viewsAdminMembers = lazyView(() => import('./views-admin-members.js'));
 const viewsMpArticle = lazyView(() => import('./views-mp-article.js'));
+const viewsZhongjia = lazyView(() => import('./views-zhongjia.js'));
 const viewsAdminHome = lazyView(() => import('./views-admin-home.js'));
 const viewsAbout = lazyView(() => import('./views-about.js'));
 const viewsTopic = lazyView(() => import('./views-topic.js'));
@@ -657,6 +658,8 @@ async function resolveView({ segs, query }) {
       return viewsAccount.renderAdminAi(ctx, query);
     case 'admin-home':
       return viewsAdminHome.renderAdminHome(ctx, query);
+    case 'zhongjia':
+      return viewsZhongjia.renderZhongjia(ctx, query);
     case 'mp-article':
       return viewsMpArticle.renderMpArticle(ctx, query);
     case 'admin-members':

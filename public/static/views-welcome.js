@@ -207,6 +207,16 @@ export async function renderWelcome(ctx) {
       <span class="aw-row-go">进入专题 <span class="aw-chev">›</span></span>
     </a>
 
+    <!-- ③.55 产教合作伙伴：中甲AI -->
+    <a class="aw-row aw-rise aw-zhongjia" style="--d:341ms" href="#/zhongjia">
+      <span class="aw-row-icon">🎓</span>
+      <span class="aw-row-body">
+        <span class="aw-row-title">中甲AI · 产教合作伙伴</span>
+        <span class="aw-row-sub">AIGC 影视创作 · AI 大模型开发 · 人才输送与实训</span>
+      </span>
+      <span class="aw-row-go">进入专题 <span class="aw-chev">›</span></span>
+    </a>
+
     <!-- ③.65 塔建集团：工商业光伏与储能 -->
     <a class="aw-row aw-rise aw-tajian" style="--d:352ms" href="#/tajian">
       <span class="aw-row-icon">🌞</span>
