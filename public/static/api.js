@@ -772,6 +772,7 @@ export const service = {
   adminReviewQualification: (userId, body) => api.post(`/api/admin/qualifications/${userId}`, body),
   adminUsers: (query) => api.get('/api/admin/users', query),
   adminSetUserStatus: (id, status) => api.post(`/api/admin/users/${id}/status`, { status }),
+  adminSetAnnualMember: (id, payload) => api.post(`/api/admin/users/${id}/annual-member`, payload),
   adminListings: (query) => api.get('/api/admin/listings', query),
   adminModerate: (id, action, note) => api.post(`/api/admin/listings/${id}/moderate`, { action, note }),
 

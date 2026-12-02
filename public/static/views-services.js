@@ -2,7 +2,7 @@
  * 小鱼来了 — 企业服务（#/services）
  *
  * 给政府、园区、产业基金、企业看的服务页：
- * 私有化部署 / 区域产业数据库 / 信息代运营 / AI 尽调报告。
+ * 私有化部署 / 信息代运营 / AI 尽调报告 / 产业级解决方案 等按需加购项。
  *
  * 联系路径：全部引导到站内「联系我」表单（topic=system/consult），
  * 提交后由管理员（平台负责人）接收并回复，不暴露其他人的联系方式。
@@ -31,24 +31,6 @@ const PLANS = [
     ],
     topic: 'system',
     about: '我想了解【私有化部署】方案',
-  },
-  {
-    id: 'data',
-    priceValue: 18000,
-    icon: '📊',
-    name: '区域产业数据库',
-    tag: '招商部门 / 产业基金 / 投行',
-    price: '1.8 万 / 年',
-    priceNote: '按城市订阅',
-    desc: '指定区域的产业项目库，结构化字段，每日更新。',
-    includes: [
-      '项目 / 贸易供需 / 招投标 / 政策 / 基金动向',
-      '每日自动更新 + 人工核验',
-      '网页账号 + 每周 Excel 导出',
-      '增值项：指定行业 +3000/年，数据 API +8000/年',
-    ],
-    topic: 'consult',
-    about: '我想了解【区域产业数据库】订阅',
   },
   {
     id: 'operate',
@@ -649,6 +631,9 @@ function openBuySheet(plans, id, period) {
 }
 
 export function renderServices(ctx) {
+  /* 服务商拿货价只对年度会员开放 */
+  const isAnnual = Boolean(ctx?.state?.user?.annualMember);
+
   /* 按年化价格从低到高排：客户从上往下看，是「从小到大」的采购阶梯 */
   const byPrice = (a, b) => (a.priceValue || 0) - (b.priceValue || 0);
   const sortedPlans = [...PLANS].sort(byPrice);
@@ -923,6 +908,11 @@ export function renderServices(ctx) {
       仅对<b>签约服务商</b>开放。签约后按以下折扣从平台拿货，
       再自行定价卖给终端客户，差价即你的利润。
       拿货周期越长，折扣越低。
+      ${
+        isAnnual
+          ? '<br><span style="color:#15803d;font-weight:700">✓ 你是年度会员，拿货价已解锁</span>'
+          : '<br><span style="color:#9a3412;font-weight:700">🔒 拿货价为年度会员专享，购买任意年付订阅后自动解锁</span>'
+      }
     </div>
 
     <div class="svc-rs-grid">
@@ -935,15 +925,21 @@ export function renderServices(ctx) {
               <div class="svc-rs-note">${ui.esc(p.note)}</div>
             </div>
           </div>
-          <div class="svc-rs-prices">
-            <div class="svc-rs-col"><span>3 个月</span><b>${ui.esc(p.m3)}</b></div>
-            <div class="svc-rs-col"><span>6 个月</span><b>${ui.esc(p.m6)}</b></div>
-            <div class="svc-rs-col year"><span>1 年</span><b>${ui.esc(p.y1)}</b></div>
+          <div class="svc-rs-prices${isAnnual ? '' : ' svc-rs-locked'}">
+            <div class="svc-rs-col"><span>3 个月</span><b>${isAnnual ? ui.esc(p.m3) : '🔒'}</b></div>
+            <div class="svc-rs-col"><span>6 个月</span><b>${isAnnual ? ui.esc(p.m6) : '🔒'}</b></div>
+            <div class="svc-rs-col year"><span>1 年</span><b>${isAnnual ? ui.esc(p.y1) : '🔒'}</b></div>
           </div>
-          <a class="btn btn-primary btn-block mt12"
-             href="#/contact-us?topic=${encodeURIComponent(p.topic)}&about=${encodeURIComponent(`我想申请成为服务商，拿【${p.name}】的货`)}">
-            申请成为服务商
-          </a>
+          ${
+            isAnnual
+              ? `<a class="btn btn-primary btn-block mt12"
+                   href="#/contact-us?topic=${encodeURIComponent(p.topic)}&about=${encodeURIComponent(`我想申请成为服务商，拿【${p.name}】的货`)}">
+                   申请成为服务商
+                 </a>`
+              : `<a class="btn btn-outline btn-block mt12" href="#/services" data-scroll="svc-sub">
+                   🔒 成为年度会员后可见拿货价
+                 </a>`
+          }
         </div>`,
       ).join('')}
     </div>

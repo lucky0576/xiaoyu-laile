@@ -2234,6 +2234,14 @@ export async function renderAdmin(ctx) {
         </div>
         <span class="dim">›</span>
       </a>
+      <a class="card card-pad mb12" href="#/admin-members" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit">
+        <div style="font-size:26px">🎫</div>
+        <div style="flex:1">
+          <div class="strong">年度会员管理</div>
+          <div class="tiny dim">标记年付订阅客户，解锁服务商拿货价</div>
+        </div>
+        <span class="dim">›</span>
+      </a>
       <a class="card card-pad mb12" href="#/admin-invest" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit">
         <div style="font-size:26px">💰</div>
         <div style="flex:1">

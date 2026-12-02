@@ -119,7 +119,7 @@ export default function registerAdminRoutes(app) {
       total,
       page,
       pages: Math.ceil(total / pageSize) || 1,
-      items: items.slice((page - 1) * pageSize, page * pageSize).map((u) => ({ ...publicUser(u), phone: u.phone, email: u.email, status: u.status, isAdmin: Boolean(u.isAdmin) })),
+      items: items.slice((page - 1) * pageSize, page * pageSize).map((u) => ({ ...publicUser(u), phone: u.phone, email: u.email, status: u.status, isAdmin: Boolean(u.isAdmin), annualMember: Boolean(u.annualMember), annualMemberUntil: u.annualMemberUntil || '', annualPlan: u.annualPlan || '' })),
     });
   });
 
@@ -138,6 +138,27 @@ export default function registerAdminRoutes(app) {
     if (!user) throw httpError(404, '用户不存在');
     const updated = users().update(user.id, { isAdmin: bool(req.body?.isAdmin) });
     return data(res, { user: publicUser(updated), isAdmin: Boolean(updated.isAdmin) });
+  });
+
+  app.post('/api/admin/users/:id/annual-member', (req, res) => {
+    requireAdmin(req);
+    const user = users().get(req.params.id);
+    if (!user) throw httpError(404, '用户不存在');
+    const on = bool(req.body?.annualMember);
+    const plan = String(req.body?.annualPlan || '').trim();
+    const until = String(req.body?.annualMemberUntil || '').trim();
+    const patch = {
+      annualMember: on,
+      annualPlan: on ? plan : '',
+      annualMemberUntil: on ? until : '',
+    };
+    const updated = users().update(user.id, patch);
+    return data(res, {
+      user: publicUser(updated),
+      annualMember: Boolean(updated.annualMember),
+      annualMemberUntil: updated.annualMemberUntil || '',
+      annualPlan: updated.annualPlan || '',
+    });
   });
 
   app.get('/api/admin/listings', (req, res) => {

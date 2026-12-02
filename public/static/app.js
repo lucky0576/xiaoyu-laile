@@ -108,6 +108,7 @@ const viewsForum = lazyView(() => import('./views-forum.js'));
 const viewsBindings = lazyView(() => import('./views-bindings.js'));
 const viewsInvest = lazyView(() => import('./views-invest.js'));
 const viewsAdminInvest = lazyView(() => import('./views-admin-invest.js'));
+const viewsAdminMembers = lazyView(() => import('./views-admin-members.js'));
 const viewsAdminHome = lazyView(() => import('./views-admin-home.js'));
 const viewsAbout = lazyView(() => import('./views-about.js'));
 const viewsTopic = lazyView(() => import('./views-topic.js'));
@@ -655,6 +656,8 @@ async function resolveView({ segs, query }) {
       return viewsAccount.renderAdminAi(ctx, query);
     case 'admin-home':
       return viewsAdminHome.renderAdminHome(ctx, query);
+    case 'admin-members':
+      return viewsAdminMembers.renderAdminMembers(ctx, query);
     case 'admin-invest':
       return viewsAdminInvest.renderAdminInvest(ctx, query);
     case 'chat':

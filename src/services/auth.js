@@ -135,6 +135,9 @@ export const PUBLIC_USER_FIELDS = [
   'website',
   'verified',
   'level',
+  'annualMember',
+  'annualMemberUntil',
+  'annualPlan',
   'createdAt',
   'stats',
 ];
@@ -221,6 +224,10 @@ export function createUser(data) {
     verified: false,
     level: 'free',
       levelExpiresAt: '',
+    // 年度会员：购买任意一档年付订阅后由管理员开通，可查看服务商拿货价
+    annualMember: false,
+    annualMemberUntil: '',
+    annualPlan: '',
       // 用户标签（城市 / 行业 / 业务类型 / 性格 / 爱好），均支持自定义
       tags: { cities: [], industries: [], businessTypes: [], personality: [], hobbies: [] },
     // 注册时选择的身份类型：personal（个人）/ company（企业）/ ''（未选）
