@@ -3709,6 +3709,64 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 .buy-contact b { color: #1d1d1f; }
 
+/* ==================================================================
+   服务商拿货价
+   ================================================================== */
+.svc-rs-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+@media (min-width: 720px) {
+  .svc-rs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.svc-rs-card {
+  position: relative;
+  background: #fff;
+  border: 1px solid #e5e9f0;
+  border-radius: 14px;
+  padding: 16px;
+}
+.svc-rs-card.svc-hit {
+  border-color: #0b74ff;
+  box-shadow: 0 6px 22px rgba(11, 116, 255, .12);
+}
+.svc-rs-head { display: flex; align-items: flex-start; gap: 10px; }
+.svc-rs-ico { font-size: 21px; line-height: 1.2; flex: none; }
+.svc-rs-name { font-weight: 800; font-size: 15.5px; color: #1d1d1f; }
+.svc-rs-note { margin-top: 4px; font-size: 11.5px; color: #8a94a6; line-height: 1.55; }
+
+.svc-rs-prices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  margin-top: 12px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #e5e9f0;
+}
+.svc-rs-col {
+  background: #f8fafc;
+  padding: 10px 8px;
+  text-align: center;
+}
+.svc-rs-col span {
+  display: block;
+  font-size: 11px;
+  color: #8a94a6;
+  margin-bottom: 4px;
+}
+.svc-rs-col b {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+  color: #1d1d1f;
+}
+.svc-rs-col.year { background: #fff7ed; }
+.svc-rs-col.year b { color: #c2410c; font-size: 20px; }
+
 /* ==== home.css ==== */
 /* ==========================================================================
    小鱼来了 — 首页（参照移动端 App 首页布局重做）
