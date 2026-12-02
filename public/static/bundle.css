@@ -221,7 +221,7 @@ ul { margin: 0; padding-left: 18px; }
 .textarea { min-height: 120px; resize: vertical; line-height: 1.7; }
 .input-lg { height: 48px; font-size: 16px; }
 .input-group { display: flex; gap: 8px; }
-.input-group .input { flex: 1; }
+.input-group .input { flex: 1; min-width: 0; width: auto; }
 .switch { position: relative; width: 46px; height: 26px; flex: none; }
 .switch input { opacity: 0; width: 0; height: 0; }
 .switch .slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 999px; transition: .2s; }

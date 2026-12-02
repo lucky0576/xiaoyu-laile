@@ -110,19 +110,48 @@ export async function renderLogin(ctx, query) {
       </div>
 
       <div id="pane-phone">
+        <div class="chips mb12" id="lg-mode">
+          <a class="chip active" data-mode="code">验证码登录（免密）</a>
+          <a class="chip" data-mode="pw">密码登录</a>
+        </div>
+
         <div class="field">
           <label>手机号</label>
-          <input class="input" id="lg-phone" type="tel" placeholder="请输入手机号" value="">
+          <input class="input" id="lg-phone" type="tel" placeholder="请输入手机号" value=""
+            autocomplete="tel" inputmode="numeric" maxlength="11">
+          <div class="hint">手机上点这里，系统会提示选用本机号码</div>
         </div>
-        <div class="field">
-          <label>密码</label>
-          <input class="input" id="lg-pw-phone" type="password" placeholder="请输入密码">
+
+        <!-- 验证码模式 -->
+        <div id="lg-code-block">
+          <div class="field">
+            <label>短信验证码</label>
+            <div class="input-group">
+              <input class="input" id="lg-code" placeholder="6 位验证码" maxlength="6"
+                autocomplete="one-time-code" inputmode="numeric">
+              <button class="btn btn-outline" type="button" id="lg-send-code"
+                style="flex:0 0 auto;white-space:nowrap;padding:0 12px;font-size:13px;min-width:96px">获取验证码</button>
+            </div>
+            <div class="hint">没设过密码也能登录；验证码到了会自动填上</div>
+          </div>
         </div>
+
+        <!-- 密码模式 -->
+        <div id="lg-pw-block" class="hide">
+          <div class="field">
+            <label>密码</label>
+            <input class="input" id="lg-pw-phone" type="password" placeholder="请输入密码"
+              autocomplete="current-password">
+          </div>
+        </div>
+
         <label class="remember-row">
           <input type="checkbox" id="lg-remember" checked>
           <span>记住登录状态，下次直接进入</span>
         </label>
+
         <button class="btn btn-primary btn-block" id="lg-submit">登录</button>
+        <button class="btn btn-outline btn-block mt8 hide" id="lg-code-login">验证码登录</button>
         <div class="row between mt12">
           <a class="small" href="#/register">还没有账号？去注册</a>
         </div>
@@ -354,6 +383,104 @@ export async function renderLogin(ctx, query) {
         const redirect = query.redirect || '#/home';
         ctx.nav(redirect.startsWith('#') ? redirect : `#${redirect}`);
       };
+
+      /* ---- 手机号登录：验证码 / 密码 双模式 ---- */
+      let phoneMode = 'code';
+      const modeBar = root.querySelector('#lg-mode');
+      const syncMode = () => {
+        modeBar?.querySelectorAll('[data-mode]').forEach((el) => {
+          el.classList.toggle('active', el.dataset.mode === phoneMode);
+        });
+        root.querySelector('#lg-code-block')?.classList.toggle('hide', phoneMode !== 'code');
+        root.querySelector('#lg-pw-block')?.classList.toggle('hide', phoneMode !== 'pw');
+        root.querySelector('#lg-submit')?.classList.toggle('hide', phoneMode === 'code');
+        root.querySelector('#lg-code-login')?.classList.toggle('hide', phoneMode !== 'code');
+      };
+      modeBar?.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-mode]');
+        if (!chip) return;
+        phoneMode = chip.dataset.mode;
+        syncMode();
+      });
+      syncMode();
+
+      /* 发送验证码（60 秒倒计时） */
+      let codeTimer = 0;
+      const sendBtn = root.querySelector('#lg-send-code');
+      sendBtn?.addEventListener('click', async () => {
+        const phone = root.querySelector('#lg-phone').value.trim();
+        if (!/^\d{11}$/.test(phone)) return ui.toast('请先填 11 位手机号', 'err');
+        sendBtn.disabled = true;
+        try {
+          const res = await service.smsSend(phone, 'login');
+          if (res.demoCode) {
+            // 演示模式：验证码直接返回，顺手填进去
+            root.querySelector('#lg-code').value = res.demoCode;
+            ui.toast(`演示验证码：${res.demoCode}`, 'ok');
+          } else {
+            ui.toast('验证码已发送', 'ok');
+          }
+          startCodeTimer();
+          /* Android Chrome：短信到了自动填充（WebOTP） */
+          listenWebOtp(root);
+        } catch (e) {
+          sendBtn.disabled = false;
+          ui.toast(e.message || '发送失败', 'err');
+        }
+      });
+
+      const startCodeTimer = () => {
+        let left = 60;
+        clearInterval(codeTimer);
+        sendBtn.textContent = `${left}s 后重发`;
+        codeTimer = setInterval(() => {
+          left -= 1;
+          if (left <= 0) {
+            clearInterval(codeTimer);
+            sendBtn.disabled = false;
+            sendBtn.textContent = '重新获取';
+          } else {
+            sendBtn.textContent = `${left}s 后重发`;
+          }
+        }, 1000);
+      };
+
+      /* WebOTP：浏览器直接读短信里的验证码（仅部分 Android 浏览器支持） */
+      const listenWebOtp = (r) => {
+        if (!('OTPCredential' in window)) return;
+        try {
+          navigator.credentials
+            .get({ otp: { transport: ['sms'] }, signal: AbortSignal.timeout(60000) })
+            .then((otp) => {
+              const input = r.querySelector('#lg-code');
+              if (otp?.code && input) {
+                input.value = otp.code;
+                ui.toast('验证码已自动填入', 'ok');
+              }
+            })
+            .catch(() => {});
+        } catch {
+          /* 不支持就静默降级，用户手填 */
+        }
+      };
+
+      const doCodeLogin = async () => {
+        const phone = root.querySelector('#lg-phone').value.trim();
+        const code = root.querySelector('#lg-code').value.trim();
+        if (!/^\d{11}$/.test(phone)) return ui.toast('请填 11 位手机号', 'err');
+        if (!/^\d{4,6}$/.test(code)) return ui.toast('请填短信验证码', 'err');
+        const remember = root.querySelector('#lg-remember')?.checked !== false;
+        try {
+          const res = await service.smsLogin({ phone, code, purpose: 'login', remember });
+          await done(res, res.created ? '注册并登录成功' : '登录成功', { value: phone, type: 'phone' });
+        } catch (e) {
+          ui.toast(e.message || '登录失败', 'err');
+        }
+      };
+      root.querySelector('#lg-code-login')?.addEventListener('click', doCodeLogin);
+      root.querySelector('#lg-code')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') doCodeLogin();
+      });
 
       root.querySelector('#lg-submit')?.addEventListener('click', async () => {
         const phone = root.querySelector('#lg-phone').value.trim();
