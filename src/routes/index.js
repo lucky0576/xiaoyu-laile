@@ -23,6 +23,7 @@ import registerHangzhouRoutes from './hangzhou.js';
 import registerHzPolicyRoutes from './hzpolicy.js';
 import registerWeChatIssueRoutes from './wechat-issue.js';
 import registerGeoRoutes from './geo.js';
+import registerMpRoutes from './mp.js';
 
 export default function registerRoutes(app) {
   registerCoreRoutes(app);
@@ -47,5 +48,6 @@ export default function registerRoutes(app) {
   registerHzPolicyRoutes(app);
   registerWeChatIssueRoutes(app);
   registerGeoRoutes(app);
+  registerMpRoutes(app);
   return app;
 }

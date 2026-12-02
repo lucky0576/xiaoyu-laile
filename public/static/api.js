@@ -773,6 +773,8 @@ export const service = {
   adminUsers: (query) => api.get('/api/admin/users', query),
   adminSetUserStatus: (id, status) => api.post(`/api/admin/users/${id}/status`, { status }),
   adminSetAnnualMember: (id, payload) => api.post(`/api/admin/users/${id}/annual-member`, payload),
+  mpDaily: (query) => api.get('/api/mp/daily', query),
+  mpList: () => api.get('/api/mp/list'),
   adminListings: (query) => api.get('/api/admin/listings', query),
   adminModerate: (id, action, note) => api.post(`/api/admin/listings/${id}/moderate`, { action, note }),
 
