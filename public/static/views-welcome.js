@@ -227,7 +227,7 @@ export async function renderWelcome(ctx) {
       <span class="aw-row-go">进入专题 <span class="aw-chev">›</span></span>
     </a>
 
-    <!-- ③.6 产业元宇宙展厅 -->
+    <!-- ③.6 产业元宇宙展厅：2026-12-02 起暂时隐藏，恢复时把下面的注释去掉即可
     <a class="aw-row aw-rise aw-metaverse" style="--d:345ms" href="#/metaverse">
       <span class="aw-row-icon">🌐</span>
       <span class="aw-row-body">
@@ -236,6 +236,7 @@ export async function renderWelcome(ctx) {
       </span>
       <span class="aw-row-go">进入展厅 <span class="aw-chev">›</span></span>
     </a>
+    -->
 
     <footer class="aw-foot aw-rise" style="--d:360ms">
       <button class="aw-cta" id="wl-enter" type="button">

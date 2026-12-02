@@ -287,7 +287,9 @@ export async function renderHome(ctx, query) {
     { t: '会议', d: '9 位会议号入会', art: '📹', href: '#/join', i: 4 },
     { t: '科技成果转化', d: '专利 · 技术 · 产学研', art: '🔬', href: '#/list/tech', i: 5 },
     { t: '招投标', d: '招标公告 · 中标结果 · 变更', art: '📑', href: '#/list/bidding', i: 6 },
+    /* 元宇宙展厅入口：2026-12-02 起暂时隐藏，需要恢复时取消下面这行注释即可
     { t: '元宇宙展厅', d: '3D 看项目 · 强脑科技展位', art: '🌐', href: '#/metaverse', i: 7 },
+    */
     { t: '出海 / 海外', d: '海外项目 · 跨境贸易 · 出海服务', art: '🌏', href: '#/overseas', i: 8 },
     { t: '创业服务', d: '创业补贴 · 辅导 · OPC · 赛事', art: '🚀', href: '#/startup', i: 9 },
     { t: '场景广场交易', d: '杭州 AI+X 官方场景 · 供需对接', art: '🎯', href: '#/hangzhou', i: 10 },
@@ -824,7 +826,7 @@ export async function renderHome(ctx, query) {
     promos: promoHtml,
     rec: `${loginStrip}${recHtml}`,
     industries: industryHtml,
-    metaverse: metaverseBarHtml,
+    /* metaverse: metaverseBarHtml, —— 2026-12-02 起暂时隐藏 */
     latest: latestHtml,
     cases: casesHtml,
     stats: statsHtml,
@@ -835,7 +837,7 @@ export async function renderHome(ctx, query) {
      * 所以 latest 排第一就等于「紧跟在 AI 搜索下面」。
      */
     'latest',
-    'publish', 'grid', 'brainco', 'zhongjia', 'topic', 'tajian', 'events', 'metaverse', 'projects', 'bidding', 'ecom', 'opc',
+    'publish', 'grid', 'brainco', 'zhongjia', 'topic', 'tajian', 'events', 'projects', 'bidding', 'ecom', 'opc',
     'promos', 'rec', 'industries', 'cases', 'stats',
   ];
   const order = (homeLayoutOrder && homeLayoutOrder.length ? homeLayoutOrder : DEFAULT_ORDER).filter(
