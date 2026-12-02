@@ -152,6 +152,7 @@ const SUB_PLANS = [
     tag: '普通企业 · 中小微',
     month: '1,980',
     quarter: '5,400',
+    half: '10,400',
     year: '19,800',
     yearEq: '约 1,650 元/月',
     desc: '查政策、看产业、问 AI，一个人也能用得上。',
@@ -171,6 +172,7 @@ const SUB_PLANS = [
     tag: '规模企业 · 上市公司',
     month: '4,980',
     quarter: '13,500',
+    half: '26,000',
     year: '49,800',
     yearEq: '约 4,150 元/月',
     desc: '能留线索、能导数据，招商部门能真正用起来。',
@@ -193,6 +195,7 @@ const SUB_PLANS = [
     tag: '央国企 · 集团总部',
     month: '11,800',
     quarter: '32,000',
+    half: '62,000',
     year: '118,000',
     yearEq: '约 9,833 元/月',
     desc: '能集成、能定制页面，集团多部门协同。',
@@ -214,6 +217,7 @@ const SUB_PLANS = [
     tag: '政府机构 · 产业园区',
     month: '19,800',
     quarter: '53,500',
+    half: '104,000',
     year: '198,000',
     yearEq: '约 16,500 元/月',
     desc: '换自己的标、有人驻场培训，直接对企业开放。',
@@ -227,6 +231,57 @@ const SUB_PLANS = [
     ],
     geo: 'GEO 完整服务（问题库 120 个 + 内容 160 篇 + 月度监测）',
     topic: 'system',
+  },
+];
+
+/**
+ * 信息提醒包（订阅加购 / 年付赠送）
+ *
+ * 平台上的信息是流动的：新政策、新招标、新项目、新需求每天在变。
+ * 提醒包解决的是「不用天天上来刷，有事直接推给你」。
+ * 三种渠道：微信（实时）、邮箱（汇总）、短信（重要信息）。
+ */
+const ALERT_PLANS = [
+  {
+    id: 'alert-std',
+    icon: '🔔',
+    name: '标准提醒包',
+    tag: '微信 + 邮箱',
+    month: '199',
+    quarter: '549',
+    year: '1,980',
+    desc: '新政策、新招标、新项目、新需求，按你订阅的产业、城市、关键词推给你。',
+    includes: [
+      '微信推送（服务号 / 小程序订阅消息）',
+      '邮箱每日汇总（可改为每周）',
+      '自选 3 个板块',
+      '按城市 + 关键词筛选',
+      '可随时在后台改订阅条件',
+    ],
+    gift: '基础版 / 专业版 年付客户免费赠送',
+    giftTo: ['sub-basic', 'sub-pro'],
+    topic: 'consult',
+  },
+  {
+    id: 'alert-pro',
+    icon: '📢',
+    name: '加强提醒包',
+    tag: '微信 + 邮箱 + 短信',
+    month: '499',
+    quarter: '1,349',
+    year: '4,980',
+    desc: '在标准版基础上加短信。招标截止、新政策发布这类重要信息，直接发到手机上。',
+    includes: [
+      '标准提醒包全部内容',
+      '短信提醒 500 条 / 月',
+      '不限板块数量',
+      '优先推送（比标准版早 2 小时）',
+      '可指定接收人（多手机号）',
+    ],
+    gift: '旗舰版 / 政务版 年付客户免费赠送',
+    giftTo: ['sub-flag', 'sub-gov'],
+    hit: true,
+    topic: 'consult',
   },
 ];
 
@@ -448,9 +503,9 @@ export function renderServices(ctx) {
 
     <div class="svc-section-title">📦 平台订阅（主体产品）</div>
     <div class="svc-section-sub">
-      按月 / 季 / 年付费，开箱即用，不需要定制开发，3—5 个工作日就能用上。
-      年付约 8.3 折（相当于付 10 个月用 12 个月），
-      <b>所有年度付费客户另赠 GEO 推广额度</b>（档位越高额度越大，详见每张卡底部）。
+      按月付、季付、半年付、年付四种方式，开箱即用，不需要定制开发，3—5 个工作日就能用上。
+      季付约 9 折、半年约 8.7 折、年付约 8.3 折。
+      <b>年付客户另赠 GEO 推广额度与信息提醒包</b>（档位越高赠得越多，详见每张卡底部）。
       首次接触可先申请 <b>1 周免费体验</b>，觉得合适再签。
     </div>
 
@@ -477,6 +532,7 @@ export function renderServices(ctx) {
           <div class="svc-sub-prices">
             <div class="svc-sub-row"><span>月付</span><b>${ui.esc(p.month)} 元</b></div>
             <div class="svc-sub-row"><span>季付</span><b>${ui.esc(p.quarter)} 元</b></div>
+            <div class="svc-sub-row"><span>半年付</span><b>${ui.esc(p.half)} 元</b></div>
             <div class="svc-sub-row year"><span>年付</span><b>${ui.esc(p.year)} 元</b></div>
             <div class="svc-sub-eq">${ui.esc(p.yearEq)}</div>
           </div>
@@ -485,6 +541,11 @@ export function renderServices(ctx) {
             ${p.includes.map((x) => `<div class="svc-sub-li"><span class="svc-dot">✓</span>${ui.esc(x)}</div>`).join('')}
           </div>
           <div class="svc-sub-geo">🎁 年付赠 ${ui.esc(p.geo)}</div>
+          <div class="svc-sub-geo svc-sub-geo2">🔔 年付赠 ${ui.esc(
+            p.id === 'sub-flag' || p.id === 'sub-gov'
+              ? '加强提醒包（含短信）'
+              : '标准提醒包（微信 + 邮箱）',
+          )}</div>
           <a class="btn btn-primary btn-block mt12"
              href="#/contact-us?topic=${encodeURIComponent(p.topic)}&about=${encodeURIComponent(`我想了解【平台订阅·${p.name}】`)}">
             咨询 / 申请体验
@@ -495,6 +556,46 @@ export function renderServices(ctx) {
     <div class="svc-note" style="margin-top:10px">
       ⚠️ 以上为含税价。政务版可走政府采购流程，支持按财政年度分期；
       央国企可按集团采购框架协议议价。数据本地化部署为可选项，费用另议。
+    </div>
+
+    <div class="svc-section-title">🔔 信息提醒包（可单买，年付送）</div>
+    <div class="svc-section-sub">
+      平台上的信息是流动的——新政策、新招标、新项目、新需求每天都在变。
+      提醒包解决的是「<b>不用天天上来刷，有事直接推给你</b>」。
+      三种渠道：<b>微信</b>实时、<b>邮箱</b>汇总、<b>短信</b>重要信息。
+      订阅年付客户按档位免费赠送，没订阅的也可以单独买。
+    </div>
+
+    <div class="svc-alert-grid">
+      ${ALERT_PLANS.map(
+        (p) => `<div class="svc-alert-card${p.hit ? ' svc-hit' : ''}" id="svc-${ui.esc(p.id)}">
+          <div class="svc-alert-head">
+            <span class="svc-alert-ico">${p.icon}</span>
+            <div>
+              <div class="svc-alert-name">${ui.esc(p.name)}</div>
+              <div class="svc-alert-tag">${ui.esc(p.tag)}</div>
+            </div>
+          </div>
+          <div class="svc-alert-prices">
+            <div class="svc-sub-row"><span>月付</span><b>${ui.esc(p.month)} 元</b></div>
+            <div class="svc-sub-row"><span>季付</span><b>${ui.esc(p.quarter)} 元</b></div>
+            <div class="svc-sub-row year"><span>年付</span><b>${ui.esc(p.year)} 元</b></div>
+          </div>
+          <div class="svc-alert-desc">${ui.esc(p.desc)}</div>
+          <div class="svc-sub-list">
+            ${p.includes.map((x) => `<div class="svc-sub-li"><span class="svc-dot">✓</span>${ui.esc(x)}</div>`).join('')}
+          </div>
+          <div class="svc-alert-gift">🎁 ${ui.esc(p.gift)}</div>
+          <a class="btn btn-primary btn-block mt12"
+             href="#/contact-us?topic=${encodeURIComponent(p.topic)}&about=${encodeURIComponent(`我想了解【${p.name}】`)}">
+            咨询 / 订购
+          </a>
+        </div>`,
+      ).join('')}
+    </div>
+    <div class="svc-note" style="margin-top:10px">
+      ⚠️ 短信有成本，超出 500 条/月按 0.1 元/条计；微信推送依赖服务号模板消息，
+      未关注服务号时自动改走邮箱。提醒内容只做「有变化才推送」，不做每日广告轰炸。
     </div>
 
     <div class="svc-section-title">🧩 增值服务（按需加购）</div>
