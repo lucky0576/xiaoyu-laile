@@ -624,7 +624,7 @@ async function pageProjects() {
     <span class="city-band-src">图源：丽水市人民政府官网</span>
   </div>
   <div class="card pad mb16 small dim">
-    这里是我们正在帮丽水推进的三件事。有资源、有意向的机构和企业，
+    这里是我们正在帮丽水推进的四件事。有资源、有意向的机构和企业，
     都可以直接参与——不用等政府发文件，现在就能对接。
   </div>
 

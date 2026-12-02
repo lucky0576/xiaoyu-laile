@@ -176,7 +176,7 @@ async function j(method, path, body) {
   console.log('\n[8.5] 招商项目与丽水名片');
   const projs = await j('GET', '/api/projects');
   check('招商项目列表 200', projs.status === 200);
-  check('项目 3 个', projs.body?.data?.total === 3, 'got ' + projs.body?.data?.total);
+  check('项目 4 个', projs.body?.data?.total === 4, 'got ' + projs.body?.data?.total);
 
   const projOne = await j('GET', '/api/projects/agent');
   check('项目详情 200', projOne.status === 200);
