@@ -73,7 +73,7 @@ echo "=========================================="
 cat > /etc/nginx/sites-available/xiaoyu-laile <<'NGXEOF'
 server {
     listen 80;
-    server_name www.xiaoyulaile.icu www.www.xiaoyulaile.icu;
+    server_name www.xiaoyulaile.icu xiaoyulaile.icu;
 
     client_max_body_size 600M;
     proxy_read_timeout 600s;
