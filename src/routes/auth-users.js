@@ -125,6 +125,21 @@ function maskOpenId(openid) {
   return `${s.slice(0, 6)}****${s.slice(-4)}`;
 }
 
+/**
+ * 微信 OAuth 回调用哪个主机。
+ *
+ * 微信「网页授权域名」是精确匹配的，www 和非 www 算两个域。
+ * 用 WECHAT_OAUTH_HOST 覆盖，避免为了换个主机去改代码再部署。
+ *   例：WECHAT_OAUTH_HOST=www.xiaoyulaile.online
+ */
+function oauthBase(req) {
+  const forced = String(process.env.WECHAT_OAUTH_HOST || '').trim();
+  if (forced) {
+    return forced.startsWith('http') ? forced.replace(/\/+$/, '') : `https://${forced.replace(/\/+$/, '')}`;
+  }
+  return baseUrl(req);
+}
+
 export default function registerAuthUserRoutes(app) {
   /* ================================================================ */
   /* 注册 / 登录：手机号验证码                                          */
@@ -384,7 +399,7 @@ export default function registerAuthUserRoutes(app) {
   /* ================================================================ */
   app.get('/api/auth/wechat/url', async (req, res) => {
     const mode = String(req.query.mode || 'mp');
-    const redirect = String(req.query.redirect || `${baseUrl(req)}/api/wechat/callback`);
+    const redirect = String(req.query.redirect || `${oauthBase(req)}/api/wechat/callback`);
     const state = String(req.query.state || Math.random().toString(36).slice(2));
     const url = mode === 'open' ? wechat.qrConnectUrl(redirect, state) : wechat.mpOAuthUrl(redirect, state);
 
@@ -463,7 +478,7 @@ export default function registerAuthUserRoutes(app) {
     if (!t || t.state === 'expired') {
       return res.redirect('/#/login?wechat=qr_expired');
     }
-    const redirect = `${baseUrl(req)}/api/wechat/callback`;
+    const redirect = `${oauthBase(req)}/api/wechat/callback`;
     const url = wechat.mpOAuthUrl(redirect, `qr:${ticket}`);
     return res.redirect(url);
   });
