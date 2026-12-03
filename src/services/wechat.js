@@ -444,4 +444,9 @@ export default {
   isWechatReady,
   issueBindTicket,
   takeBindTicket,
+  // 扫码登录（二维码中转）
+  issueLoginQrTicket,
+  getLoginQrTicket,
+  completeLoginQrTicket,
+  failLoginQrTicket,
 };
