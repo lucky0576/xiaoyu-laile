@@ -31,6 +31,7 @@ import http from 'node:http';
 import { DATA_DIR } from '../config.js';
 import { registerStoredFile } from './files.js';
 
+import { config } from '../config.js';
 const run = promisify(execFile);
 
 /*
@@ -49,7 +50,7 @@ const W = 1200;
 const H = 630;
 const PADDING = 56;
 const FONT = '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc';
-const BRAND = '小鱼来了 · www.xiaoyulaile.icu';
+const BRAND = `小鱼来了 · ${config.siteDomain}`;
 
 /*
  * 品牌 logo：压在照片上、底色偏暗，所以用白色版。
@@ -59,7 +60,7 @@ const LOGO_PATH = path.resolve(import.meta.dirname, '../../public/static/logo-wh
 const LOGO_H = 26; // 封面上的显示高度
 const LOGO_RATIO = 272 / 39; // 原图 272x39
 const LOGO_W = Math.round(LOGO_H * LOGO_RATIO);
-const UA = 'XiaoYuLaile/1.0 (auto cover; +https://www.xiaoyulaile.icu)';
+const UA = `XiaoYuLaile/1.0 (auto cover; +https://${config.siteDomain})`;
 
 /** 照片缓存：同行业复用同一张图 */
 const CACHE_DIR = path.join(DATA_DIR, 'photo-cache');

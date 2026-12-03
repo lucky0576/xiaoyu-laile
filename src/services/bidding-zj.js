@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import db from '../store/db.js';
 import listingsSvc from './listings.js';
 
+import { config } from '../config.js';
 const ROOT = path.resolve(process.cwd());
 const SCRIPT = path.join(ROOT, 'scripts', 'zj-bidding-collect.py');
 const STATE_ID = 'bidding_zj_state';
@@ -155,7 +156,7 @@ async function generateNewsVideos(ids, admin) {
       const r = await ms.makeShortForListing({
         listing,
         user: admin,
-        baseUrl: 'https://www.xiaoyulaile.icu',
+        baseUrl: `https://${config.siteDomain}`,
         seconds: 8,
         voice: true,
         voiceGender: 'male',

@@ -15,7 +15,8 @@
 import * as ui from './ui.js';
 import { copyWithFeedback } from './clipboard.js';
 
-const BASE = 'https://www.xiaoyulaile.icu';
+import { COMPANY } from './company.js';
+const BASE = `https://${COMPANY.domain}`;
 
 const PUBLIC_APIS = [
   {

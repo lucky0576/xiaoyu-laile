@@ -149,7 +149,7 @@ h1{font-size:20px;line-height:1.45;margin:0 0 10px;font-weight:800;word-break:br
 </head>
 <body>
 <div class="wrap">
-  <div class="brand">🐟 <b>小鱼来了</b><span>www.xiaoyulaile.icu</span></div>
+  <div class="brand">🐟 <b>小鱼来了</b><span>${config.siteDomain}</span></div>
   ${img ? `<img class="cover" src="${img}" alt="" />` : ''}
   <div class="body">
     ${tag ? `<div class="tag">${esc(tag)}</div>` : ''}

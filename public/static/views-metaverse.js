@@ -12,6 +12,7 @@
 import * as ui from './ui.js';
 import { service } from './api.js';
 
+import { COMPANY } from './company.js';
 const HALL = { left: -7, right: 7, startZ: 4, gap: 2.35, count: 20 };
 const SHARE_PATH = '#/metaverse';
 
@@ -994,7 +995,7 @@ export async function renderMetaverse(ctx) {
             if (qr) g.drawImage(qr, W - 420, H - 460, 360, 360);
             g.fillStyle = 'rgba(255,255,255,0.55)';
             g.font = '400 20px "PingFang SC", "Microsoft YaHei", sans-serif';
-            g.fillText('小鱼来了 · www.xiaoyulaile.icu', 60, H - 56);
+            g.fillText(`小鱼来了 · ${COMPANY.domain}`, 60, H - 56);
             const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
             const file = new File([blob], '小鱼来了-产业元宇宙展厅.png', { type: 'image/png' });
             if (navigator.canShare && navigator.canShare({ files: [file] })) {

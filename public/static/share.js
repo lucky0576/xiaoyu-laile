@@ -9,6 +9,7 @@ import { service } from './api.js';
 import { esc, toast, openSheet, copyText, safeUrl, showLoading, hideLoading } from './ui.js';
 import { SLOGAN, withSlogan } from './slogan.js';
 
+import { COMPANY } from './company.js';
 /* ------------------------------------------------------------------ */
 /* 微信 JS-SDK                                                         */
 /* ------------------------------------------------------------------ */
@@ -987,7 +988,7 @@ export async function openInviteShare() {
       summary: '覆盖新能源、算力、机器人、低空经济、科技成果转化等行业；项目、活动、贸易、成果转化一站式发布。',
       qrText: `/api/share/qrcode?text=${encodeURIComponent(link)}&size=360`,
       coverUrl: '',
-      meta: ['小鱼来了 · www.xiaoyulaile.icu'],
+      meta: [`小鱼来了 · ${COMPANY.domain}`],
       sharerName,
       sharerCompany,
       avatarUrl,
@@ -1141,7 +1142,7 @@ export async function openInvestShare(plan = {}, quota = {}) {
       qrText: `/api/share/qrcode?text=${encodeURIComponent(link)}&size=360`,
       coverUrl: '',
       coverHeight: 300,
-      meta: ['小鱼来了 · www.xiaoyulaile.icu'],
+      meta: [`小鱼来了 · ${COMPANY.domain}`],
       sharerName,
       avatarUrl,
     });

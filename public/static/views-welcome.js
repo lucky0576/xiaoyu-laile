@@ -20,6 +20,7 @@
 import * as ui from './ui.js';
 import { service } from './api.js';
 
+import { COMPANY } from './company.js';
 // 大字标题固定为品牌名，宣传语放在下面小字（2026-11 调整）
 const WAIT_SECONDS = 30;
 
@@ -243,7 +244,7 @@ export async function renderWelcome(ctx) {
         进入小鱼来了
       </button>
       <div class="aw-count" id="wl-count-line">${WAIT_SECONDS} 秒后自动进入</div>
-      <div class="aw-legal">杭州硕鱼科技有限公司 · www.xiaoyulaile.icu</div>
+      <div class="aw-legal">杭州硕鱼科技有限公司 · ${COMPANY.domain}</div>
     </footer>
   </div>`;
 

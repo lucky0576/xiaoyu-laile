@@ -16,6 +16,7 @@ import { httpError } from '../http/app.js';
 import { NEWS_BRIEF } from '../config.js';
 import { data, fail, str, num, authUser, queryOf, mustAuth, clientIp, rateLimit } from './_util.js';
 
+import { config } from '../config.js';
 /** 管理端校验 */
 function requireAdmin(req) {
   const u = authUser(req);
@@ -184,7 +185,7 @@ export default function registerNewsRoutes(app) {
       const voice = req.body?.voice !== false;
       const rawGender = String(req.body?.voiceGender || 'auto').toLowerCase();
       const voiceGender = ['auto', 'female', 'male'].includes(rawGender) ? rawGender : 'auto';
-      const baseUrl = `${req.protocol || 'https'}://${req.headers?.host || 'www.xiaoyulaile.icu'}`;
+      const baseUrl = `${req.protocol || 'https'}://${req.headers?.host || config.siteDomain}`;
       const r = await svc.makeShortFromNews({ news: item, user, baseUrl, seconds, voice, voiceGender });
       return data(
         res,

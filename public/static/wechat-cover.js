@@ -10,6 +10,7 @@
  *   头条封面 900×383（2.35:1，朋友圈/会话卡片展示）
  *   次条封面 200×200（1:1，多图文列表小图）
  */
+import { COMPANY } from './company.js';
 
 const PALETTE = {
   project: { bg1: '#0b2a5b', bg2: '#1a4fa0', accent: '#4d9aff' },
@@ -273,7 +274,7 @@ export function drawHeadlineCover(canvas, article) {
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(255,255,255,0.5)';
   ctx.font = `400 18px ${FONT_STACK}`;
-  ctx.fillText('www.xiaoyulaile.icu', W - 62, footY + 24);
+  ctx.fillText(COMPANY.domain, W - 62, footY + 24);
   ctx.textAlign = 'left';
 
   return canvas;

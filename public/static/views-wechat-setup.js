@@ -9,6 +9,7 @@
 import { service, isLoggedIn } from './api.js';
 import * as ui from './ui.js';
 
+import { COMPANY } from './company.js';
 const STEPS = [
   {
     n: 1,
@@ -23,18 +24,18 @@ const STEPS = [
   {
     n: 3,
     t: '设置「JS 接口安全域名」',
-    d: '公众号后台 → 设置与开发 → 公众号设置 → 功能设置 → JS 接口安全域名，填 www.xiaoyulaile.icu（不带 https://）。',
+    d: '公众号后台 → 设置与开发 → 公众号设置 → 功能设置 → JS 接口安全域名，填 ${COMPANY.domain}（不带 https://）。',
     warn: '这一步不做，微信会报 invalid signature，分享卡片不会生效。',
   },
   {
     n: 4,
     t: '设置「网页授权域名」（用于微信登录）',
-    d: '同一页面下的「网页授权域名」，同样填 www.xiaoyulaile.icu。用于微信一键登录。',
+    d: '同一页面下的「网页授权域名」，同样填 ${COMPANY.domain}。用于微信一键登录。',
   },
   {
     n: 5,
     t: '填写服务器 Token',
-    d: '公众号后台 → 开发 → 基本配置 → 服务器配置。URL 填 https://www.xiaoyulaile.icu/api/wechat/callback，Token 自己定一个字符串。',
+    d: '公众号后台 → 开发 → 基本配置 → 服务器配置。URL 填 https://${COMPANY.domain}/api/wechat/callback，Token 自己定一个字符串。',
     warn: '服务器配置点「提交」时微信会来校验，Token 必须与服务器 .env 里的 WECHAT_TOKEN 一致。',
   },
   {

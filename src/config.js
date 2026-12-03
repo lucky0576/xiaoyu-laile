@@ -127,6 +127,16 @@ export const config = {
   port: num('PORT', 8787),
   /** 对外可访问的根地址，用于生成分享链接与二维码。留空则用请求头推断。 */
   publicBaseUrl: env('PUBLIC_BASE_URL', '').replace(/\/+$/, ''),
+  /**
+   * 站点主域名（不带协议、不带结尾斜杠）。
+   *
+   * 换域名时**只改这一个**，或者用 SITE_DOMAIN 环境变量覆盖：
+   *   备案期间跑旧域名：SITE_DOMAIN=xiaoyulaile.online
+   *   切到新域名后：     SITE_DOMAIN=www.xiaoyulaile.icu
+   * 生成二维码 / 分享链接 / 封面水印 / 公众号落款都读它。
+   */
+  siteDomain: env('SITE_DOMAIN', 'www.xiaoyulaile.icu').replace(/^https?:\/\//, '').replace(/\/+$/, ''),
+
 
   sessionSecret: persistentSecret(),
   sessionDays: num('SESSION_DAYS', 30),

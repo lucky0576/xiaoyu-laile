@@ -21,10 +21,11 @@
 
 import db, { newId } from '../store/db.js';
 
+import { config } from '../config.js';
 const listingsCol = () => db.collection('listings');
 const issuesCol = () => db.collection('wechat_issues');
 
-export const SITE = 'https://www.xiaoyulaile.icu';
+export const SITE = `https://${config.siteDomain}`;
 
 /* ------------------------------------------------------------------ */
 /* 类型配置                                                            */

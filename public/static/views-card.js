@@ -5,7 +5,8 @@
 
 import * as ui from './ui.js';
 
-const CARD_URL = 'https://www.xiaoyulaile.icu/#/card';
+import { COMPANY } from './company.js';
+const CARD_URL = `https://${COMPANY.domain}/#/card`;
 const TEL = '15606768989';
 const EMAIL = 'service@xiaoyulaile.online';
 
@@ -19,7 +20,7 @@ function vcardText() {
     'TITLE:创始人兼 CEO',
     `TEL;TYPE=CELL:${TEL}`,
     `EMAIL;TYPE=WORK:${EMAIL}`,
-    'URL:https://www.xiaoyulaile.icu',
+    `URL:https://${COMPANY.domain}`,
     'NOTE:AI 驱动的产业互联网 B2B/B2G 平台',
     'END:VCARD',
   ].join('\r\n');
@@ -93,7 +94,7 @@ export async function renderCard() {
           <div class="bcd-contacts">
             <a href="tel:${TEL}"><span class="bcd-ci">电话</span>${TEL}</a>
             <a href="mailto:${EMAIL}"><span class="bcd-ci">邮箱</span>${EMAIL}</a>
-            <a href="https://www.xiaoyulaile.icu" target="_blank" rel="noopener"><span class="bcd-ci">网址</span>www.xiaoyulaile.icu</a>
+            <a href="https://${COMPANY.domain}" target="_blank" rel="noopener"><span class="bcd-ci">网址</span>${COMPANY.domain}</a>
           </div>
           <div class="bcd-qr">
             <img src="/static/card-qr.png" alt="扫码打开电子名片">

@@ -384,7 +384,7 @@ export async function testVisionConnection(override = {}) {
           role: 'user',
           content: [
             { type: 'text', text: '这是测试，回一个字：好' },
-            { type: 'image_url', image_url: { url: 'https://www.xiaoyulaile.icu/static/icon-192.png' } },
+            { type: 'image_url', image_url: { url: `https://${config.siteDomain}/static/icon-192.png` } },
           ],
         }],
         max_tokens: 20,

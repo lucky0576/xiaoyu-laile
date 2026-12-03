@@ -11,6 +11,7 @@
  */
 import db from '../store/db.js';
 
+import { config } from '../config.js';
 const TZ_OFFSET = 8 * 3600 * 1000; // Asia/Shanghai
 
 const PRIORITY_CITIES = ['杭州市', '宁波市', '绍兴市', '温州市', '嘉兴市', '台州市'];
@@ -278,7 +279,7 @@ export async function getDailyArticle({ date, headlineId, readMore, siteHost } =
   const headline = pickHeadline(items, headlineId);
   const briefs = pickBriefs(items, headline, MAX_BRIEFS);
 
-  const host = siteHost || 'www.xiaoyulaile.icu';
+  const host = siteHost || config.siteDomain;
   const more = readMore || `https://${host}/#/list?category=bidding`;
 
   const title = makeTitle({ date: day, items, headline });

@@ -19,6 +19,7 @@ import https from 'node:https';
 import http from 'node:http';
 import { AMAP_KEY, DATA_DIR } from '../config.js';
 
+import { config } from '../config.js';
 /** 静态地图磁盘缓存：同一地点只向高德取一次 */
 const MAP_CACHE_DIR = path.join(DATA_DIR, 'geo-cache');
 const MAP_CACHE_DIR_OK = MAP_CACHE_DIR;
@@ -102,7 +103,7 @@ export function amapUsage() {
   return { day: d, used, limit: AMAP_DAILY_LIMIT, remaining: Math.max(0, AMAP_DAILY_LIMIT - used) };
 }
 
-const UA = 'XiaoYuLaile/1.0 (address geocoding; +https://www.xiaoyulaile.icu)';
+const UA = `XiaoYuLaile/1.0 (address geocoding; +https://${config.siteDomain})`;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
 /** query → { at, items } */

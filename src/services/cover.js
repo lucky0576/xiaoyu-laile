@@ -11,6 +11,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { registerStoredFile } from './files.js';
 
+import { config } from '../config.js';
 const W = 1200;
 const H = 630;
 
@@ -182,7 +183,7 @@ export function makeCoverSvg(input = {}) {
   ${titleSvg}
   <line x1="${PAD_X}" y1="528" x2="${W - PAD_X}" y2="528" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
   <text x="${PAD_X}" y="572" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="24" font-weight="700" fill="rgba(255,255,255,0.92)">小鱼来了</text>
-  <text x="${W - PAD_X}" y="572" text-anchor="end" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="18" fill="rgba(255,255,255,0.6)">www.xiaoyulaile.icu</text>
+  <text x="${W - PAD_X}" y="572" text-anchor="end" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="18" fill="rgba(255,255,255,0.6)">${config.siteDomain}</text>
 </svg>`;
 }
 
