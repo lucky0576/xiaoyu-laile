@@ -16,28 +16,56 @@ import json
 import os
 import sys
 
+# 中文字体候选：先 Windows（本地开发），再 Linux 各种发行版常见路径
+FONT_CANDIDATES = [
+    # Windows
+    r"C:\Windows\Fonts\msyhbd.ttc",
+    r"C:\Windows\Fonts\msyh.ttc",
+    r"C:\Windows\Fonts\simhei.ttf",
+    # Linux · 文泉驿正黑（Ubuntu fonts-wqy-zenhei）
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    # Linux · Noto CJK
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc",
+    # Linux · 思源黑体
+    "/usr/share/fonts/opentype/source-han-sans/SourceHanSans-Bold.otf",
+    # Linux · 文鼎
+    "/usr/share/fonts/truetype/arphic/uming.ttc",
+    "/usr/share/fonts/truetype/arphic/ukai.ttc",
+    # 最后才用 DejaVu（无中文，仅兜底西文）
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+]
+
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 900, 383
 BLUE = (31, 111, 235)
 DEEP = (12, 42, 96)
 
-FONT_CANDIDATES = [
-    r"C:\Windows\Fonts\msyhbd.ttc",
-    r"C:\Windows\Fonts\msyh.ttc",
-    r"C:\Windows\Fonts\simhei.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-]
 
 
 def load_font(size):
+    """
+    按顺序找可用的中文字体。
+
+    注意：Linux 上如果没有中文字体，PIL 会退回 DejaVu，
+    而 DejaVu 没有 CJK 字形 —— 中文会全变成 □（2026-12-03 线上踩过）。
+    所以这里把中文字体排在前面，并且在全部找不到时**直接报错**，
+    不要静默产出一张乱码封面。
+    """
     for p in FONT_CANDIDATES:
-        if os.path.exists(p):
-            try:
+        try:
+            if os.path.exists(p):
                 return ImageFont.truetype(p, size)
-            except Exception:
-                continue
-    return ImageFont.load_default()
+        except Exception:
+            continue
+    raise SystemExit(
+        '没有找到可用的中文字体，生成的封面会全是方框。\n'
+        '  请安装：apt install -y fonts-wqy-zenhei\n'
+        '  已尝试：\n    ' + '\n    '.join(FONT_CANDIDATES)
+    )
 
 
 def wrap_cjk(text, per_line):
@@ -110,7 +138,7 @@ def main():
         d.text((48, y), line, font=f_title, fill=(255, 255, 255))
         y += 60
 
-    d.text((48, H - 62), "xiaoyulaile.online", font=f_brand, fill=(226, 236, 255))
+    d.text((48, H - 62), os.environ.get("SITE_DOMAIN", "xiaoyulaile.online"), font=f_brand, fill=(226, 236, 255))
 
     out = args.out or os.path.join(args.date_dir, "cover.png")
     os.makedirs(os.path.dirname(os.path.abspath(out)) or ".", exist_ok=True)
