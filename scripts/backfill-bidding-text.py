@@ -274,7 +274,14 @@ def main():
             time.sleep(args.sleep)
             continue
 
-        if gain < args.min_gain and not args.force:
+        """
+         * 判定「值不值得覆盖」用两条任一：
+         *   1. 绝对增益 >= min_gain（大文章）
+         *   2. 相对提升 >= 1.8 倍（短文章，263→600 字也是质的提升）
+         * 只看绝对增益会把浙江那批（旧 260 字 → 新 600 字）全跳过。
+         """
+        ratio_ok = len(old) > 0 and len(body) >= len(old) * 2 and len(body) >= 400
+        if gain < args.min_gain and not ratio_ok and not args.force:
             skip += 1
             print(f'  [{i}/{len(todo)}] - {r.get("title","")[:24]}  增益不足({gain:+d})')
             time.sleep(args.sleep)
