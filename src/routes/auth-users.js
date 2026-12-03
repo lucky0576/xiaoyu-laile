@@ -431,7 +431,7 @@ export default function registerAuthUserRoutes(app) {
 
   /** PC 端：申请一张扫码票据，返回二维码内容 */
   app.post('/api/auth/wechat/qr/create', (req, res) => {
-    if (!wechatConfigured()) {
+    if (!wechat.status().mp) {
       return fail(res, '还没配置公众号 AppID / AppSecret', 400, 'wechat_not_configured');
     }
     const { ticket, ttl } = wechat.issueLoginQrTicket();
