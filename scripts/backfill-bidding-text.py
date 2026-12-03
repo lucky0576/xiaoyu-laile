@@ -257,9 +257,11 @@ def main():
     ap.add_argument('--tender-only', action='store_true')
     ap.add_argument('--sleep', type=float, default=1.2)
     ap.add_argument('--min-gain', type=int, default=800, help='新正文至少比旧的长这么多才覆盖')
+    ap.add_argument('--file', default='', help='在指定文件上操作（默认 data/collections/listings.json）')
     args = ap.parse_args()
 
-    rows = json.loads(LISTINGS.read_text('utf-8'))
+    target = Path(args.file) if args.file else LISTINGS
+    rows = json.loads(target.read_text('utf-8'))
     bid = [r for r in rows if r.get('category') == 'bidding' and not r.get('deletedAt')]
     if args.tender_only:
         bid = [r for r in bid if r.get('type') == 'tender']
@@ -336,12 +338,12 @@ def main():
             r['textFetchedAt'] = time.strftime('%Y-%m-%dT%H:%M:%S+08:00')
             # 每 20 条落一次盘，防止中断丢进度
             if (ok + 1) % 20 == 0:
-                save_rows(rows, LISTINGS)
+                save_rows(rows, target)
         ok += 1
         time.sleep(args.sleep)
 
     if not args.dry and ok:
-        save_rows(rows, LISTINGS)
+        save_rows(rows, target)
 
     print()
     print(f'  成功 {ok} / 失败 {fail} / 跳过 {skip} / 修正类型 {type_fixed}')
