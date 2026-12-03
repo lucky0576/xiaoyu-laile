@@ -86,6 +86,18 @@ export const COMPANY = {
 };
 
 /** 一行式主体描述：杭州硕鱼科技有限公司（小鱼来了） */
+/**
+ * 运行时覆盖站点域名。
+ *
+ * company.js 是静态文件，读不到服务端 env；但服务端会把生效的
+ * SITE_DOMAIN 从 /api/site 下发，app 启动时调这个方法同步过来。
+ * 这样换域名只改服务端一个环境变量，前端自动跟随。
+ */
+export function setSiteDomain(domain) {
+  const d = String(domain || '').trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+  if (d) COMPANY.domain = d;
+}
+
 export function companyLine() {
   return `${COMPANY.name}（${COMPANY.brand}）`;
 }

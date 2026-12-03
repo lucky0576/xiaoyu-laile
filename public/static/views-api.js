@@ -16,7 +16,8 @@ import * as ui from './ui.js';
 import { copyWithFeedback } from './clipboard.js';
 
 import { COMPANY } from './company.js';
-const BASE = `https://${COMPANY.domain}`;
+/* 惰性取值：模块加载时 site 还没到，直接算会固化成默认域名 */
+const baseUrl = () => `https://${COMPANY.domain}`;
 
 const PUBLIC_APIS = [
   {
@@ -24,14 +25,14 @@ const PUBLIC_APIS = [
     path: '/api/site',
     desc: '站点基本信息（名称、备案、运营主体、公告）',
     params: '无',
-    sample: `${BASE}/api/site`,
+    sample: `${baseUrl()}/api/site`,
   },
   {
     method: 'GET',
     path: '/api/stats',
     desc: '平台统计（信息数、用户数、成交量等）',
     params: '无',
-    sample: `${BASE}/api/stats`,
+    sample: `${baseUrl()}/api/stats`,
   },
   {
     method: 'GET',
@@ -39,70 +40,70 @@ const PUBLIC_APIS = [
     desc: '信息列表（项目 / 活动 / 贸易 / 成果 / 招投标…）',
     params:
       'category=project|event|trade|tech|bidding · city=城市 · q=关键词 · industry=行业 · sort=latest|hot · page=1 · pageSize=20',
-    sample: `${BASE}/api/listings?category=project&city=杭州&pageSize=5`,
+    sample: `${baseUrl()}/api/listings?category=project&city=杭州&pageSize=5`,
   },
   {
     method: 'GET',
     path: '/api/listings/:id',
     desc: '单条信息详情（含 AI 摘要、城市、行业、附件列表）',
     params: '路径参数 id，如 l_xxxxx',
-    sample: `${BASE}/api/listings/<信息ID>`,
+    sample: `${baseUrl()}/api/listings/<信息ID>`,
   },
   {
     method: 'GET',
     path: '/api/listings/:id/share',
     desc: '分享页所需数据（标题、封面、二维码短链）',
     params: '路径参数 id',
-    sample: `${BASE}/api/listings/<信息ID>/share`,
+    sample: `${baseUrl()}/api/listings/<信息ID>/share`,
   },
   {
     method: 'GET',
     path: '/api/search/suggest',
     desc: '搜索联想词',
     params: 'q=关键词',
-    sample: `${BASE}/api/search/suggest?q=储能`,
+    sample: `${baseUrl()}/api/search/suggest?q=储能`,
   },
   {
     method: 'GET',
     path: '/api/taxonomy',
     desc: '行业 / 城市 / 类型分类字典（做筛选器时用）',
     params: '无',
-    sample: `${BASE}/api/taxonomy`,
+    sample: `${baseUrl()}/api/taxonomy`,
   },
   {
     method: 'GET',
     path: '/api/news',
     desc: '资讯列表（备案期间只返回标题 + 摘要 + 原文链接）',
     params: 'size=条数',
-    sample: `${BASE}/api/news?size=5`,
+    sample: `${baseUrl()}/api/news?size=5`,
   },
   {
     method: 'GET',
     path: '/api/feeds',
     desc: '短视频 / 直播列表',
     params: 'type=short|live · featured=1 · limit=条数',
-    sample: `${BASE}/api/feeds?type=short&limit=5`,
+    sample: `${baseUrl()}/api/feeds?type=short&limit=5`,
   },
   {
     method: 'GET',
     path: '/api/cases',
     desc: '项目案例列表',
     params: 'category=（可选）· pageSize=条数',
-    sample: `${BASE}/api/cases?pageSize=5`,
+    sample: `${baseUrl()}/api/cases?pageSize=5`,
   },
   {
     method: 'GET',
     path: '/api/levels',
     desc: '会员档位、权益与收款方式（做付费引导时用）',
     params: '无',
-    sample: `${BASE}/api/levels`,
+    sample: `${baseUrl()}/api/levels`,
   },
   {
     method: 'GET',
     path: '/api/contest/list',
     desc: '创业大赛专题数据（赛制、时间、奖励）',
     params: '无',
-    sample: `${BASE}/api/contest/list`,
+    sample: `${baseUrl()}/api/contest/list`,
   },
 ];
 
@@ -112,7 +113,7 @@ const AUTH_APIS = [
     path: '/api/auth/login',
     desc: '登录换 token（手机号 + 密码）',
     params: '{ account, password }',
-    sample: `curl -X POST ${BASE}/api/auth/login \\
+    sample: `curl -X POST ${baseUrl()}/api/auth/login \\
   -H "Content-Type: application/json" \\
   -d '{"account":"手机号","password":"密码"}'`,
   },
@@ -121,14 +122,14 @@ const AUTH_APIS = [
     path: '/api/auth/me',
     desc: '当前登录用户信息',
     params: 'Header: Authorization: Bearer <token>',
-    sample: `curl ${BASE}/api/auth/me -H "Authorization: Bearer <token>"`,
+    sample: `curl ${baseUrl()}/api/auth/me -H "Authorization: Bearer <token>"`,
   },
   {
     method: 'POST',
     path: '/api/listings',
     desc: '发布信息（项目 / 活动 / 贸易 / 成果 / 招投标）',
     params: '{ category, title, text, startAt（活动必填）, contactName, phone … }',
-    sample: `curl -X POST ${BASE}/api/listings \\
+    sample: `curl -X POST ${baseUrl()}/api/listings \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer <token>" \\
   -d '{"category":"project","title":"示例项目","text":"项目描述"}'`,
@@ -138,7 +139,7 @@ const AUTH_APIS = [
     path: '/api/ai/summarize',
     desc: 'AI 汇总资料：生成标题、摘要、行业/城市/类型标签',
     params: '{ text, files[] }',
-    sample: `curl -X POST ${BASE}/api/ai/summarize \\
+    sample: `curl -X POST ${baseUrl()}/api/ai/summarize \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer <token>" \\
   -d '{"text":"一段项目内容"}'`,
@@ -148,7 +149,7 @@ const AUTH_APIS = [
     path: '/api/ai/preview',
     desc: 'AI 快速解析（不落库，发布页实时用）',
     params: '{ text }',
-    sample: `curl -X POST ${BASE}/api/ai/preview \\
+    sample: `curl -X POST ${baseUrl()}/api/ai/preview \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer <token>" \\
   -d '{"text":"一段项目内容"}'`,
@@ -158,14 +159,14 @@ const AUTH_APIS = [
     path: '/api/contacts',
     desc: '我的通讯录',
     params: 'size · q=关键词',
-    sample: `curl "${BASE}/api/contacts?size=50" -H "Authorization: Bearer <token>"`,
+    sample: `curl "${baseUrl()}/api/contacts?size=50" -H "Authorization: Bearer <token>"`,
   },
   {
     method: 'POST',
     path: '/api/contacts',
     desc: '新建联系人（姓名/网名中英文均可）',
     params: '{ name, nickname, phone, wechat, company, city, note }',
-    sample: `curl -X POST ${BASE}/api/contacts \\
+    sample: `curl -X POST ${baseUrl()}/api/contacts \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer <token>" \\
   -d '{"name":"Lucas","phone":"13800001111"}'`,
@@ -175,7 +176,7 @@ const AUTH_APIS = [
     path: '/api/broadcast/text',
     desc: '生成群发文案（最多 30 条）',
     params: '{ ids: [], includeLink, onlyUser }',
-    sample: `curl -X POST ${BASE}/api/broadcast/text \\
+    sample: `curl -X POST ${baseUrl()}/api/broadcast/text \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer <token>" \\
   -d '{"ids":["l_xxx"],"includeLink":true}'`,
@@ -183,7 +184,7 @@ const AUTH_APIS = [
 ];
 
 const CURL_DEMO = `# 1. 拿一条杭州的项目列表
-curl "${BASE}/api/listings?category=project&city=杭州&pageSize=3"
+curl "${baseUrl()}/api/listings?category=project&city=杭州&pageSize=3"
 
 # 2. 返回结构（统一包一层）
 {

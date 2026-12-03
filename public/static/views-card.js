@@ -6,7 +6,8 @@
 import * as ui from './ui.js';
 
 import { COMPANY } from './company.js';
-const CARD_URL = `https://${COMPANY.domain}/#/card`;
+/* 惰性取值，避免模块加载时把域名固化 */
+const cardUrl = () => `https://${COMPANY.domain}/#/card`;
 const TEL = '15606768989';
 const EMAIL = 'service@xiaoyulaile.online';
 
@@ -58,12 +59,12 @@ async function copyEmail() {
 async function shareCard() {
   if (navigator.share) {
     try {
-      await navigator.share({ title: '卢云 · 小鱼来了', text: '小鱼来了 · AI 驱动的产业互联网平台', url: CARD_URL });
+      await navigator.share({ title: '卢云 · 小鱼来了', text: '小鱼来了 · AI 驱动的产业互联网平台', url: cardUrl() });
       return;
     } catch {}
   }
   try {
-    await navigator.clipboard.writeText(CARD_URL);
+    await navigator.clipboard.writeText(cardUrl());
     ui.toast('名片链接已复制，可发给微信好友');
   } catch {
     ui.toast('请复制浏览器地址分享');

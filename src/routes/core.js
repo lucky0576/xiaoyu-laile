@@ -53,6 +53,7 @@ export default function registerCoreRoutes(app) {
       ai: ai.aiStatus(),
       wechat: wechat.status(),
       baseUrl: baseUrl(req),
+      siteDomain: config.siteDomain,
     }),
   );
 

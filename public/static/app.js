@@ -87,6 +87,7 @@ const lazyView = (loader) =>
   );
 
 import * as viewsHome from './views-home.js';
+import { setSiteDomain } from './company.js';
 const viewsZhejiang = lazyView(() => import('./views-zhejiang.js'));
 const viewsZhejiangAdmin = lazyView(() => import('./views-zhejiang-admin.js'));
 const viewsHangzhou = lazyView(() => import('./views-hangzhou.js'));
@@ -1067,6 +1068,7 @@ async function boot() {
       if (site && typeof site.icpNotice === 'string') setIcpNotice(site.icpNotice);
     } catch { /* 不影响启动 */ }
     state.site = site;
+    if (site?.siteDomain) setSiteDomain(site.siteDomain);
     state.taxonomy = taxonomy;
     // 把版本号记下来，排查「浏览器用的是不是旧版前端」时一眼可见
     service.version?.().then((v) => { state.build = v?.build || ''; }).catch(() => {});
