@@ -114,11 +114,18 @@ const COOPS = [
   },
 ];
 
+/*
+ * 四段视频逐帧核对过内容，字幕按实际画面写，别按想象写：
+ *   v3（0:25 竖屏）= 就业学员风采墙，学员卡片上有入行企业、薪资提升对比
+ *   v1（1:42 竖屏）= 校区大厅实景，老师口播讲专业方向
+ *   v2（2:20 横屏）= 前台「中甲」大字墙，讲 AIGC 是什么
+ *   v4（3:16 横屏）= 招聘网站录屏，AI 岗位在招什么、给多少钱
+ */
 const VIDEOS = [
-  { src: '/zhongjia/v3.mp4', tag: '短片', cap: '中甲AI · 实训与作品速览' },
-  { src: '/zhongjia/v1.mp4', tag: '实况', cap: '中甲AI · 教学与创作现场' },
-  { src: '/zhongjia/v2.mp4', tag: '实况', cap: '中甲AI · 课堂与项目实践' },
-  { src: '/zhongjia/v4.mp4', tag: '纪实', cap: '中甲AI · 校区与实训基地' },
+  { src: '/zhongjia/v3.mp4', tag: '就业', cap: '学员就业风采墙：入行企业、薪资提升对比' },
+  { src: '/zhongjia/v1.mp4', tag: '校区', cap: '校区实景 · 老师讲专业方向' },
+  { src: '/zhongjia/v2.mp4', tag: '校区', cap: '校区实景 · 用一个例子说清 AIGC' },
+  { src: '/zhongjia/v4.mp4', tag: '就业', cap: '招聘网站实拍：AI 岗位在招什么、给多少钱' },
 ];
 
 const TEACHERS = [
