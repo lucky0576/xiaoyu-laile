@@ -29,6 +29,23 @@ async function ensureCover(dateDir, article) {
   await fs.mkdir(dateDir, { recursive: true });
 
   const articlePath = path.join(dateDir, 'article.json');
+  const coverPath = path.join(dateDir, 'cover.png');
+
+  /*
+   * 标题变了就必须重画封面。
+   * 之前只判断 cover.png 存不存在，结果标题改了封面还是旧字
+   * （2026-12-03 踩过：标题已改「140 条新公告，覆盖 23 个城市」，
+   *   封面还写着被截断的老标题）。
+   */
+  let needRedraw = true;
+  try {
+    const old = JSON.parse(await fs.readFile(articlePath, 'utf8'));
+    const hasCover = await fs.access(coverPath).then(() => true, () => false);
+    needRedraw = !hasCover || old.title !== article.title;
+  } catch {
+    needRedraw = true;
+  }
+
   await fs.writeFile(
     articlePath,
     JSON.stringify(
@@ -44,13 +61,9 @@ async function ensureCover(dateDir, article) {
     'utf8',
   );
 
-  const coverPath = path.join(dateDir, 'cover.png');
-  try {
-    await fs.access(coverPath);
-    return coverPath; // 已有就复用
-  } catch {
-    /* 没有才生成 */
-  }
+  if (!needRedraw) return coverPath;
+
+  await fs.rm(coverPath, { force: true });
 
   const script = path.join(ROOT, 'scripts', 'mp-daily-cover.py');
   await execFileAsync('python3', [script, '--date-dir', dateDir, '--title', article.title], {
