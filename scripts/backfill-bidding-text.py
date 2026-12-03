@@ -26,6 +26,7 @@
 """
 import argparse
 import json
+import os
 import re
 import ssl
 import sys
@@ -55,6 +56,40 @@ TYPE_RULES = [
     ('other-bidding',  ['其他招采']),
     ('tender',         ['招标公告', '采购公告', '招标项目', '公开招标', '邀请招标', '交易公告']),
 ]
+
+
+SURROGATE_RE = re.compile(r'[\ud800-\udfff]')
+CTRL_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
+
+
+def sanitize(text):
+    """
+    剔除孤立代理字符和不可见控制符。
+
+    JSON 里可能混着 \ud83c 这种孤立代理（emoji 被抓坏时留下的），
+    写 UTF-8 会直接抛 UnicodeEncodeError。
+    """
+    if not isinstance(text, str):
+        return text
+    t = SURROGATE_RE.sub('', text)
+    t = CTRL_RE.sub(' ', t)
+    return t
+
+
+def save_rows(rows, path):
+    """
+    原子写：先写 .tmp 再 os.replace。
+
+    write_text 是「打开即截断」，中途异常会把文件清成 0 字节
+    （2026-12-04 踩过，listings.json 被清空）。
+    """
+    tmp = str(path) + '.tmp'
+    data = json.dumps(rows, ensure_ascii=False, indent=1)
+    with open(tmp, 'w', encoding='utf-8', errors='replace') as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
 
 
 def detect_type(title, body):
@@ -255,10 +290,10 @@ def main():
         try:
             src = str(r.get('sourceName') or '')
             if 'zfcg.czt.zj.gov.cn' in url or '浙江政府采购网' in src:
-                body = fetch_zj(url)
+                body = sanitize(fetch_zj(url))
             else:
                 html = fetch(url)
-                body = extract_content(html, r.get('title', ''))
+                body = sanitize(extract_content(html, r.get('title', '')))
         except Exception as e:
             fail += 1
             print(f'  [{i}/{len(todo)}] ✗ {r.get("title","")[:24]}  {type(e).__name__}')
@@ -301,12 +336,12 @@ def main():
             r['textFetchedAt'] = time.strftime('%Y-%m-%dT%H:%M:%S+08:00')
             # 每 20 条落一次盘，防止中断丢进度
             if (ok + 1) % 20 == 0:
-                LISTINGS.write_text(json.dumps(rows, ensure_ascii=False, indent=1), 'utf-8')
+                save_rows(rows, LISTINGS)
         ok += 1
         time.sleep(args.sleep)
 
     if not args.dry and ok:
-        LISTINGS.write_text(json.dumps(rows, ensure_ascii=False, indent=1), 'utf-8')
+        save_rows(rows, LISTINGS)
 
     print()
     print(f'  成功 {ok} / 失败 {fail} / 跳过 {skip} / 修正类型 {type_fixed}')
