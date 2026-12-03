@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+招投标公告正文回填
+
+背景（2026-12-04）：
+  库里 2049 条招投标，其中 1825 条（89%）的 text 只有 400 字左右的元信息
+  （「来源：…／公告标题：…／公告类型：…」），根本不是公告正文。
+  根因：采集器从头到尾没抓过详情页，text 是从列表字段拼的。
+
+  另外 2047 条的 type 全是 tender —— 采集器写死 type:'tender'，
+  实际有大量「中标合同」「变更」「结果公示」被标成了「招标公告」。
+
+本脚本做三件事：
+  1. 抓详情页正文（带内容区提取，去掉导航/面包屑/页脚）
+  2. 按正文和标题判断真实公告类型
+  3. 写回 listings（只增不减：新正文明显更长才覆盖）
+
+用法：
+  python3 scripts/backfill-bidding-text.py --limit 20 --dry      # 先看效果
+  python3 scripts/backfill-bidding-text.py --limit 200           # 真跑
+  python3 scripts/backfill-bidding-text.py --all                 # 全量
+  python3 scripts/backfill-bidding-text.py --tender-only         # 只处理招标公告
+
+可重复执行：已经够长的条默认跳过（--force 强制重抓）。
+"""
+import argparse
+import json
+import re
+import ssl
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LISTINGS = ROOT / 'data' / 'collections' / 'listings.json'
+
+UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/120.0 Safari/537.36')
+
+CTX = ssl.create_default_context()
+CTX.check_hostname = False
+CTX.verify_mode = ssl.CERT_NONE
+
+# ---------- 公告类型判定 ----------
+
+TYPE_RULES = [
+    ('award',          ['中标结果', '中标候选人', '中标公告', '中标合同', '成交公告', '成交结果', '结果公示', '合同订立', '合同公告']),
+    ('change',         ['变更公告', '更正公告', '澄清', '延期', '补遗', '终止公告']),
+    ('prequalification', ['资格预审']),
+    ('inquiry',        ['询价']),
+    ('negotiation',    ['竞争性磋商', '竞争性谈判', '磋商公告', '谈判公告']),
+    ('single-source',  ['单一来源']),
+    ('other-bidding',  ['其他招采']),
+    ('tender',         ['招标公告', '采购公告', '招标项目', '公开招标', '邀请招标', '交易公告']),
+]
+
+
+def detect_type(title, body):
+    """先看标题，再看正文前 500 字。标题优先，因为它最准。"""
+    for scope in (title or '', (body or '')[:500]):
+        for tid, kws in TYPE_RULES:
+            if any(k in scope for k in kws):
+                return tid
+    return 'tender'
+
+
+# ---------- 正文提取 ----------
+
+NAV_WORDS = {
+    '首页', '交易信息', '新闻动态', '通知公告', '政策法规', '资料下载', '下载专区',
+    '主体资信', '曝光台', '当前位置', '网站首页', '返回', '打印', '关闭', '字号',
+    '分享', '扫一扫', '更多', '上一页', '下一页', '登录', '注册',
+}
+
+
+def strip_tags(html):
+    h = re.sub(r'<script[\s\S]*?</script>', '\n', html, flags=re.I)
+    h = re.sub(r'<style[\s\S]*?</style>', '\n', h, flags=re.I)
+    h = re.sub(r'<!--[\s\S]*?-->', '\n', h)
+    h = re.sub(r'<br\s*/?>', '\n', h, flags=re.I)
+    h = re.sub(r'</(p|div|tr|li|h[1-6]|table|section|article)>', '\n', h, flags=re.I)
+    h = re.sub(r'</t[dh]>', ' | ', h, flags=re.I)
+    t = re.sub(r'<[^>]+>', '', h)
+    t = (t.replace('&nbsp;', ' ').replace('&amp;', '&')
+          .replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"')
+          .replace('\u3000', ' '))
+    t = re.sub(r'[ \t]+', ' ', t)
+    return t
+
+
+def extract_content(html, title=''):
+    """
+    内容区提取：把 text 切成行，去掉导航短行，取最长连续块。
+    政府站结构千奇百怪，用「密度」比用选择器稳。
+    """
+    raw = strip_tags(html)
+    lines = []
+    for ln in raw.split('\n'):
+        s = ln.strip(' \t|')
+        if not s:
+            continue
+        # 纯导航词丢掉
+        if s in NAV_WORDS:
+            continue
+        # 太短且不含数字/标点的行，多为菜单
+        if len(s) < 10 and not re.search(r'[0-9：:，。]', s):
+            continue
+        lines.append(s)
+
+    if not lines:
+        return ''
+
+    # 找最长连续块：按「行长度 >= 12」聚合
+    best, cur = [], []
+    for s in lines:
+        if len(s) >= 12:
+            cur.append(s)
+        else:
+            if len(cur) > len(best):
+                best = cur
+            cur = []
+    if len(cur) > len(best):
+        best = cur
+
+    body = '\n'.join(best if len(best) >= 3 else lines)
+
+    # 去掉尾巴的免责声明、版权行
+    body = re.sub(r'(声明[：:][\s\S]*)$', '', body)
+    body = re.sub(r'(版权所有[\s\S]*)$', '', body)
+    body = re.sub(r'(主办单位[\s\S]*)$', '', body)
+    body = re.sub(r'\n{3,}', '\n\n', body).strip()
+
+    return body
+
+
+def fetch(url, timeout=25):
+    req = urllib.request.Request(url, headers={
+        'User-Agent': UA,
+        'Referer': url,
+        'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8',
+        'Accept-Language': 'zh-CN,zh;q=0.9',
+    })
+    with urllib.request.urlopen(req, timeout=timeout, context=CTX) as r:
+        raw = r.read()
+        ct = r.headers.get('Content-Type', '')
+    if 'pdf' in ct.lower():
+        return ''
+    for enc in ('utf-8', 'gbk', 'gb18030', 'latin-1'):
+        try:
+            return raw.decode(enc)
+        except Exception:
+            continue
+    return ''
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--limit', type=int, default=50)
+    ap.add_argument('--all', action='store_true')
+    ap.add_argument('--dry', action='store_true')
+    ap.add_argument('--force', action='store_true')
+    ap.add_argument('--tender-only', action='store_true')
+    ap.add_argument('--sleep', type=float, default=1.2)
+    ap.add_argument('--min-gain', type=int, default=800, help='新正文至少比旧的长这么多才覆盖')
+    args = ap.parse_args()
+
+    rows = json.loads(LISTINGS.read_text('utf-8'))
+    bid = [r for r in rows if r.get('category') == 'bidding' and not r.get('deletedAt')]
+    if args.tender_only:
+        bid = [r for r in bid if r.get('type') == 'tender']
+
+    todo = []
+    for r in bid:
+        old = str(r.get('text') or '')
+        if not args.force and len(old) >= 1500:
+            continue
+        if not r.get('link'):
+            continue
+        todo.append(r)
+
+    if not args.all:
+        todo = todo[:args.limit]
+
+    print(f'共 {len(bid)} 条招投标，待处理 {len(todo)} 条{"（预演）" if args.dry else ""}')
+    print()
+
+    ok = fail = skip = 0
+    type_fixed = 0
+    for i, r in enumerate(todo, 1):
+        url = r['link']
+        old = str(r.get('text') or '')
+        try:
+            html = fetch(url)
+            body = extract_content(html, r.get('title', ''))
+        except Exception as e:
+            fail += 1
+            print(f'  [{i}/{len(todo)}] ✗ {r.get("title","")[:24]}  {type(e).__name__}')
+            time.sleep(args.sleep)
+            continue
+
+        real_type = detect_type(r.get('title', ''), body)
+        gain = len(body) - len(old)
+
+        if len(body) < 200:
+            skip += 1
+            print(f'  [{i}/{len(todo)}] - {r.get("title","")[:24]}  抓不到正文({len(body)}字)')
+            time.sleep(args.sleep)
+            continue
+
+        if gain < args.min_gain and not args.force:
+            skip += 1
+            print(f'  [{i}/{len(todo)}] - {r.get("title","")[:24]}  增益不足({gain:+d})')
+            time.sleep(args.sleep)
+            continue
+
+        if real_type != r.get('type'):
+            type_fixed += 1
+
+        print(f'  [{i}/{len(todo)}] ✓ {r.get("title","")[:24]}  {len(old)}→{len(body)}字  type {r.get("type")}→{real_type}')
+        if not args.dry:
+            r['text'] = body
+            r['type'] = real_type
+            r['typeName'] = next((n for t, n in [
+                ('tender','招标公告'),('prequalification','资格预审'),('award','中标结果'),
+                ('change','变更公告'),('inquiry','询价采购'),('negotiation','竞争性磋商'),
+                ('single-source','单一来源'),('other-bidding','其他招采')] if t == real_type), '招标公告')
+            r['textFetchedAt'] = time.strftime('%Y-%m-%dT%H:%M:%S+08:00')
+            # 每 20 条落一次盘，防止中断丢进度
+            if (ok + 1) % 20 == 0:
+                LISTINGS.write_text(json.dumps(rows, ensure_ascii=False, indent=1), 'utf-8')
+        ok += 1
+        time.sleep(args.sleep)
+
+    if not args.dry and ok:
+        LISTINGS.write_text(json.dumps(rows, ensure_ascii=False, indent=1), 'utf-8')
+
+    print()
+    print(f'  成功 {ok} / 失败 {fail} / 跳过 {skip} / 修正类型 {type_fixed}')
+    if args.dry:
+        print('  （预演，未写盘）')
+
+
+if __name__ == '__main__':
+    main()
