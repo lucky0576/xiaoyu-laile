@@ -9,9 +9,30 @@
 import { data, queryOf, fail } from './_util.js';
 import { currentUser } from '../services/auth.js';
 import mpArticle from '../services/mp-article.js';
+import mpPush from '../services/mp-push.js';
 
 import { config } from '../config.js';
 export default function registerMpRoutes(app) {
+  /** 一键把文章推到公众号草稿箱（发表仍要人去后台点） */
+  app.post('/api/mp/push-draft', async (req, res) => {
+    const user = currentUser(req);
+    if (!user) return fail(res, '请先登录', 401, 'unauthorized');
+    if (!user.isAdmin) return fail(res, '只有管理员可以推送公众号', 403, 'forbidden');
+
+    const body = req.body || {};
+    const host = String(req.headers?.host || config.siteDomain).split(':')[0];
+    try {
+      const art =
+        body.article && body.article.html
+          ? body.article
+          : await mpArticle.getDailyArticle({ date: body.date, siteHost: host });
+      const r = await mpPush.pushToDraft(art);
+      return data(res, { pushed: true, mediaId: r.mediaId, date: art.date, title: art.title });
+    } catch (e) {
+      return fail(res, e.message || '推送失败', 500, e.code || 'mp_push_failed');
+    }
+  });
+
   app.get('/api/mp/list', (req, res) => {
     if (!currentUser(req)) return fail(res, '请先登录', 401, 'unauthorized');
     // 近 14 天：只报每天有多少条已发布，点进去再生成

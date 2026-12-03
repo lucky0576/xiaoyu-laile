@@ -31,7 +31,8 @@ export async function renderMpArticle(ctx, query) {
       <div class="small muted" style="line-height:1.8">
         把平台当天<b>已发布的全部信息</b>自动做成一篇公众号图文：
         头条 1 条展开 + 城市速览 + 阅读原文回站内。
-        生成是全自动的，<b>发出去要你点</b>（复制正文到公众号编辑器，或用 API 建草稿）。
+        生成是全自动的。<b>管理员可以一键推到公众号草稿箱</b>，
+        但「发表」永远要你到公众号后台点——订阅号一天只能群发一次，发出去收不回。
       </div>
       <div class="row gap8 mt12" style="align-items:center">
         <input class="mp-date" type="date" id="mp-date" value="${ui.esc(date)}">
@@ -103,6 +104,13 @@ export async function renderMpArticle(ctx, query) {
         <button class="btn btn-primary btn-block mt12" type="button" id="mp-copy-all">
           📋 复制正文（去公众号编辑器粘贴）
         </button>
+        <button class="btn btn-outline btn-block mt8" type="button" id="mp-push-draft">
+          📤 推送到公众号草稿箱（管理员）
+        </button>
+        <div class="tiny dim mt8" style="line-height:1.7">
+          推送后到公众号后台「草稿箱」检查排版、预览、点发表。
+          封面会自动生成 900×383。
+        </div>
       </div>
 
       <div class="card card-pad">
@@ -124,6 +132,31 @@ export async function renderMpArticle(ctx, query) {
       all.addEventListener('click', async () => {
         const ok = await ui.copyText(art.html || '');
         ui.toast(ok ? '正文已复制，去公众号粘贴即可' : '复制失败', ok ? 'success' : '');
+      });
+    }
+
+    /* 推送到公众号草稿箱 */
+    const pushBtn = document.getElementById('mp-push-draft');
+    if (pushBtn) {
+      pushBtn.addEventListener('click', async () => {
+        const okGo = await ui.confirmDialog({
+          title: '推送到公众号草稿箱',
+          message: `会把「${art.title}」推到公众号草稿箱（不会直接群发，发表要你去后台点）。继续？`,
+          okText: '推送',
+        });
+        if (!okGo) return;
+        pushBtn.disabled = true;
+        const origin = pushBtn.textContent;
+        pushBtn.textContent = '推送中，通常 10—30 秒…';
+        try {
+          const r = await service.mpPushDraft({ date: art.date, article: art });
+          ui.toast('已进草稿箱，去公众号后台预览发表', 'success');
+          pushBtn.textContent = '✅ 已在草稿箱';
+        } catch (e) {
+          ui.toast(e?.message || '推送失败', 'error');
+          pushBtn.textContent = origin;
+          pushBtn.disabled = false;
+        }
       });
     }
   };

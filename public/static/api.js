@@ -775,6 +775,7 @@ export const service = {
   adminSetAnnualMember: (id, payload) => api.post(`/api/admin/users/${id}/annual-member`, payload),
   mpDaily: (query) => api.get('/api/mp/daily', query),
   mpList: () => api.get('/api/mp/list'),
+  mpPushDraft: (payload) => api.post('/api/mp/push-draft', payload),
   adminListings: (query) => api.get('/api/admin/listings', query),
   adminModerate: (id, action, note) => api.post(`/api/admin/listings/${id}/moderate`, { action, note }),
 
