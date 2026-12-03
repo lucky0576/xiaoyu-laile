@@ -182,7 +182,8 @@ function makeTitle({ date, items, headline }) {
   const candidates = [];
 
   if (amount) candidates.push(`${fmtMoney(amount)}项目领衔，${tail}`);
-  candidates.push(`${tail}，覆盖 ${cities.size} 个城市`);
+  // 不要 tail + 「覆盖 M 个城市」，那样会把城市数说两遍
+  candidates.push(`${total} 条新公告，覆盖 ${cities.size} 个城市`);
   if (headline?.title) {
     candidates.push(`${clip(headline.title, 24)}，${tail}`);
     candidates.push(`${clip(headline.title, 16)}，${total} 条新公告`);
