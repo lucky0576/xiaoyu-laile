@@ -98,8 +98,17 @@ export async function renderMpArticle(ctx, query) {
           <div class="mp-digest">${topCities || '—'}</div>
         </div>
         <div class="mp-block">
-          <div class="mp-label">阅读原文链接</div>
-          <div class="mp-digest" style="word-break:break-all">${ui.esc(art.content_source_url || '')}</div>
+          <div class="mp-label">阅读原文链接（微信正文里的链接不可点，只能用这个出口）</div>
+          <input class="mp-date" id="mp-src-url" type="url" style="width:100%;box-sizing:border-box"
+            placeholder="留空则用默认列表页"
+            value="${ui.esc(art.content_source_url || '')}">
+          <div class="tiny dim mt6" style="line-height:1.7">
+            想让读者直接看某条公告，就把那条公告的地址填这里。
+            正文里插入的站外链接会被微信去掉 href，只有这一处能点。
+          </div>
+          <div class="row gap8 mt8">
+            <button class="btn btn-outline btn-sm" type="button" id="mp-src-reset">恢复默认</button>
+          </div>
         </div>
         <button class="btn btn-primary btn-block mt12" type="button" id="mp-copy-all">
           📋 复制正文（去公众号编辑器粘贴）
@@ -127,6 +136,16 @@ export async function renderMpArticle(ctx, query) {
         ui.toast(ok ? '已复制' : '复制失败，请手动选择', ok ? 'success' : '');
       });
     });
+    /* 恢复默认阅读原文 */
+    const srcReset = document.getElementById('mp-src-reset');
+    if (srcReset) {
+      srcReset.addEventListener('click', () => {
+        const el = document.getElementById('mp-src-url');
+        if (el) el.value = art.content_source_url || '';
+        ui.toast('已恢复默认链接', 'success');
+      });
+    }
+
     const all = document.getElementById('mp-copy-all');
     if (all) {
       all.addEventListener('click', async () => {
@@ -149,7 +168,11 @@ export async function renderMpArticle(ctx, query) {
         const origin = pushBtn.textContent;
         pushBtn.textContent = '推送中，通常 10—30 秒…';
         try {
-          const r = await service.mpPushDraft({ date: art.date, article: art });
+          const srcInput = document.getElementById('mp-src-url');
+          const srcUrl = (srcInput?.value || '').trim();
+          const payload = { date: art.date, article: { ...art } };
+          if (srcUrl) payload.article.content_source_url = srcUrl;
+          const r = await service.mpPushDraft(payload);
           ui.toast('已进草稿箱，去公众号后台预览发表', 'success');
           pushBtn.textContent = '✅ 已在草稿箱';
         } catch (e) {
