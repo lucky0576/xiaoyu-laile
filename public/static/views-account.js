@@ -184,6 +184,15 @@ export async function renderLogin(ctx, query) {
           : `<button class="btn btn-primary btn-block" id="lg-wx-demo">微信一键登录（演示）</button>
              <div class="tiny dim mt8 center">当前为演示模式：点一下直接用演示账号登录（功能都能体验）；<br>配置 WECHAT_APP_ID / WECHAT_APP_SECRET 后自动走真实微信授权。</div>`}
         ${wx.open ? `<button class="btn btn-block mt8" id="lg-wx-qr">PC 扫码登录</button>` : ''}
+        ${
+          wx.mp && !wx.open
+            ? `<button class="btn btn-block mt8" id="lg-wx-scan">微信扫码登录（手机扫）</button>
+               <div id="lg-wx-scan-box" class="hide mt12" style="text-align:center">
+                 <img id="lg-wx-scan-img" alt="微信扫码登录" style="width:180px;height:180px;display:inline-block;border:1px solid #e5e9f0;border-radius:10px">
+                 <div class="tiny dim mt8" id="lg-wx-scan-tip">请用手机微信扫一扫</div>
+               </div>`
+            : ''
+        }
       </div>
 
       <div id="pane-douyin" class="hide">
@@ -599,6 +608,53 @@ export async function renderLogin(ctx, query) {
             dyBtn.disabled = false;
             dyBtn.textContent = '抖音授权登录';
           }
+        }
+      });
+
+      /* 微信扫码登录（二维码中转，不需要开放平台） */
+      let qrTimer = 0;
+      root.querySelector('#lg-wx-scan')?.addEventListener('click', async () => {
+        const box = root.querySelector('#lg-wx-scan-box');
+        const img = root.querySelector('#lg-wx-scan-img');
+        const tip = root.querySelector('#lg-wx-scan-tip');
+        try {
+          const r = await api.post('/api/auth/wechat/qr/create', {});
+          const d = r?.data || r;
+          if (!d?.ticket) throw new Error('生成二维码失败');
+          if (img) img.src = d.qr;
+          box?.classList.remove('hide');
+          if (tip) tip.textContent = '请用手机微信扫一扫（5 分钟内有效）';
+
+          clearInterval(qrTimer);
+          let left = d.ttl || 300;
+          qrTimer = setInterval(async () => {
+            left -= 2;
+            if (left <= 0) {
+              clearInterval(qrTimer);
+              if (tip) tip.textContent = '二维码已过期，请重新点上面的按钮';
+              return;
+            }
+            try {
+              const p = await api.get('/api/auth/wechat/qr/poll', { t: d.ticket });
+              const pd = p?.data || p;
+              if (pd?.state === 'done' && pd.token) {
+                clearInterval(qrTimer);
+                store.token = pd.token;
+                if (pd.user) store.user = pd.user;
+                await ctx.refreshMe();
+                ui.toast('登录成功', 'ok');
+                const redirect = query.redirect || '#/home';
+                ctx.nav(redirect.startsWith('#') ? redirect : `#${redirect}`);
+              } else if (pd?.state === 'failed') {
+                clearInterval(qrTimer);
+                if (tip) tip.textContent = '扫码登录失败，请重试';
+              }
+            } catch {
+              /* 轮询失败不打断，下一轮再试 */
+            }
+          }, 2000);
+        } catch (e) {
+          ui.toast(e?.message || '生成二维码失败', 'err');
         }
       });
 

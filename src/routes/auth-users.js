@@ -425,6 +425,49 @@ export default function registerAuthUserRoutes(app) {
     });
   });
 
+  /* ---------------------------------------------------------------- */
+  /* 微信扫码登录（二维码中转，不需要开放平台）                          */
+  /* ---------------------------------------------------------------- */
+
+  /** PC 端：申请一张扫码票据，返回二维码内容 */
+  app.post('/api/auth/wechat/qr/create', (req, res) => {
+    if (!wechatConfigured()) {
+      return fail(res, '还没配置公众号 AppID / AppSecret', 400, 'wechat_not_configured');
+    }
+    const { ticket, ttl } = wechat.issueLoginQrTicket();
+    const scanUrl = `${baseUrl(req)}/api/auth/wechat/qr/scan?t=${ticket}`;
+    return data(res, {
+      ticket,
+      ttl,
+      scanUrl,
+      qr: `${baseUrl(req)}/api/share/qrcode?text=${encodeURIComponent(scanUrl)}&size=360`,
+    });
+  });
+
+  /** PC 端：轮询票据状态，拿到 token 即登录成功 */
+  app.get('/api/auth/wechat/qr/poll', (req, res) => {
+    const t = wechat.getLoginQrTicket(req.query.t);
+    if (!t) return data(res, { state: 'invalid' });
+    if (t.state === 'done' && t.token) {
+      // 把 token 也写进 cookie，PC 刷新后仍是登录态
+      setAuthCookie(res, t.token, rememberDays({ body: { remember: true } }));
+    }
+    return data(res, t);
+  });
+
+  /** 手机扫码后落到这里：转给公众号 OAuth，state 里带上票据 */
+  app.get('/api/auth/wechat/qr/scan', (req, res) => {
+    const ticket = String(req.query.t || '');
+    if (!ticket) return res.redirect('/#/login?wechat=bad_qr');
+    const t = wechat.getLoginQrTicket(ticket);
+    if (!t || t.state === 'expired') {
+      return res.redirect('/#/login?wechat=qr_expired');
+    }
+    const redirect = `${baseUrl(req)}/api/wechat/callback`;
+    const url = wechat.mpOAuthUrl(redirect, `qr:${ticket}`);
+    return res.redirect(url);
+  });
+
   app.post('/api/auth/wechat/login', async (req, res) => {
     const code = String(req.body?.code || '');
     const mode = String(req.body?.mode || 'mp');
