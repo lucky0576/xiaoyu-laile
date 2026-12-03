@@ -53,7 +53,6 @@ export default function registerCoreRoutes(app) {
       ai: ai.aiStatus(),
       wechat: wechat.status(),
       baseUrl: baseUrl(req),
-      siteDomain: config.siteDomain,
     }),
   );
 
@@ -1130,6 +1129,7 @@ export default function registerCoreRoutes(app) {
       wechat: wechat.status(),
       loginMethods: ['phone', 'email', 'wechat'],
       baseUrl: baseUrl(req),
+      siteDomain: config.siteDomain,
       helper: { industries: INDUSTRIES.length, cities: CITIES.reduce((n, p) => n + (p.cities?.length || 1), 0) },
       taxonomyHelperReady: Boolean(HELPER && HELPER.findIndustry),
     }),
