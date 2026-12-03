@@ -169,9 +169,32 @@ function makeTitle({ date, items, headline }) {
   const total = items.length;
   const amount = headline ? headlineScore(headline).amount : 0;
   const cities = new Set(items.map(cityOf));
-  const head = amount ? `${fmtMoney(amount)}项目领衔` : clip(headline?.title || '今日更新', 18);
-  const t = `${cnDate(date)}招投标速览｜${head}，${total} 条新公告（${cities.size} 城）`;
-  return t.length > 64 ? t.slice(0, 63) + '…' : t;
+  const prefix = `${cnDate(date)}招投标速览｜`;
+
+  /*
+   * 标题优先级（微信上限 64 字，超了会被硬切在半句话上，很难看）：
+   *   1. 有金额 → 「XX亿元项目领衔，N 条新公告（M 城）」
+   *   2. 没金额但头条标题短 → 用头条标题
+   *   3. 都放不下 → 直接「N 条新公告，覆盖 M 城」，宁短勿断
+   * 之前是拼完再 slice，结果出来「…中药材种质创新与…，140」这种半截标题。
+   */
+  const tail = `${total} 条新公告（${cities.size} 城）`;
+  const candidates = [];
+
+  if (amount) candidates.push(`${fmtMoney(amount)}项目领衔，${tail}`);
+  candidates.push(`${tail}，覆盖 ${cities.size} 个城市`);
+  if (headline?.title) {
+    candidates.push(`${clip(headline.title, 24)}，${tail}`);
+    candidates.push(`${clip(headline.title, 16)}，${total} 条新公告`);
+  }
+
+  for (const c of candidates) {
+    const t = prefix + c;
+    if (t.length <= 64) return t;
+  }
+  // 兜底：最短的那条再压一压
+  const shortest = prefix + `${total} 条新公告`;
+  return shortest.length > 64 ? shortest.slice(0, 63) + '…' : shortest;
 }
 
 function makeDigest({ items, headline, briefs }) {
