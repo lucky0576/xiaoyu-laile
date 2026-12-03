@@ -25,7 +25,7 @@ export default function registerMpRoutes(app) {
   app.get('/api/mp/daily', async (req, res) => {
     if (!currentUser(req)) return fail(res, '请先登录', 401, 'unauthorized');
     const q = queryOf(req);
-    const host = String(req.headers?.host || 'xiaoyulaile.online').split(':')[0];
+    const host = String(req.headers?.host || 'www.xiaoyulaile.icu').split(':')[0];
     try {
       const art = await mpArticle.getDailyArticle({
         date: q.date,

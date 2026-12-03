@@ -184,7 +184,7 @@ export default function registerNewsRoutes(app) {
       const voice = req.body?.voice !== false;
       const rawGender = String(req.body?.voiceGender || 'auto').toLowerCase();
       const voiceGender = ['auto', 'female', 'male'].includes(rawGender) ? rawGender : 'auto';
-      const baseUrl = `${req.protocol || 'https'}://${req.headers?.host || 'xiaoyulaile.online'}`;
+      const baseUrl = `${req.protocol || 'https'}://${req.headers?.host || 'www.xiaoyulaile.icu'}`;
       const r = await svc.makeShortFromNews({ news: item, user, baseUrl, seconds, voice, voiceGender });
       return data(
         res,

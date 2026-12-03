@@ -17,7 +17,7 @@
  * 用法：node scripts/smoke-register.mjs [baseUrl]
  */
 
-const BASE = (process.argv[2] || 'https://xiaoyulaile.online').replace(/\/$/, '');
+const BASE = (process.argv[2] || 'https://www.xiaoyulaile.icu').replace(/\/$/, '');
 
 let failed = 0;
 

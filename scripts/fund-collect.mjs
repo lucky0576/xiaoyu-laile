@@ -8,7 +8,7 @@
  *   POST /api/admin/funds/:id/review      {"action":"approve"} 或 {"action":"reject"}
  */
 
-const BASE = process.argv.find((x) => x.startsWith('http')) || 'https://xiaoyulaile.online';
+const BASE = process.argv.find((x) => x.startsWith('http')) || 'https://www.xiaoyulaile.icu';
 const LIMIT = Number(process.argv[2]) || 6;
 const ADMIN = { account: '13456693544', password: (process.env.XYL_ADMIN_PASSWORD || '') };
 

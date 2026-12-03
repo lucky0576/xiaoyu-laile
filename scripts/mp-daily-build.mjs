@@ -34,7 +34,7 @@ const arg = (name, dflt = '') => {
   return eq === -1 ? '1' : hit.slice(eq + 1);
 };
 
-const BASE = (arg('base') || process.env.XYL_BASE || 'https://xiaoyulaile.online').replace(/\/+$/, '');
+const BASE = (arg('base') || process.env.XYL_BASE || 'https://www.xiaoyulaile.icu').replace(/\/+$/, '');
 const TZ_OFFSET = 8 * 3600 * 1000; // Asia/Shanghai，固定 +08:00，无夏令时
 const MAX_ITEMS = Number(arg('max') || 24);      // 速览最多列几条
 const MAX_PAGES = Number(arg('pages') || 20);    // 最多翻多少页（每页 100）

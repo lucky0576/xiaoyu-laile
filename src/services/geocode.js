@@ -102,7 +102,7 @@ export function amapUsage() {
   return { day: d, used, limit: AMAP_DAILY_LIMIT, remaining: Math.max(0, AMAP_DAILY_LIMIT - used) };
 }
 
-const UA = 'XiaoYuLaile/1.0 (address geocoding; +https://xiaoyulaile.online)';
+const UA = 'XiaoYuLaile/1.0 (address geocoding; +https://www.xiaoyulaile.icu)';
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
 /** query → { at, items } */

@@ -1,6 +1,6 @@
 // 造电商演示数据（转让/出售 + 贸易供应 + 收购）
 // 用 Node 跑，避免 PowerShell 的编码问题：node scripts/seed-ecommerce.mjs
-const BASE = 'https://xiaoyulaile.online';
+const BASE = 'https://www.xiaoyulaile.icu';
 const ACCOUNT = '13456693544';
 const PASSWORD = (process.env.XYL_ADMIN_PASSWORD || '');
 

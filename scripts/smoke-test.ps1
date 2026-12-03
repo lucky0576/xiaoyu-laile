@@ -18,7 +18,7 @@ $ErrorActionPreference = 'Continue'
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $Py = 'C:\Users\Administrator\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
 $Verify = Join-Path $Root 'video\cdp_verify.py'
-$Base = 'https://xiaoyulaile.online'
+$Base = 'https://www.xiaoyulaile.icu'
 $env:PYTHONIOENCODING = 'utf-8'
 
 $Common = @(

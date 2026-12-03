@@ -7,7 +7,7 @@
  * 对 7 天内截止的赛事每人每天提醒一次。
  */
 
-const BASE = process.argv.find((x) => x.startsWith('http')) || 'https://xiaoyulaile.online';
+const BASE = process.argv.find((x) => x.startsWith('http')) || 'https://www.xiaoyulaile.icu';
 const ADMIN = { account: '13456693544', password: (process.env.XYL_ADMIN_PASSWORD || '') };
 
 async function post(path, body, token) {

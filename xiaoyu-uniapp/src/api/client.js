@@ -18,7 +18,7 @@ const KEY_USER = 'xyl_user';
 let apiBase = '';
 
 /** 小程序端请在部署后改成你的备案域名 */
-const MP_DEFAULT_BASE = 'https://xiaoyulaile.online';
+const MP_DEFAULT_BASE = 'https://www.xiaoyulaile.icu';
 
 export function initApi() {
   let saved = '';

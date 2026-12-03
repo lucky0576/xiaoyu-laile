@@ -278,7 +278,7 @@ export async function getDailyArticle({ date, headlineId, readMore, siteHost } =
   const headline = pickHeadline(items, headlineId);
   const briefs = pickBriefs(items, headline, MAX_BRIEFS);
 
-  const host = siteHost || 'xiaoyulaile.online';
+  const host = siteHost || 'www.xiaoyulaile.icu';
   const more = readMore || `https://${host}/#/list?category=bidding`;
 
   const title = makeTitle({ date: day, items, headline });

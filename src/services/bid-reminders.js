@@ -130,7 +130,7 @@ function fmtTime(iso) {
 }
 
 function buildMail(rec, listing) {
-  const base = config.publicBaseUrl || 'https://xiaoyulaile.online';
+  const base = config.publicBaseUrl || 'https://www.xiaoyulaile.icu';
   const url = `${base}/#/detail/${rec.listingId}`;
   const bd = listing?.bidding || {};
   const title = listing?.title || rec.listingTitle || '招投标信息';

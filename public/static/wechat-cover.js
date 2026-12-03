@@ -273,7 +273,7 @@ export function drawHeadlineCover(canvas, article) {
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(255,255,255,0.5)';
   ctx.font = `400 18px ${FONT_STACK}`;
-  ctx.fillText('xiaoyulaile.online', W - 62, footY + 24);
+  ctx.fillText('www.xiaoyulaile.icu', W - 62, footY + 24);
   ctx.textAlign = 'left';
 
   return canvas;

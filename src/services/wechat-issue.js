@@ -24,7 +24,7 @@ import db, { newId } from '../store/db.js';
 const listingsCol = () => db.collection('listings');
 const issuesCol = () => db.collection('wechat_issues');
 
-export const SITE = 'https://xiaoyulaile.online';
+export const SITE = 'https://www.xiaoyulaile.icu';
 
 /* ------------------------------------------------------------------ */
 /* 类型配置                                                            */

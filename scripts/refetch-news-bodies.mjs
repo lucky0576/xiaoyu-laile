@@ -10,7 +10,7 @@
  * 服务端按 bodyVersion 断点续跑，已经抓过的会跳过，可以随时中断再跑。
  */
 
-const BASE = (process.argv[2] || 'https://xiaoyulaile.online').replace(/\/$/, '');
+const BASE = (process.argv[2] || 'https://www.xiaoyulaile.icu').replace(/\/$/, '');
 const FORCE = process.argv.includes('--force');
 
 const ADMIN_ACCOUNT = '13456693544';

@@ -25,7 +25,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 
-const BASE = 'https://xiaoyulaile.online';
+const BASE = 'https://www.xiaoyulaile.icu';
 
 const PUB = [
   { method: 'GET', path: '/api/site', desc: '站点基本信息（名称、备案、运营主体、公告）' },

@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Continue'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$base = 'https://xiaoyulaile.online'
+$base = 'https://www.xiaoyulaile.icu'
 $log = "$env:TEMP\cover-batch.log"
 $json = "$env:TEMP\cover-cands.json"
 

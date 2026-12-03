@@ -24,7 +24,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Server,
     [Parameter(Mandatory = $true)][string]$Password,
     [ValidateSet('icp', 'live')][string]$Phase = 'icp',
-    [string]$Domain = 'xiaoyulaile.online',
+    [string]$Domain = 'www.xiaoyulaile.icu',
     [string]$RemoteDir = '/opt/xiaoyu-laile',
     [switch]$WithData,
     [string]$User = 'root',

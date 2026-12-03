@@ -2,7 +2,7 @@
 
 > Prepared: 2026-11-05 · Version 1.0
 > Operator: Xiaoyu Laile Technology Co., Ltd. (小鱼来了科技有限公司)
-> Website: https://xiaoyulaile.online
+> Website: https://www.xiaoyulaile.icu
 > Contact: service@xiaoyulaile.online · +86 134 5669 3544
 
 ---
@@ -195,7 +195,7 @@ cannot copy without a physical presence.
 
 ```
 Operator : Xiaoyu Laile Technology Co., Ltd. (小鱼来了科技有限公司)
-Website  : https://xiaoyulaile.online
+Website  : https://www.xiaoyulaile.icu
 Email    : service@xiaoyulaile.online
 Phone    : +86 134 5669 3544
 ```

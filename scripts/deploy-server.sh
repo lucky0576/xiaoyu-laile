@@ -4,7 +4,7 @@ set -e
 
 APP_DIR=/opt/xiaoyu-laile
 REPO=https://github.com/lucky0576/xiaoyu-laile.git
-DOMAIN=xiaoyulaile.online
+DOMAIN=www.xiaoyulaile.icu
 
 echo "=========================================="
 echo " 1. 准备目录"
@@ -34,7 +34,7 @@ APP_NAME=小鱼来了
 APP_SLOGAN=让每一条好项目，都被对的人看见
 HOST=127.0.0.1
 PORT=8787
-PUBLIC_BASE_URL=https://xiaoyulaile.online
+PUBLIC_BASE_URL=https://www.xiaoyulaile.icu
 ENVEOF
   echo "  已创建默认 .env"
 else
@@ -73,7 +73,7 @@ echo "=========================================="
 cat > /etc/nginx/sites-available/xiaoyu-laile <<'NGXEOF'
 server {
     listen 80;
-    server_name xiaoyulaile.online www.xiaoyulaile.online;
+    server_name www.xiaoyulaile.icu www.www.xiaoyulaile.icu;
 
     client_max_body_size 600M;
     proxy_read_timeout 600s;

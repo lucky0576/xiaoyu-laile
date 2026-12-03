@@ -28,7 +28,7 @@ export default service;`,
   'utf-8',
 );
 
-globalThis.location = { origin: 'https://xiaoyulaile.online' };
+globalThis.location = { origin: 'https://www.xiaoyulaile.icu' };
 const mod = await import(pathToFileURL(path.join(tmp, 'views-tajian.js')).href);
 const view = await mod.renderTajian({ state: { user: null }, nav: () => {} });
 const html = view.content || '';

@@ -994,7 +994,7 @@ export async function renderMetaverse(ctx) {
             if (qr) g.drawImage(qr, W - 420, H - 460, 360, 360);
             g.fillStyle = 'rgba(255,255,255,0.55)';
             g.font = '400 20px "PingFang SC", "Microsoft YaHei", sans-serif';
-            g.fillText('小鱼来了 · xiaoyulaile.online', 60, H - 56);
+            g.fillText('小鱼来了 · www.xiaoyulaile.icu', 60, H - 56);
             const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
             const file = new File([blob], '小鱼来了-产业元宇宙展厅.png', { type: 'image/png' });
             if (navigator.canShare && navigator.canShare({ files: [file] })) {

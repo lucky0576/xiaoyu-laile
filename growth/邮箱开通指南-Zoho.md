@@ -2,7 +2,7 @@
 
 > 目标：让 `service@xiaoyulaile.online` 能收发邮件。
 > 实测现状（2026-11-06）：
-> - 域名 `xiaoyulaile.online` **没有 MX 记录** → 现在收不到任何邮件
+> - 域名 `www.xiaoyulaile.icu` **没有 MX 记录** → 现在收不到任何邮件
 > - DNS 托管在 **DNSPod**（NS：louis.dnspod.net / butterfly.dnspod.net）
 > - 服务器 25 端口被云服务商封堵 → **自建邮件服务器不可行**
 > - 结论：只能用第三方域名邮箱 / 转发服务
@@ -46,7 +46,7 @@ https://mail.zoho.com/signup?type=org&plan=free
 ### 2. 添加域名
 
 ```
-Zoho 后台 → Domains → Add Domain → 输入 xiaoyulaile.online
+Zoho 后台 → Domains → Add Domain → 输入 www.xiaoyulaile.icu
 → 验证方式选 CNAME（只加一条记录）
 → Zoho 会给：主机记录（形如 zb12345678）+ 记录值（zmverify.zoho.com）
 ```
@@ -79,7 +79,7 @@ Zoho 后台 → Users → Add User
 
 ```
 1. 打开 https://www.dnspod.cn/ 登录（腾讯云账号）
-2. 进入「我的域名」→ xiaoyulaile.online → 解析记录
+2. 进入「我的域名」→ www.xiaoyulaile.icu → 解析记录
 3. 点「添加记录」，按上表逐条填（类型 / 主机记录 / 记录值 / 优先级）
 4. 保存，等 1~10 分钟生效
 ```

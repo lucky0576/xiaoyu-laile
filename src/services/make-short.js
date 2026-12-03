@@ -558,7 +558,7 @@ export async function makeShortFromNews({ news, user, baseUrl = '', seconds = 10
     }
     if (!coverPath) throw httpError(500, '没有可用封面，自动配图也失败了');
 
-    const qrText = `${String(baseUrl || 'https://xiaoyulaile.online').replace(/\/+$/, '')}/#/news/${news.id}`;
+    const qrText = `${String(baseUrl || 'https://www.xiaoyulaile.icu').replace(/\/+$/, '')}/#/news/${news.id}`;
     const made = await renderListingVideo({
       listing: {
         id: news.id,

@@ -8,7 +8,7 @@
  * 用法：node scripts/inquiry-digest.mjs
  */
 
-const BASE = process.argv.find((x) => x.startsWith('http')) || 'https://xiaoyulaile.online';
+const BASE = process.argv.find((x) => x.startsWith('http')) || 'https://www.xiaoyulaile.icu';
 const ADMIN = { account: '13456693544', password: (process.env.XYL_ADMIN_PASSWORD || '') };
 const WECOM_WEBHOOK = process.env.WECOM_WEBHOOK || '';
 

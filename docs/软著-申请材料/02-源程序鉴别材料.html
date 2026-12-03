@@ -2753,7 +2753,7 @@ const STEPS = [
   {
     n: 3,
     t: '设置「JS 接口安全域名」',
-    d: '公众号后台 → 设置与开发 → 公众号设置 → 功能设置 → JS 接口安全域名，填 xiaoyulaile.online（不带 https://）。',
+    d: '公众号后台 → 设置与开发 → 公众号设置 → 功能设置 → JS 接口安全域名，填 www.xiaoyulaile.icu（不带 https://）。',
     warn: '这一步不做，微信会报 invalid signature，分享卡片不会生效。',
   },
   {
@@ -2765,12 +2765,12 @@ const STEPS = [
 <div class="page">
 <div class="hdr"><span>小鱼来了AI信息发布平台 V1.0</span><span>第 50 页 / 共 60 页</span></div>
 <div class="code">
-    d: '同一页面下的「网页授权域名」，同样填 xiaoyulaile.online。用于微信一键登录。',
+    d: '同一页面下的「网页授权域名」，同样填 www.xiaoyulaile.icu。用于微信一键登录。',
   },
   {
     n: 5,
     t: '填写服务器 Token',
-    d: '公众号后台 → 开发 → 基本配置 → 服务器配置。URL 填 https://xiaoyulaile.online/api/wechat/callback，Token 自己定一个字符串。',
+    d: '公众号后台 → 开发 → 基本配置 → 服务器配置。URL 填 https://www.xiaoyulaile.icu/api/wechat/callback，Token 自己定一个字符串。',
     warn: '服务器配置点「提交」时微信会来校验，Token 必须与服务器 .env 里的 WECHAT_TOKEN 一致。',
   },
   {
@@ -3201,7 +3201,7 @@ export async function renderWelcome(ctx) {
         进入小鱼来了
       &lt;/button&gt;
       &lt;div class="aw-count" id="wl-count-line"&gt;${WAIT_SECONDS} 秒后自动进入&lt;/div&gt;
-      &lt;div class="aw-legal"&gt;杭州硕鱼科技有限公司 · xiaoyulaile.online&lt;/div&gt;
+      &lt;div class="aw-legal"&gt;杭州硕鱼科技有限公司 · www.xiaoyulaile.icu&lt;/div&gt;
     &lt;/footer&gt;
   &lt;/div&gt;`;
 

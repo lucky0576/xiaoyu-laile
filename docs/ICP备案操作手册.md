@@ -1,6 +1,6 @@
 # 小鱼来了 · ICP 备案操作手册
 
-> 域名 `xiaoyulaile.online` ｜ 主体：小鱼来了科技有限公司
+> 域名 `www.xiaoyulaile.icu` ｜ 主体：小鱼来了科技有限公司
 > 编写日期：2026-10-24
 
 ---
@@ -139,7 +139,7 @@ scripts/migrate-to-mainland.ps1
 ### 第 2 步：切 DNS（备案终审前）
 
 ```
-腾讯云 DNSPod → 域名解析 → xiaoyulaile.online
+腾讯云 DNSPod → 域名解析 → www.xiaoyulaile.icu
 把 A 记录从 154.221.23.7 改为新服务器 IP
 ```
 
@@ -238,7 +238,7 @@ scripts/migrate-to-mainland.ps1
 
 ```
 腾讯云 DNSPod → 域名解析
-把 xiaoyulaile.online 的 A 记录改回 154.221.23.7
+把 www.xiaoyulaile.icu 的 A 记录改回 154.221.23.7
 ```
 
 香港服务器配置完全没动过，DNS 生效后立刻恢复原状。

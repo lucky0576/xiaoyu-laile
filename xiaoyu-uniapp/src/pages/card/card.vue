@@ -17,7 +17,7 @@
         </view>
         <view class="row">
           <text class="row-k">官网</text>
-          <text class="row-v">xiaoyulaile.online</text>
+          <text class="row-v">www.xiaoyulaile.icu</text>
         </view>
       </view>
 
@@ -53,7 +53,7 @@ function copyVcard() {
     'TITLE:创始人兼 CEO',
     `TEL;TYPE=CELL:${tel}`,
     `EMAIL;TYPE=WORK:${email}`,
-    'URL:https://xiaoyulaile.online',
+    'URL:https://www.xiaoyulaile.icu',
     'END:VCARD',
   ].join('\n');
   uni.setClipboardData({

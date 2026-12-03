@@ -10,7 +10,7 @@
  * 并且公众号后台「IP 白名单」里要有本机公网 IP。
  */
 
-const BASE = process.argv.find((x) => x.startsWith('http')) || 'https://xiaoyulaile.online';
+const BASE = process.argv.find((x) => x.startsWith('http')) || 'https://www.xiaoyulaile.icu';
 const DRY = process.argv.includes('--dry');
 const COUNT = Number(process.argv[2]) || 5;
 

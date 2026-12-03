@@ -243,7 +243,7 @@ export async function renderWelcome(ctx) {
         进入小鱼来了
       </button>
       <div class="aw-count" id="wl-count-line">${WAIT_SECONDS} 秒后自动进入</div>
-      <div class="aw-legal">杭州硕鱼科技有限公司 · xiaoyulaile.online</div>
+      <div class="aw-legal">杭州硕鱼科技有限公司 · www.xiaoyulaile.icu</div>
     </footer>
   </div>`;
 

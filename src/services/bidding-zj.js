@@ -155,7 +155,7 @@ async function generateNewsVideos(ids, admin) {
       const r = await ms.makeShortForListing({
         listing,
         user: admin,
-        baseUrl: 'https://xiaoyulaile.online',
+        baseUrl: 'https://www.xiaoyulaile.icu',
         seconds: 8,
         voice: true,
         voiceGender: 'male',

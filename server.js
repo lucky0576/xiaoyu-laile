@@ -25,6 +25,38 @@ import hzCrawl from './src/services/hz-crawl.js';
 import wechatIssue from './src/services/wechat-issue.js';
 import { seedIfEmpty } from './scripts/seed.js';
 
+/* ------------------------------------------------------------------ */
+/* 进程级兜底：别让一个漏 catch 的 Promise 把整站带走                   */
+/* ------------------------------------------------------------------ */
+/*
+ * 2026-12-02 22:05 左右站点整段打不开，事后应用 uptime 显示 22:17:15 才起来。
+ * 这台机器是 Node 20，未处理的 Promise rejection 默认直接终止进程：采集器/
+ * 推送/AI 调用里任何一处漏了 catch，进程就静默退出，systemd 拉起后如果同一
+ * 任务再抛一次，几秒内连续崩 5 次就会撞上默认的 StartLimitBurst，单元进入
+ * failed 并**不再自动重启** —— 表现就是「网站突然打不开，登上去 start 一下又好了」。
+ *
+ * 这里把这两类错误记录下来但不退出：
+ *   - unhandledRejection：绝大多数是后台任务/异步 IO 的漏 catch，服务本身还能继续跑；
+ *   - uncaughtException：进程状态可能已不干净，但 Web 服务优先保可用性，
+ *     记录完整堆栈留给运维排查，由看门狗/健康检查兜住真正不可用的情况。
+ * 日志进 journald（StandardError=append:/var/log/xiaoyu-laile.log）。
+ */
+let processErrorCount = 0;
+function logProcessError(kind, error) {
+  processErrorCount += 1;
+  const detail = error instanceof Error ? `${error.stack || error.message}` : String(error);
+  console.error(`[fatal-guard] ${kind} #${processErrorCount} at ${new Date().toISOString()}\n${detail}`);
+}
+
+process.on('unhandledRejection', (reason) => {
+  try { logProcessError('unhandledRejection', reason); } catch { /* 兜底里再抛就只能认了 */ }
+});
+
+process.on('uncaughtException', (error) => {
+  try { logProcessError('uncaughtException', error); } catch { /* 同上 */ }
+});
+
+
 /*
  * 优先用 IPv4 解析。
  * 这台机器在境外，部分 .gov.cn 站点只有 IPv6 记录或 IPv6 回程不通，

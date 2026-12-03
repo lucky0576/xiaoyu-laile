@@ -114,7 +114,7 @@
 
 ```
 用管理员手机号登录：13456693544
-打开：https://xiaoyulaile.online/#/me
+打开：https://www.xiaoyulaile.icu/#/me
 ```
 
 ### 第 2 步：进入 AI 设置
@@ -163,7 +163,7 @@
 ### 第 5 步：验证生效
 
 ```
-1. 打开发布页：https://xiaoyulaile.online/#/publish
+1. 打开发布页：https://www.xiaoyulaile.icu/#/publish
 2. 粘贴一段项目/需求文字（50 字以上）
 3. 点「AI 生成」或「AI 解析」
 4. 几秒内出标题 + 摘要 = 成功 ✅

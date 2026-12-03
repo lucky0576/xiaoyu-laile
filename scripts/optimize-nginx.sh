@@ -155,12 +155,12 @@ echo "=================================================="
 echo "  验证"
 echo "=================================================="
 
-RAW=$(curl -sk --resolve xiaoyulaile.online:443:127.0.0.1 -o /dev/null -w "%{size_download}" "https://xiaoyulaile.online/static/views-home.js")
-GZ=$(curl -sk --resolve xiaoyulaile.online:443:127.0.0.1 -o /dev/null -w "%{size_download}" --compressed "https://xiaoyulaile.online/static/views-home.js")
+RAW=$(curl -sk --resolve www.xiaoyulaile.icu:443:127.0.0.1 -o /dev/null -w "%{size_download}" "https://www.xiaoyulaile.icu/static/views-home.js")
+GZ=$(curl -sk --resolve www.xiaoyulaile.icu:443:127.0.0.1 -o /dev/null -w "%{size_download}" --compressed "https://www.xiaoyulaile.icu/static/views-home.js")
 PCT=$(awk "BEGIN{printf \"%.0f\", (1-$GZ/$RAW)*100}")
 echo "  gzip:     views-home.js  $RAW → $GZ bytes（省 ${PCT}%）"
 
-PROTO=$(curl -sk --resolve xiaoyulaile.online:443:127.0.0.1 -o /dev/null -w "%{http_version}" --http2 "https://xiaoyulaile.online/")
+PROTO=$(curl -sk --resolve www.xiaoyulaile.icu:443:127.0.0.1 -o /dev/null -w "%{http_version}" --http2 "https://www.xiaoyulaile.icu/")
 echo "  HTTP:     协议版本 $PROTO"
 
 KEEP=$(ss -tn state established '( dport = :8787 )' 2>/dev/null | tail -n +2 | wc -l)
@@ -168,7 +168,7 @@ echo "  keepalive: 后端常驻连接 $KEEP 条"
 
 echo ""
 for p in "/" "/api/health" "/static/app.js" "/api/listings?limit=5"; do
-    c=$(curl -sk --resolve xiaoyulaile.online:443:127.0.0.1 -o /dev/null -w "%{http_code}" --compressed --http2 "https://xiaoyulaile.online$p")
+    c=$(curl -sk --resolve www.xiaoyulaile.icu:443:127.0.0.1 -o /dev/null -w "%{http_code}" --compressed --http2 "https://www.xiaoyulaile.icu$p")
     printf "  %-28s %s\n" "$p" "$c"
 done
 

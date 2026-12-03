@@ -46,7 +46,7 @@ export default service;
   'utf-8',
 );
 
-globalThis.location = { origin: 'https://xiaoyulaile.online' };
+globalThis.location = { origin: 'https://www.xiaoyulaile.icu' };
 const mod = await import(pathToFileURL(path.join(tmp, 'views-metaverse.js')).href);
 const view = await mod.renderMetaverse({ state: { user: null }, nav: () => {} });
 const html = view.content || '';
