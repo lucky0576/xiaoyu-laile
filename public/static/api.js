@@ -462,6 +462,10 @@ export const service = {
   publishListing: (id, days) => api.post(`/api/listings/${id}/publish`, { days }),
   renewListing: (id, days) => api.post(`/api/listings/${id}/renew`, { days }),
   makeShort: (id, body) => api.post('/api/listings/' + id + '/make-short', body || {}),
+  /* 单条信息 → 公众号图文 / 视频号文案 */
+  mpListingArticle: (id, body) => api.post('/api/listings/' + id + '/mp-article', body || {}),
+  mpListingPush: (id, body) => api.post('/api/listings/' + id + '/mp-push', body || {}),
+  shortCaption: (id) => api.get('/api/listings/' + id + '/short-caption'),
   closeListing: (id, reason) => api.post(`/api/listings/${id}/close`, { reason }),
   likeListing: (id) => api.post(`/api/listings/${id}/like`, {}),
   regenerate: (id, body) => api.post(`/api/listings/${id}/regenerate`, body || {}),

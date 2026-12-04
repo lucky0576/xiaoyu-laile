@@ -50,7 +50,7 @@ async function ensureCover(dateDir, article) {
     articlePath,
     JSON.stringify(
       {
-        date: article.date,
+        date: article.date || article.coverKey || '',
         title: article.title,
         stats: article.stats,
         content_source_url: article.content_source_url,
@@ -142,7 +142,12 @@ export async function pushToDraft(article) {
     throw e;
   }
 
-  const dateDir = path.join(ROOT, 'data', 'mp', article.date);
+  /*
+   * 封面目录：日报用日期（data/mp/2026-12-03），
+   * 单条信息用 listingId（data/mp/listing-<id>），互不覆盖。
+   */
+  const coverKey = article.coverKey || article.date;
+  const dateDir = path.join(ROOT, 'data', 'mp', coverKey);
   const coverPath = await ensureCover(dateDir, article);
   const thumbMediaId = await uploadCover(coverPath);
   const mediaId = await addDraft({
