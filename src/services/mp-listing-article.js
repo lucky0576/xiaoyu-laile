@@ -46,9 +46,25 @@ function clipSentence(s, n) {
   return cut >= n * 0.5 ? head.slice(0, cut + 1) : `${head}…`;
 }
 
+/**
+ * 取数组里第一项的显示名。
+ * cities / industries / tags 这些字段是 [{id, name}] 对象数组，
+ * 直接 String(o) 会拼成 [object Object]（踩过）。
+ */
+function nameOf(v) {
+  if (v == null) return '';
+  if (typeof v === 'string') return clean(v);
+  if (typeof v === 'object') return clean(v.name || v.title || v.label || '');
+  return clean(String(v));
+}
+
+function namesOf(arr) {
+  return (Array.isArray(arr) ? arr : []).map(nameOf).filter(Boolean);
+}
+
 function cityOf(l) {
-  const c = Array.isArray(l.cities) ? l.cities.filter(Boolean) : [];
-  if (c.length) return clean(c[0]);
+  const c = namesOf(l.cities);
+  if (c.length) return c[0];
   const m = clean(`${l.title} ${l.subtitle || ''}`).match(/([\u4e00-\u9fa5]{2,6}?(?:市|县|区|镇))/);
   return m ? m[1] : '';
 }
@@ -167,12 +183,10 @@ function makeHtml({ listing, siteHost }) {
   const kicker = [clean(l.typeName), city, clean(l.sourceName)].filter(Boolean).join(' · ');
   const lead = clean(l.ai?.summary || '') || clipSentence(String(l.text || ''), 160);
 
-  const tags = []
-    .concat(Array.isArray(l.industries) ? l.industries : [])
-    .concat(Array.isArray(l.tags) ? l.tags : [])
-    .filter(Boolean)
+  const tags = namesOf(l.industries)
+    .concat(namesOf(l.tags))
     .slice(0, 5)
-    .map((t) => `<span style="${S.tag}">${esc(clean(t))}</span>`)
+    .map((t) => `<span style="${S.tag}">${esc(t)}</span>`)
     .join('');
 
   const detailUrl = `https://${siteHost}/#/detail/${l.id}`;
@@ -227,7 +241,7 @@ export async function getListingArticle({ listingId, siteHost, readMore } = {}) 
   if (title.length > 64) title = rawTitle.slice(0, 64);
   if (title.length > 64) title = title.slice(0, 63) + '…';
 
-  const digest = clip(clean(l.ai?.summary || '') || clipSentence(String(l.text || ''), 110), 120);
+  const digest = clip(clean(l.ai?.summary || '') || clipSentence(String(l.text || ''), 108), 118);
 
   return {
     listingId: l.id,
@@ -291,8 +305,8 @@ export async function getShortCaption({ listingId } = {}) {
   const tags = new Set();
   if (city) tags.add(`#${city.replace(/[市县区]$/, '')}`);
   tags.add(`#${typeName.replace(/\s/g, '')}`);
-  for (const t of [].concat(Array.isArray(l.industries) ? l.industries : [], Array.isArray(l.tags) ? l.tags : [])) {
-    if (t && tags.size < 5) tags.add(`#${clean(t).replace(/\s/g, '')}`);
+  for (const t of namesOf(l.industries).concat(namesOf(l.tags))) {
+    if (t && tags.size < 5) tags.add(`#${t.replace(/\s/g, '')}`);
   }
   tags.add('#小鱼来了');
   tags.add('#产业信息');
