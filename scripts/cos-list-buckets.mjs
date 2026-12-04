@@ -9,8 +9,32 @@
  */
 import crypto from 'node:crypto';
 
-const id = process.env.COS_SECRET_ID || '';
-const key = process.env.COS_SECRET_KEY || '';
+import fs from 'node:fs';
+import path from 'node:path';
+
+/* .env 里有中文注释和特殊字符，直接 source 会炸，自己按行解析 */
+function loadEnvFile() {
+  const file = path.join(process.cwd(), '.env');
+  const out = {};
+  if (!fs.existsSync(file)) return out;
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const t = line.trim();
+    if (!t || t.startsWith('#')) continue;
+    const i = t.indexOf('=');
+    if (i <= 0) continue;
+    const k = t.slice(0, i).trim();
+    let v = t.slice(i + 1).trim();
+    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+      v = v.slice(1, -1);
+    }
+    out[k] = v;
+  }
+  return out;
+}
+
+const env = { ...loadEnvFile(), ...process.env };
+const id = env.COS_SECRET_ID || '';
+const key = env.COS_SECRET_KEY || '';
 
 if (!id || !key) {
   console.error('缺 COS_SECRET_ID / COS_SECRET_KEY');
@@ -51,7 +75,7 @@ const xml = await res.text();
 console.log(`HTTP ${res.status}`);
 
 if (res.status !== 200) {
-  console.log(xml.slice(0, 600));
+  console.log(xml.slice(0, 1200));
   process.exit(1);
 }
 
