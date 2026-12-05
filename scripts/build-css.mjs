@@ -30,6 +30,8 @@ const ORDER = [
   'zhejiang.css',
   'hangzhou.css',
   'geo.css',
+  'training.css',
+  'suppliers.css',
   'welcome-apple.css',
 ];
 

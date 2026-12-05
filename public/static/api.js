@@ -643,6 +643,36 @@ export const service = {
   adminWechatDailyPlan: (query) => api.get('/api/admin/wechat/daily-plan', query),
   wechatAccounts: () => api.get('/api/wechat/accounts'),
 
+  /* ---------------- AI 培训（中甲AI 授权招生） ---------------- */
+  trainingMeta: () => api.get('/api/training/meta'),
+  trainingEnroll: (body) => api.post('/api/training/enroll', body || {}),
+  adminTrainingList: (q = {}) => {
+    const qs = Object.entries(q)
+      .filter(([, v]) => v !== '' && v !== undefined && v !== null)
+      .map(([k, v]) => k + '=' + encodeURIComponent(v))
+      .join('&');
+    return api.get('/api/admin/training/enrollments' + (qs ? '?' + qs : ''));
+  },
+  adminTrainingUpdate: (id, body) => api.put('/api/admin/training/enrollments/' + id, body || {}),
+  adminTrainingRemove: (id) => api.del('/api/admin/training/enrollments/' + id),
+
+  /* ---------------- 大厂供应商入库 ---------------- */
+  supplierMeta: () => api.get('/api/suppliers/meta'),
+  supplierList: (q = {}) => {
+    const qs = Object.entries(q)
+      .filter(([, v]) => v !== '' && v !== undefined && v !== null)
+      .map(([k, v]) => k + '=' + encodeURIComponent(v))
+      .join('&');
+    return api.get('/api/suppliers' + (qs ? '?' + qs : ''));
+  },
+  supplierGet: (id) => api.get('/api/suppliers/' + id),
+  adminSupplierList: () => api.get('/api/admin/suppliers'),
+  adminSupplierCreate: (body) => api.post('/api/admin/suppliers', body || {}),
+  adminSupplierUpdate: (id, body) => api.put('/api/admin/suppliers/' + id, body || {}),
+  adminSupplierRemove: (id) => api.del('/api/admin/suppliers/' + id),
+  adminSupplierImport: (text) => api.post('/api/admin/suppliers/import', { text }),
+  adminSupplierClear: () => api.post('/api/admin/suppliers/clear-imported', {}),
+
   /* ---------------- GEO 推广 ---------------- */
   geoMeta: () => api.get('/api/geo/meta'),
   geoLead: (body) => api.post('/api/geo/lead', body),

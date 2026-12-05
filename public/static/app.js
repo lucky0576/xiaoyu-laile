@@ -96,6 +96,9 @@ const viewsHzPolicy = lazyView(() => import('./views-hz-policy.js'));
 const viewsHzPolicyAdmin = lazyView(() => import('./views-hz-policy-admin.js'));
 const viewsWechatIssue = lazyView(() => import('./views-wechat-issue.js'));
 const viewsGeo = lazyView(() => import('./views-geo.js'));
+const viewsTraining = lazyView(() => import('./views-training.js'));
+const viewsSuppliers = lazyView(() => import('./views-suppliers.js'));
+const viewsAdminSuppliers = lazyView(() => import('./views-admin-suppliers.js'));
 const viewsPublish = lazyView(() => import('./views-publish.js'));
 const viewsAccount = lazyView(() => import('./views-account.js'));
 const viewsChat = lazyView(() => import('./views-chat.js'));
@@ -534,6 +537,15 @@ async function resolveView({ segs, query }) {
       return viewsCard.renderCard(ctx, query);
     case 'geo':
       return viewsGeo.renderGeo(ctx, query);
+    case 'training':
+      return viewsTraining.renderTraining(ctx, query);
+    case 'suppliers':
+      /* #/suppliers/:id 走详情页，其余走列表页 */
+      return p1
+        ? viewsSuppliers.renderSupplierDetail(ctx, p1)
+        : viewsSuppliers.renderSuppliers(ctx, query);
+    case 'admin-suppliers':
+      return viewsAdminSuppliers.renderAdminSuppliers(ctx, query);
     case 'admin-wechat-issue':
       return viewsWechatIssue.renderAdminWechatIssue(ctx, query);
     case 'admin-hz-policy':
