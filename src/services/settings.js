@@ -444,7 +444,7 @@ export default {
 export const HOME_SECTIONS = [
   { id: 'latest', name: '需求广场', desc: '需求广场（两列卡片）' },
   { id: 'publish', name: '发布信息横栏', desc: '蓝色「发布信息」横栏' },
-  { id: 'grid', name: '主入口宫格', desc: '活动赛事 / 贸易采供 / 会议 / 元宇宙展厅 / 出海…' },
+  { id: 'grid', name: '主入口宫格', desc: '活动赛事 / 电商贸易 / 群聊会议 / 招投标 / 出海…' },
   { id: 'brainco', name: 'BrainCo 横栏', desc: '战略合作伙伴 · 强脑科技' },
   { id: 'topic', name: '创业大赛入口', desc: '江浙沪创业大赛 · 政策速查' },
   { id: 'tajian', name: '塔建集团横栏', desc: '工商业光伏 + 储能 · 塔建集团专题' },

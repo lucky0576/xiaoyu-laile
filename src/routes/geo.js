@@ -17,6 +17,7 @@ import {
   GEO_META, GEO_TREND, SHELF_EVOLUTION, GEO_GAPS, GEO_CAPABILITY,
   GEO_PACKAGES, GEO_STEPS, GEO_CASES, GEO_PRINCIPLES, GEO_RISKS,
   GEO_METHOD_CREATE, GEO_METHOD_DART, GEO_FAQ,
+  GEO_MEDIA, GEO_CORE, GEO_QUOTE,
 } from '../data/geo.js';
 
 const leadsCol = () => db.collection('geo_leads');
@@ -43,6 +44,10 @@ export default function registerGeoRoutes(app) {
       risks: GEO_RISKS,
       methodCreate: GEO_METHOD_CREATE,
       methodDart: GEO_METHOD_DART,
+      /* 通案口径：媒体矩阵 / 四大核心能力 / 报价单 */
+      media: GEO_MEDIA,
+      core: GEO_CORE,
+      quote: GEO_QUOTE,
       faq: GEO_FAQ,
     });
   });
