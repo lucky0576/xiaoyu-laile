@@ -14,6 +14,12 @@ import path from 'node:path';
 import os from 'node:os';
 
 const BASE = process.argv.find((a) => a.startsWith('http')) || 'https://xiaoyulaile.online';
+/*
+ * 管理端接口要登录态。想验 importDoc/字段说明就传 token：
+ *   XYLL_TEST_TOKEN=xxx node scripts/test-training-suppliers.mjs http://127.0.0.1:8787
+ * 没传时不打管理端接口，相关断言自动标记为「跳过」。
+ */
+const TOKEN = process.env.XYLL_TEST_TOKEN || '';
 const LOCAL = process.argv.includes('--local');
 const ROOT = process.cwd();
 const TMP = await fsp.mkdtemp(path.join(os.tmpdir(), 'tr-sp-'));
@@ -84,7 +90,8 @@ async function callApi(pathname) {
     }
     throw new Error('未知路径 ' + pathname);
   }
-  const r = await fetch(BASE + pathname);
+  const headers = TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {};
+  const r = await fetch(BASE + pathname, { headers });
   if (!r.ok) throw new Error(`${pathname} → HTTP ${r.status}`);
   return (await r.json()).data;
 }
@@ -163,6 +170,7 @@ console.log(`  数据源：${LOCAL ? '本地 src/data/*.js' : BASE}\n`);
 
   const apiStub = await import('file://' + path.join(TMP, 'api.js').replace(/\\/g, '/'));
   apiStub.service.adminSupplierList = async () => ({ data: await callApi('/api/admin/suppliers') });
+  const canAdmin = LOCAL || Boolean(TOKEN);
 
   const mod = await import('file://' + path.join(TMP, 'views-admin-suppliers.js').replace(/\\/g, '/'));
   const out = await mod.renderAdminSuppliers({ state: { user: { isAdmin: true } }, nav() {} });
@@ -172,12 +180,14 @@ console.log(`  数据源：${LOCAL ? '本地 src/data/*.js' : BASE}\n`);
   check('标题', html, '大厂供应商入库 · 管理');
   check('三个 tab', html, 'spa-tab');
   check('批量导入面板', html, 'spa-textarea');
-  check('字段说明', html, 'spa-field-row');
+  if (canAdmin) check('字段说明', html, 'spa-field-row');
+  else console.log('  ⏭  字段说明（未提供 XYLL_TEST_TOKEN，跳过管理端校验）');
   check('TSV 示例', html, 'spa-tsv');
   check('JSON 示例', html, 'spa-json');
   check('单条表单', html, 'f-company');
   check('分类下拉', html, 'f-category');
-  check('同名覆盖说明', html, '同名会覆盖');
+  if (canAdmin) check('同名覆盖说明', html, '同名会覆盖');
+  else console.log('  ⏭  同名覆盖说明（同上，跳过）');
   check('无 undefined', html, 'undefined', false);
   check('无 [object Object]', html, '[object Object]', false);
   console.log();
