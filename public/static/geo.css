@@ -1431,3 +1431,393 @@
     grid-column: 1 / -1;
   }
 }
+
+/* ================================================================== */
+/* 通案 p30 / p31 原页截图                                            */
+/* ================================================================== */
+.geo-shot {
+  margin: 14px 0 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #e4eaf3;
+  background: #f6f8fb;
+}
+.geo-shot a {
+  display: block;
+  line-height: 0;
+}
+.geo-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.geo-shot-cap {
+  padding: 8px 12px;
+  font-size: 10.5px;
+  color: #8595ab;
+  background: #fff;
+  border-top: 1px solid #eef2f7;
+  text-align: center;
+}
+
+/* ================================================================== */
+/* 大变局                                                              */
+/* ================================================================== */
+.geo-shift-points {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.geo-shift-point {
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e8edf5;
+}
+.geo-shift-k {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #1f6feb;
+  margin-bottom: 4px;
+}
+.geo-shift-d {
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: #6b7c95;
+}
+.geo-shift-cmp {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.geo-shift-col {
+  padding: 13px 14px;
+  border-radius: 12px;
+}
+.geo-shift-col.win {
+  background: #f0fbf5;
+  border: 1px solid #cdeedb;
+}
+.geo-shift-col.lose {
+  background: #fdf3f2;
+  border: 1px solid #f6d9d6;
+}
+.geo-shift-t {
+  font-size: 12.5px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+.geo-shift-col.win .geo-shift-t {
+  color: #1a9e5f;
+}
+.geo-shift-col.lose .geo-shift-t {
+  color: #d9503c;
+}
+.geo-shift-li {
+  position: relative;
+  padding-left: 12px;
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: #4d5d73;
+}
+.geo-shift-li::before {
+  content: '·';
+  position: absolute;
+  left: 3px;
+  font-weight: 900;
+}
+.geo-shift-warn {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ================================================================== */
+/* 正规 GEO 实现逻辑                                                   */
+/* ================================================================== */
+.geo-logic {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.geo-logic-step {
+  position: relative;
+  padding: 14px;
+  border-radius: 13px;
+  background: #fff;
+  border: 1px solid #e8edf5;
+}
+.geo-logic-no {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--geo-blue);
+  letter-spacing: 1px;
+}
+.geo-logic-t {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0b1426;
+}
+.geo-logic-d {
+  margin-top: 5px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #6b7c95;
+}
+
+/* ================================================================== */
+/* 行业乱象 + 负面案例                                                 */
+/* ================================================================== */
+.geo-chaos {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  margin-top: 14px;
+}
+.geo-chaos-item {
+  display: flex;
+  gap: 8px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.geo-chaos-x {
+  flex: 0 0 16px;
+  color: #ff7a66;
+  font-weight: 900;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.geo-chaos-item b {
+  display: block;
+  font-size: 12.5px;
+  color: #fff;
+  margin-bottom: 3px;
+}
+.geo-chaos-item span {
+  display: block;
+  font-size: 11px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.68);
+}
+.geo-chaos-cases {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin-top: 10px;
+}
+.geo-chaos-case {
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.geo-chaos-case-no {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #f3d38a;
+  margin-bottom: 4px;
+}
+.geo-chaos-case-t {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 4px;
+}
+.geo-chaos-case-d {
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* ================================================================== */
+/* 怎么选供应商                                                        */
+/* ================================================================== */
+.geo-choose {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+  margin-top: 14px;
+}
+.geo-choose-card {
+  padding: 13px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e8edf5;
+}
+.geo-choose-no {
+  font-size: 10px;
+  font-weight: 900;
+  color: #c3cfdf;
+  letter-spacing: 1px;
+}
+.geo-choose-t {
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #0b1426;
+}
+.geo-choose-d {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.65;
+  color: #6b7c95;
+}
+
+/* ================================================================== */
+/* 资产化构建 → 场景化匹配                                             */
+/* ================================================================== */
+.geo-asset {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.geo-asset-card {
+  padding: 16px;
+  border-radius: 14px;
+  background: linear-gradient(150deg, #f7fbff, #eef5ff);
+  border: 1px solid #dce8fa;
+}
+.geo-asset-sub {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #1f6feb;
+}
+.geo-asset-t {
+  margin-top: 5px;
+  font-size: 15px;
+  font-weight: 900;
+  color: #0b1426;
+}
+.geo-asset-d {
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: #5b6b82;
+}
+
+/* ================================================================== */
+/* 电商版块                                                            */
+/* ================================================================== */
+.geo-ecom {
+  margin-top: 14px;
+  border-radius: 14px;
+  border: 1px solid #e4eaf3;
+  background: #fff;
+  overflow: hidden;
+}
+.geo-ecom-head {
+  padding: 14px 16px;
+  background: linear-gradient(120deg, #0b1426, #16233d);
+}
+.geo-ecom-t {
+  font-size: 14px;
+  font-weight: 900;
+  color: #fff;
+}
+.geo-ecom-d {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.62);
+}
+.geo-ecom-body {
+  padding: 6px 16px 10px;
+}
+.geo-ecom-row {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px dashed #eef2f7;
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+.geo-ecom-row:last-child {
+  border-bottom: 0;
+}
+.geo-ecom-k {
+  color: #8595ab;
+}
+.geo-ecom-v {
+  color: #2b3a52;
+  font-weight: 700;
+}
+.geo-ecom-note {
+  padding: 9px 16px 12px;
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: #8595ab;
+  background: #fafbfd;
+  border-top: 1px solid #eef2f7;
+}
+
+/* ================================================================== */
+/* 平台语料偏好                                                        */
+/* ================================================================== */
+.geo-prefs {
+  margin-top: 12px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e8edf5;
+}
+.geo-prefs-t {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #2b3a52;
+  margin-bottom: 8px;
+}
+.geo-pref-row {
+  display: grid;
+  grid-template-columns: 68px 1fr;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px dashed #eef2f7;
+  font-size: 11px;
+  line-height: 1.75;
+}
+.geo-pref-row:first-of-type {
+  border-top: 0;
+}
+.geo-pref-k {
+  font-weight: 800;
+  color: #1f6feb;
+}
+.geo-pref-d {
+  color: #6b7c95;
+}
+
+@media (max-width: 640px) {
+  .geo-shift-points,
+  .geo-shift-cmp,
+  .geo-logic,
+  .geo-chaos,
+  .geo-asset {
+    grid-template-columns: 1fr;
+  }
+  .geo-chaos-cases {
+    grid-template-columns: 1fr;
+  }
+  .geo-choose {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .geo-ecom-row,
+  .geo-pref-row {
+    grid-template-columns: 1fr;
+    row-gap: 3px;
+  }
+}

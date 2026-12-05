@@ -45,6 +45,13 @@ export async function renderGeo(ctx) {
   const core = d.core || [];
   const quote = d.quote || null;
   const login = meta.login || {};
+  /* 通案 p2~p9 / p30 / p31 */
+  const shift = d.shift || null;
+  const logic = d.logic || null;
+  const chaos = d.chaos || null;
+  const choose = d.choose || null;
+  const asset = d.asset || null;
+  const sell = d.sell || null;
 
   const html = `
   <div class="page geo-page">
@@ -93,6 +100,39 @@ export async function renderGeo(ctx) {
       }
     </section>
 
+    <!-- ①.5 大变局：AI 搜索重构流量入口（通案 p2-p4） -->
+    ${
+      shift
+        ? `<section class="geo-sec">
+      <div class="geo-sec-tag">${ui.esc(shift.tag || '大变局')}</div>
+      <h2 class="geo-sec-t">${ui.esc(shift.title)}</h2>
+      <div class="geo-sec-d">${ui.esc(shift.sub || '')}</div>
+
+      <div class="geo-shift-points">
+        ${(shift.points || [])
+          .map(
+            (x) => `<div class="geo-shift-point">
+            <div class="geo-shift-k">${ui.esc(x.k)}</div>
+            <div class="geo-shift-d">${ui.esc(x.d)}</div>
+          </div>`,
+          )
+          .join('')}
+      </div>
+
+      <div class="geo-shift-cmp">
+        <div class="geo-shift-col win">
+          <div class="geo-shift-t">✓ ${ui.esc(shift.win?.t || '')}</div>
+          ${(shift.win?.items || []).map((x) => `<div class="geo-shift-li">${ui.esc(x)}</div>`).join('')}
+        </div>
+        <div class="geo-shift-col lose">
+          <div class="geo-shift-t">✕ ${ui.esc(shift.lose?.t || '')}</div>
+          ${(shift.lose?.items || []).map((x) => `<div class="geo-shift-li">${ui.esc(x)}</div>`).join('')}
+        </div>
+      </div>
+    </section>`
+        : ''
+    }
+
     <!-- ② 三次货架迁移 -->
     <section class="geo-sec">
       <div class="geo-sec-tag">为什么是现在</div>
@@ -134,6 +174,104 @@ export async function renderGeo(ctx) {
           .join('')}
       </div>
     </section>
+
+    <!-- ③.5 正规 GEO 的实现逻辑（通案 p5） -->
+    ${
+      logic
+        ? `<section class="geo-sec">
+      <div class="geo-sec-tag">${ui.esc(logic.tag || '实现逻辑')}</div>
+      <h2 class="geo-sec-t">${ui.esc(logic.title)}</h2>
+      <div class="geo-logic">
+        ${(logic.steps || [])
+          .map(
+            (x) => `<div class="geo-logic-step">
+            <div class="geo-logic-no">${ui.esc(x.no)}</div>
+            <div class="geo-logic-t">${ui.esc(x.t)}</div>
+            <div class="geo-logic-d">${ui.esc(x.d)}</div>
+          </div>`,
+          )
+          .join('')}
+      </div>
+    </section>`
+        : ''
+    }
+
+    <!-- ③.6 行业乱象与负面案例（通案 p6-p7） -->
+    ${
+      chaos
+        ? `<section class="geo-sec geo-sec-dark">
+      <div class="geo-sec-tag">${ui.esc(chaos.tag || '行业乱象')}</div>
+      <h2 class="geo-sec-t">${ui.esc(chaos.title)}</h2>
+      <div class="geo-chaos">
+        ${(chaos.items || [])
+          .map(
+            (x) => `<div class="geo-chaos-item">
+            <span class="geo-chaos-x">✕</span>
+            <div><b>${ui.esc(x.t)}</b><span>${ui.esc(x.d)}</span></div>
+          </div>`,
+          )
+          .join('')}
+      </div>
+
+      <div class="geo-col-t" style="margin-top:18px">负面案例：违规 GEO 会给品牌带来不可逆的伤害</div>
+      <div class="geo-chaos-cases">
+        ${(chaos.cases || [])
+          .map(
+            (x, i) => `<div class="geo-chaos-case">
+            <div class="geo-chaos-case-no">案例 ${i + 1}</div>
+            <div class="geo-chaos-case-t">${ui.esc(x.t)}</div>
+            <div class="geo-chaos-case-d">${ui.esc(x.d)}</div>
+          </div>`,
+          )
+          .join('')}
+      </div>
+      ${chaos.note ? `<div class="geo-shift-warn">⚠️ ${ui.esc(chaos.note)}</div>` : ''}
+    </section>`
+        : ''
+    }
+
+    <!-- ③.7 如何选择靠谱供应商（通案 p8） -->
+    ${
+      choose
+        ? `<section class="geo-sec">
+      <div class="geo-sec-tag">${ui.esc(choose.tag || '怎么选')}</div>
+      <h2 class="geo-sec-t">${ui.esc(choose.title)}</h2>
+      <div class="geo-choose">
+        ${(choose.items || [])
+          .map(
+            (x, i) => `<div class="geo-choose-card">
+            <div class="geo-choose-no">0${i + 1}</div>
+            <div class="geo-choose-t">${ui.esc(x.t)}</div>
+            <div class="geo-choose-d">${ui.esc(x.d)}</div>
+          </div>`,
+          )
+          .join('')}
+      </div>
+      ${choose.note ? `<div class="geo-note">${ui.esc(choose.note)}</div>` : ''}
+    </section>`
+        : ''
+    }
+
+    <!-- ③.8 资产化构建 → 场景化匹配（通案 p9） -->
+    ${
+      asset
+        ? `<section class="geo-sec">
+      <div class="geo-sec-tag">${ui.esc(asset.tag || '中台定位')}</div>
+      <h2 class="geo-sec-t">${ui.esc(asset.title)}</h2>
+      <div class="geo-asset">
+        ${(asset.blocks || [])
+          .map(
+            (x) => `<div class="geo-asset-card">
+            <div class="geo-asset-sub">${ui.esc(x.sub)}</div>
+            <div class="geo-asset-t">${ui.esc(x.t)}</div>
+            <div class="geo-asset-d">${ui.esc(x.d)}</div>
+          </div>`,
+          )
+          .join('')}
+      </div>
+    </section>`
+        : ''
+    }
 
     <!-- ④ 能力边界（如实分界） -->
     <section class="geo-sec">
@@ -193,38 +331,12 @@ export async function renderGeo(ctx) {
       <div class="geo-note">${ui.esc(meta.contactNote || '')}</div>
     </section>
 
-    <!-- ⑤.5 权威信源矩阵 -->
-    ${
-      media.groups
-        ? `<section class="geo-sec">
-      <div class="geo-sec-tag">信源</div>
-      <h2 class="geo-sec-t">${ui.esc(media.title || '权威信源矩阵')}</h2>
-      <div class="geo-sec-d">${ui.esc(media.desc || '')}</div>
-      <div class="geo-media">
-        ${(media.groups || [])
-          .map(
-            (g) => `<div class="geo-media-card">
-            <div class="geo-media-n">${ui.esc(g.n)}</div>
-            <div class="geo-media-t">${ui.esc(g.t)}</div>
-            <div class="geo-media-d">${ui.esc(g.d)}</div>
-          </div>`,
-          )
-          .join('')}
-      </div>
-      <div class="geo-media-total">
-        可触达 <b>${ui.esc(media.total || '')}</b> 权威媒体 · ${ui.esc(media.totalNote || '')}
-      </div>
-      <div class="geo-note">${ui.esc(media.note || '')}</div>
-    </section>`
-        : ''
-    }
-
-    <!-- ⑤.6 四大核心能力 -->
+    <!-- ⑤.5 四大核心能力（通案 p14） -->
     ${
       core.length
         ? `<section class="geo-sec">
       <div class="geo-sec-tag">能力</div>
-      <h2 class="geo-sec-t">四大核心能力，把投入沉淀成资产</h2>
+      <h2 class="geo-sec-t">四大核心能力，助力品牌构建 AI 时代的可信资产</h2>
       <div class="geo-core">
         ${core
           .map(
@@ -235,80 +347,6 @@ export async function renderGeo(ctx) {
           </div>`,
           )
           .join('')}
-      </div>
-    </section>`
-        : ''
-    }
-
-    <!-- ⑤.7 报价单 -->
-    ${
-      quote && quote.rows
-        ? `<section class="geo-sec" id="geo-quote">
-      <div class="geo-sec-tag">报价单</div>
-      <h2 class="geo-sec-t">${ui.esc(quote.title || 'GEO 服务报价单')}</h2>
-      <div class="geo-sec-d">${ui.esc(quote.subtitle || '')}</div>
-
-      <div class="geo-quote-wrap">
-        <table class="geo-quote">
-          <thead>
-            <tr>
-              <th>服务项</th>
-              <th>规格</th>
-              <th class="num">价格</th>
-              <th>交付标准</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${(quote.rows || [])
-              .map(
-                (r) => `<tr class="${r.highlight ? 'hl' : ''}">
-              <td>
-                <div class="geo-q-item">${ui.esc(r.item)}</div>
-                ${r.tag ? `<span class="geo-q-tag">${ui.esc(r.tag)}</span>` : ''}
-              </td>
-              <td class="geo-q-scope">${ui.esc(r.scope || '')}</td>
-              <td class="num"><b class="geo-q-price">${ui.esc(r.price)}</b><span class="geo-q-unit">${ui.esc(r.unit || '')}</span></td>
-              <td class="geo-q-deliver">${ui.esc(r.deliver || '')}</td>
-            </tr>`,
-              )
-              .join('')}
-          </tbody>
-        </table>
-      </div>
-
-      ${
-        (quote.extras || []).length
-          ? `<div class="geo-quote-extra">
-        <div class="geo-quote-extra-t">单独计费项</div>
-        ${(quote.extras || [])
-          .map(
-            (e) => `<div class="geo-quote-extra-row">
-            <span class="geo-qe-item">${ui.esc(e.item)}</span>
-            <span class="geo-qe-scope">${ui.esc(e.scope || '')}</span>
-            <b class="geo-qe-price">${ui.esc(e.price)}</b>
-            <span class="geo-qe-note">${ui.esc(e.note || '')}</span>
-          </div>`,
-          )
-          .join('')}
-      </div>`
-          : ''
-      }
-
-      ${
-        (quote.terms || []).length
-          ? `<div class="geo-quote-terms">
-        <div class="geo-quote-terms-t">报价说明</div>
-        <ol>
-          ${(quote.terms || []).map((t) => `<li>${ui.esc(t)}</li>`).join('')}
-        </ol>
-      </div>`
-          : ''
-      }
-
-      <div class="geo-note">${ui.esc(quote.note || '')}</div>
-      <div class="geo-quote-foot">
-        <span>报价版本：${ui.esc(quote.updatedAt || '')}</span>
-        <span>${ui.esc(quote.currency || '')}</span>
       </div>
     </section>`
         : ''
@@ -373,6 +411,126 @@ export async function renderGeo(ctx) {
           .join('')}
       </div>
     </section>
+
+    <!-- ⑦.5 售卖政策 / 报价单（通案 p30，放原图 + 可读表格） -->
+    ${
+      sell
+        ? `<section class="geo-sec" id="geo-quote">
+      <div class="geo-sec-tag">${ui.esc(sell.tag || '报价单')}</div>
+      <h2 class="geo-sec-t">${ui.esc(sell.title)}</h2>
+      <div class="geo-sec-d">${ui.esc(sell.sub || '')}</div>
+
+      ${
+        sell.image?.src
+          ? `<div class="geo-shot">
+        <a href="${ui.esc(sell.image.src)}" target="_blank" rel="noopener">
+          <img src="${ui.esc(sell.image.src)}" alt="${ui.esc(sell.image.alt || '')}" loading="lazy">
+        </a>
+        <div class="geo-shot-cap">${ui.esc(sell.image.caption || '')}</div>
+      </div>`
+          : ''
+      }
+
+      <div class="geo-quote-wrap">
+        <table class="geo-quote">
+          <thead>
+            <tr>${(sell.columns || []).map((c) => `<th>${ui.esc(c)}</th>`).join('')}</tr>
+          </thead>
+          <tbody>
+            ${(sell.rows || [])
+              .map(
+                (r) => `<tr>
+              <td><div class="geo-q-item">${ui.esc(r.word)}</div></td>
+              <td class="geo-q-scope">${ui.esc(r.keywords)}</td>
+              <td class="geo-q-scope">${ui.esc(r.platforms)}</td>
+              <td class="geo-q-scope">${ui.esc(r.period)}</td>
+              <td class="geo-q-deliver">${(r.effect || []).map((e) => `<div>${ui.esc(e)}</div>`).join('')}</td>
+            </tr>`,
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+
+      ${
+        sell.ecom
+          ? `<div class="geo-ecom">
+        <div class="geo-ecom-head">
+          <div class="geo-ecom-t">${ui.esc(sell.ecom.title)}</div>
+          <div class="geo-ecom-d">${ui.esc(sell.ecom.sub || '')}</div>
+        </div>
+        <div class="geo-ecom-body">
+          ${(sell.ecom.rows || [])
+            .map(
+              (x) => `<div class="geo-ecom-row">
+              <span class="geo-ecom-k">${ui.esc(x.k)}</span>
+              <b class="geo-ecom-v">${ui.esc(x.v)}</b>
+            </div>`,
+            )
+            .join('')}
+        </div>
+        ${sell.ecom.note ? `<div class="geo-ecom-note">${ui.esc(sell.ecom.note)}</div>` : ''}
+      </div>`
+          : ''
+      }
+
+      <div class="geo-note">${ui.esc(sell.note || '')}</div>
+    </section>`
+        : ''
+    }
+
+    <!-- ⑦.6 媒体矩阵（通案 p31，含原图与平台偏好） -->
+    ${
+      media.groups
+        ? `<section class="geo-sec">
+      <div class="geo-sec-tag">信源</div>
+      <h2 class="geo-sec-t">${ui.esc(media.title || '权威信源矩阵')}</h2>
+      <div class="geo-sec-d">${ui.esc(media.desc || '')}</div>
+
+      <div class="geo-media">
+        ${(media.groups || [])
+          .map(
+            (g) => `<div class="geo-media-card">
+            <div class="geo-media-n">${ui.esc(g.n)}</div>
+            <div class="geo-media-t">${ui.esc(g.t)}</div>
+            <div class="geo-media-d">${ui.esc(g.d)}</div>
+          </div>`,
+          )
+          .join('')}
+      </div>
+      <div class="geo-media-total">
+        可触达 <b>${ui.esc(media.total || '')}</b> 权威媒体 · ${ui.esc(media.totalNote || '')}
+      </div>
+
+      ${
+        media.prefs
+          ? `<div class="geo-prefs">
+        <div class="geo-prefs-t">基于不同大模型引用媒体偏好精准布局</div>
+        ${(media.prefs || [])
+          .map(
+            (x) => `<div class="geo-pref-row">
+            <span class="geo-pref-k">${ui.esc(x.platform)}</span>
+            <span class="geo-pref-d">${ui.esc(x.d)}</span>
+          </div>`,
+          )
+          .join('')}
+      </div>`
+          : ''
+      }
+
+      ${
+        media.image?.src
+          ? `<div class="geo-shot">
+        <a href="${ui.esc(media.image.src)}" target="_blank" rel="noopener">
+          <img src="${ui.esc(media.image.src)}" alt="${ui.esc(media.image.alt || '')}" loading="lazy">
+        </a>
+      </div>`
+          : ''
+      }
+      <div class="geo-note">${ui.esc(media.note || '')}</div>
+    </section>`
+        : ''
+    }
 
     <!-- ⑧ 合规立场 -->
     <section class="geo-sec geo-sec-dark">

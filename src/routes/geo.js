@@ -18,6 +18,7 @@ import {
   GEO_PACKAGES, GEO_STEPS, GEO_CASES, GEO_PRINCIPLES, GEO_RISKS,
   GEO_METHOD_CREATE, GEO_METHOD_DART, GEO_FAQ,
   GEO_MEDIA, GEO_CORE, GEO_QUOTE,
+  GEO_SHIFT, GEO_LOGIC, GEO_CHAOS, GEO_CHOOSE, GEO_ASSET, GEO_SELL,
 } from '../data/geo.js';
 
 const leadsCol = () => db.collection('geo_leads');
@@ -48,6 +49,13 @@ export default function registerGeoRoutes(app) {
       media: GEO_MEDIA,
       core: GEO_CORE,
       quote: GEO_QUOTE,
+      /* 通案 p2~p9 / p30 / p31 原文结构 */
+      shift: GEO_SHIFT,
+      logic: GEO_LOGIC,
+      chaos: GEO_CHAOS,
+      choose: GEO_CHOOSE,
+      asset: GEO_ASSET,
+      sell: GEO_SELL,
       faq: GEO_FAQ,
     });
   });
