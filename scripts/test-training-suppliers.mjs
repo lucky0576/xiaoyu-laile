@@ -204,7 +204,23 @@ console.log(`  数据源：${LOCAL ? '本地 src/data/*.js' : BASE}\n`);
   check('标题', html, '大厂供应商入库');
   check('通用五步', html, 'sp-flow');
   check('分类筛选', html, 'sp-chip');
-  check('空态或列表', html, 'sp-empty');
+
+  const hasEmpty = html.includes('sp-empty');
+  const hasCards = html.includes('sp-card');
+  if (hasEmpty || hasCards) {
+    console.log(`  ✅ 空态或卡片（${hasCards ? '有卡片' : '空态'}）`);
+  } else {
+    fail++;
+    console.log('  ❌ 既没有空态也没有卡片');
+  }
+
+  if (hasCards) {
+    check('卡片显示入库类型', html, 'sp-card-kind');
+    check('按类型筛选条', html, 'sp-filter-kind');
+  } else {
+    skip('卡片显示入库类型');
+    skip('按类型筛选条');
+  }
   check('常备材料', html, '营业执照');
   check('易错点', html, '业绩材料不成组');
   check('免责声明', html, '以对应企业官方最新公告为准');
