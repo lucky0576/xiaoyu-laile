@@ -16419,11 +16419,15 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 
 /* 卡片 logo */
 .sp-card-logo {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  object-fit: contain;
+  width: 46px;
+  height: 46px;
+  /* 圆形：用户要求 logo 是圆圈，不是圆角方框 */
+  border-radius: 50%;
+  object-fit: cover;
   flex-shrink: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e8edf5;
 }
 .sp-card-logo-text {
   display: flex;
@@ -16431,7 +16435,9 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
   justify-content: center;
   background: linear-gradient(150deg, #1a2b4a, #24406b);
   color: #fff;
-  font-size: 13px;
+  font-size: 11px;
+  padding: 3px;
+  line-height: 1.15;
   font-weight: 900;
   letter-spacing: 0.5px;
   line-height: 1.1;
@@ -16444,8 +16450,8 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 .spd-hero-logo {
   width: 64px;
   height: 64px;
-  border-radius: 14px;
-  object-fit: contain;
+  border-radius: 50%;
+  object-fit: cover;
   margin-bottom: 10px;
   background: rgba(255, 255, 255, 0.1);
   padding: 4px;
@@ -16457,9 +16463,149 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #fff;
-  font-size: 18px;
+  font-size: 15px;
+  padding: 4px;
+  line-height: 1.15;
   font-weight: 900;
   letter-spacing: 1px;
+}
+
+/* ==================================================================
+   已收录大厂：圆形徽章墙（不用方框卡片）
+   ================================================================== */
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 18px 10px;
+  margin-top: 18px;
+}
+
+.sp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 2px;
+  text-decoration: none;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 圆形本体 */
+.sp-card-circle {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #fff;
+  border: 2px solid #e8edf5;
+  box-shadow: 0 2px 10px rgba(20, 40, 80, 0.07);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.sp-card:active .sp-card-circle {
+  transform: scale(0.95);
+}
+@media (hover: hover) {
+  .sp-card:hover .sp-card-circle {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(20, 40, 80, 0.13);
+  }
+}
+
+.sp-card-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.sp-card-circle-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(150deg, #1a2b4a, #24406b);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.18;
+  letter-spacing: 0.3px;
+  text-align: center;
+  padding: 8px;
+  word-break: break-all;
+}
+
+/* 门槛难度用外圈颜色表示（不占文字位置） */
+.sp-card.diff-low .sp-card-circle {
+  border-color: #a9e2c6;
+}
+.sp-card.diff-mid .sp-card-circle {
+  border-color: #f0d29b;
+}
+.sp-card.diff-high .sp-card-circle {
+  border-color: #f0b3aa;
+}
+
+.sp-card-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0b1426;
+  text-align: center;
+  line-height: 1.35;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.sp-card-kind {
+  font-size: 9.5px;
+  color: #8595ab;
+  text-align: center;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* 手机：三列紧凑 */
+@media (max-width: 560px) {
+  .sp-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 8px;
+  }
+  .sp-card-circle {
+    width: 64px;
+    height: 64px;
+  }
+  .sp-card-circle-text {
+    font-size: 11.5px;
+    padding: 6px;
+  }
+  .sp-card-name {
+    font-size: 11.5px;
+  }
+}
+
+/* 桌面：最多 6 列，避免圆形被拉太大 */
+@media (min-width: 720px) {
+  .sp-grid {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  }
+  .sp-card-circle {
+    width: 80px;
+    height: 80px;
+  }
+  .sp-card-circle-text {
+    font-size: 14px;
+  }
 }
 
 /* ==== welcome-apple.css ==== */

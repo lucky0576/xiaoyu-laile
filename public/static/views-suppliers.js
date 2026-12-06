@@ -129,32 +129,17 @@ export async function renderSuppliers(ctx, query) {
           ? `<div class="sp-grid">
         ${items
           .map(
-            (x) => `<a class="sp-card" href="#/suppliers/${ui.esc(x.id)}">
-          <div class="sp-card-top">
+            (x) => `<a class="sp-card diff-${ui.esc(x.difficulty || 'mid')}" href="#/suppliers/${ui.esc(x.id)}"
+            title="${ui.esc(x.company)}｜${ui.esc(kindName(x.kind))}｜${ui.esc(diffName(x.difficulty))}">
+          <div class="sp-card-circle">
             ${
               x.logo && /^https?:\/\//i.test(x.logo)
-                ? `<img class="sp-card-logo" src="${ui.esc(x.logo)}" alt="${ui.esc(x.shortName || x.company)}" loading="lazy">`
-                : `<div class="sp-card-logo sp-card-logo-text">${ui.esc(x.logo || (x.shortName || x.company).slice(0, 4))}</div>`
+                ? `<img src="${ui.esc(x.logo)}" alt="${ui.esc(x.shortName || x.company)}" loading="lazy">`
+                : `<span class="sp-card-circle-text">${ui.esc(x.logo || (x.shortName || x.company).slice(0, 4))}</span>`
             }
-            <span class="sp-card-diff ${ui.esc(x.difficulty)}">${ui.esc(diffName(x.difficulty))}</span>
           </div>
-          <div class="sp-card-kind">${ui.esc(kindIcon(x.kind))} ${ui.esc(kindName(x.kind))}</div>
           <div class="sp-card-name">${ui.esc(x.shortName || x.company)}</div>
-          <div class="sp-card-full">${ui.esc(x.company)}</div>
-          <div class="sp-card-meta">
-            <span>${ui.esc(catName(x.category))}</span>
-            ${x.cycle ? `<span>⏱ ${ui.esc(x.cycle)}</span>` : ''}
-          </div>
-          ${
-            (x.scope || []).length
-              ? `<div class="sp-card-tags">${x.scope.slice(0, 3).map((s) => `<span>${ui.esc(s)}</span>`).join('')}</div>`
-              : ''
-          }
-          <div class="sp-card-req">${
-            (x.requirements || []).length
-              ? `${x.requirements.length} 项门槛 · ${(x.materials || []).length} 项材料`
-              : '门槛与材料待补充'
-          }</div>
+          <div class="sp-card-kind">${ui.esc(kindIcon(x.kind))} ${ui.esc(kindName(x.kind))}</div>
         </a>`,
           )
           .join('')}
