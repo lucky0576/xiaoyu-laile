@@ -54,6 +54,7 @@ async function callApi(pathname) {
         meta: g.TRAINING_META,
         stats: g.TRAINING_STATS,
         partnerTypes: g.PARTNER_TYPES,
+        groups: g.TRAINING_GROUPS,
         coopModels: g.COOP_MODELS,
         benefits: g.PARTNER_BENEFITS,
         partnerFlow: g.PARTNER_FLOW,
@@ -131,6 +132,10 @@ console.log(`  数据源：${LOCAL ? '本地 src/data/*.js' : BASE}\n`);
   check('三方分工区', html, 'tr-roles');
   check('我们出产业', html, '产业与项目');
   check('合作对象区', html, 'tr-ptype');
+  check('合作对象含退役军人', html, '退役军人事务');
+  check('定向培养区', html, 'tr-group');
+  check('定向人群-退役军人', html, '🎖️');
+  check('定向人群-成班引导', html, '适合成班学');
   check('高校类型', html, '高校 / 职业院校');
   check('培训机构类型', html, '培训机构');
   check('企业类型', html, '企业');

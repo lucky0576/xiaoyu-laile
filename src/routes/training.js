@@ -26,6 +26,7 @@ import {
   TRAINING_META,
   TRAINING_STATS,
   PARTNER_TYPES,
+  TRAINING_GROUPS,
   COOP_MODELS,
   PARTNER_BENEFITS,
   PARTNER_FLOW,
@@ -76,6 +77,7 @@ export default function registerTrainingRoutes(app) {
       stats: TRAINING_STATS,
       /* 合作主线 */
       partnerTypes: PARTNER_TYPES,
+      groups: TRAINING_GROUPS,
       coopModels: COOP_MODELS,
       benefits: PARTNER_BENEFITS,
       partnerFlow: PARTNER_FLOW,

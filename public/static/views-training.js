@@ -30,6 +30,7 @@ export async function renderTraining(ctx, query) {
   const meta = d.meta || {};
   const stats = d.stats || [];
   const partnerTypes = d.partnerTypes || [];
+  const groups = d.groups || [];
   const coopModels = d.coopModels || [];
   const benefits = d.benefits || [];
   const partnerFlow = d.partnerFlow || [];
@@ -85,6 +86,14 @@ export async function renderTraining(ctx, query) {
       <a class="tr-cta-btn" href="#tr-partner-form">提交合作意向：先聊清双方各出什么 →</a>
       <div class="tr-hero-alt">
         我是个人想学？<a href="#tr-student">直接报名 →</a>
+        ${
+          groups.length
+            ? `<div class="tr-hero-alt2">
+          单位 / 园区 / 协会想组织成班？<a href="#tr-partner-form">谈定向培养 →</a>
+          （含 ${groups.map((g) => ui.esc(g.name)).join('、')}）
+        </div>`
+            : ''
+        }
       </div>
     </section>
 
@@ -135,6 +144,62 @@ export async function renderTraining(ctx, query) {
       </div>
       <div class="tr-note">轻的可以先做一次师资培训或一门课共建，跑通了再谈基地与订单班——不建议一上来签大额框架。</div>
     </section>
+
+    <!-- ③.5 定向培养人群（含退役军人）-->
+    ${
+      groups.length
+        ? `<section class="tr-sec">
+      <div class="tr-sec-tag">定向培养</div>
+      <h2 class="tr-sec-t">这些群体，适合成班学</h2>
+      <div class="tr-note" style="margin-top:4px;margin-bottom:12px">
+        下面这些群体通常是<strong>有组织地成班</strong>，而不是零散报名——
+        单位、园区、协会都可以来谈，成班的效率和政策匹配度都比个人报名高。
+      </div>
+      <div class="tr-groups">
+        ${groups
+          .map(
+            (g) => `<div class="tr-group">
+            <div class="tr-group-head">
+              <span class="tr-group-ico">${ui.esc(g.icon)}</span>
+              <div>
+                <div class="tr-group-name">${ui.esc(g.name)}</div>
+                <div class="tr-group-sub">${ui.esc(g.sub || '')}</div>
+              </div>
+            </div>
+            <div class="tr-group-d">${ui.esc(g.d)}</div>
+
+            ${
+              (g.fit || []).length
+                ? `<div class="tr-group-fit">
+              ${(g.fit || []).map((f) => `<span>${ui.esc(f)}</span>`).join('')}
+            </div>`
+                : ''
+            }
+
+            ${
+              g.trackNote
+                ? `<div class="tr-group-track">📚 ${ui.esc(g.trackNote)}</div>`
+                : ''
+            }
+
+            ${
+              g.policy
+                ? `<div class="tr-group-policy">
+              <div class="tr-group-policy-t">📋 政策支持</div>
+              <div class="tr-group-policy-d">${ui.esc(g.policy)}</div>
+              ${g.policyNote ? `<div class="tr-group-policy-n">${ui.esc(g.policyNote)}</div>` : ''}
+            </div>`
+                : ''
+            }
+
+            <a class="tr-group-cta" href="#tr-partner-form">以单位身份谈成班 →</a>
+          </div>`,
+          )
+          .join('')}
+      </div>
+    </section>`
+        : ''
+    }
 
     <!-- ④ 三方各得什么 -->
     <section class="tr-sec">

@@ -15353,6 +15353,130 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
   letter-spacing: 0.5px;
 }
 
+/* ==================================================================
+   定向培养人群（含退役军人）
+   ================================================================== */
+.tr-groups {
+  display: grid;
+  gap: 12px;
+  margin-top: 4px;
+}
+.tr-group {
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(150deg, #f7fbf8, #eef7f1);
+  border: 1px solid #d5ead9;
+}
+.tr-group-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.tr-group-ico {
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #1f6f3f, #2f8f55);
+  color: #fff;
+  font-size: 21px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tr-group-name {
+  font-size: 16px;
+  font-weight: 900;
+  color: #0b1426;
+  line-height: 1.3;
+}
+.tr-group-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1a9e5f;
+}
+.tr-group-d {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.85;
+  color: #4d5d73;
+}
+.tr-group-fit {
+  margin-top: 9px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tr-group-fit span {
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid #d5ead9;
+  color: #2f7a52;
+  font-size: 10px;
+  line-height: 1.7;
+}
+.tr-group-track {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #fff;
+  border: 1px solid #e2f0e6;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #2b4a38;
+}
+.tr-group-policy {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: #fffdf5;
+  border: 1px dashed #eadfb8;
+}
+.tr-group-policy-t {
+  font-size: 11px;
+  font-weight: 800;
+  color: #a8832a;
+  letter-spacing: 0.3px;
+}
+.tr-group-policy-d {
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.75;
+  color: #6b5f3d;
+}
+.tr-group-policy-n {
+  margin-top: 5px;
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: #9c8f6d;
+}
+.tr-group-cta {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 9px 16px;
+  border-radius: 9px;
+  background: #1f6feb;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+/* Hero 第二条引导 */
+.tr-hero-alt2 {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.tr-hero-alt2 a {
+  color: #7fe0b4;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 /* ==== suppliers.css ==== */
 /* ==================================================================
    大厂供应商入库  #/suppliers  #/suppliers/:id  #/admin-suppliers
