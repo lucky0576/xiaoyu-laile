@@ -55,6 +55,18 @@ export const SUPPLIER_CATEGORIES = [
   { key: 'other', name: '其他', icon: '🏢' },
 ];
 
+/**
+ * 入库类型 —— 这三类经常被混为一谈，但走的是完全不同的口子和材料：
+ *   供应商入库      成为对方的商品/服务供应商，看资质与业绩
+ *   合作伙伴招募    进对方的生态/渠道/集成商库，看行业方案与客户资源
+ *   专家/讲师入库    以个人或厂商专家身份进讲师库，看项目经验与授课能力
+ */
+export const SUPPLIER_KINDS = [
+  { key: 'supplier', name: '供应商入库', icon: '📦', d: '成为对方的商品 / 服务供应商，主要看资质、体系与同类业绩' },
+  { key: 'partner', name: '合作伙伴招募', icon: '🤝', d: '进入对方的生态 / 渠道 / 集成商库，主要看行业方案能力与客户资源' },
+  { key: 'expert', name: '专家 / 讲师入库', icon: '🧑‍🏫', d: '以个人或厂商专家身份进入讲师库，主要看落地项目与授课能力' },
+];
+
 /** 入库难度（页面用颜色区分） */
 export const SUPPLIER_DIFFICULTY = [
   { key: 'low', name: '较容易', desc: '中小供应商有明确机会，主要看资质齐不齐' },
@@ -143,6 +155,7 @@ export const SUPPLIER_IMPORT_DOC = {
     { k: 'company', req: true, d: '企业全称，如「华为技术有限公司」' },
     { k: 'shortName', req: false, d: '简称，列表页显示用，如「华为」' },
     { k: 'category', req: true, d: '分类 key（见分类列表），如 it / energy / auto / soe' },
+    { k: 'kind', req: false, d: '入库类型 key：supplier 供应商 / partner 合作伙伴 / expert 专家讲师（默认 supplier）' },
     { k: 'industry', req: false, d: '自由文本行业描述，如「云计算 / 通信设备」' },
     { k: 'portal', req: false, d: '供应商门户或招标平台地址（http/https）' },
     { k: 'portalNote', req: false, d: '入口说明，如「需先注册招标平台再申请入库」' },
@@ -156,13 +169,14 @@ export const SUPPLIER_IMPORT_DOC = {
     { k: 'note', req: false, d: '备注，如「每年 3 月集中招募」' },
   ],
   tsvSample:
-    'company\tcategory\tportal\tcycle\tdifficulty\tsource\n'
-    + '某某科技有限公司\tsc\tit\thttps://example.com/supplier\t1-3 个月\tmid\t官方供应商招募公告 2026-11',
+    'company\tcategory\tkind\tportal\trequirements\tmaterials\tscope\tflow\tcycle\tdifficulty\tsource\tnote\n'
+    + '某某科技有限公司\tit\tsupplier\thttps://example.com/supplier\t注册资本≥500万;ISO9001\t营业执照;审计报告\t软件服务\t门户注册;资料提交;审核入库\t1-3 个月\tmid\t官方供应商招募公告 2026-11\t全年受理',
   jsonSample: [
     {
       company: '某某集团有限公司',
       shortName: '某某',
       category: 'manufacture',
+      kind: 'supplier',
       industry: '装备制造',
       portal: 'https://example.com/supplier',
       requirements: ['注册资本≥1000万', 'ISO9001', '近3年同类业绩2份'],
@@ -180,6 +194,7 @@ export const SUPPLIER_IMPORT_DOC = {
 export default {
   SUPPLIER_META,
   SUPPLIER_CATEGORIES,
+  SUPPLIER_KINDS,
   SUPPLIER_DIFFICULTY,
   SUPPLIER_FLOW,
   SUPPLIER_MATERIALS,

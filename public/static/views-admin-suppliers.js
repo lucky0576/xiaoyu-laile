@@ -27,6 +27,7 @@ export async function renderAdminSuppliers(ctx) {
   const d = r?.data || r || {};
   const items = d.items || [];
   const categories = d.categories || [];
+  const kinds = d.kinds || [];
   const difficulty = d.difficulty || [];
   const doc = d.importDoc || {};
 
@@ -35,6 +36,9 @@ export async function renderAdminSuppliers(ctx) {
     .join('');
   const diffOpts = difficulty
     .map((x) => `<option value="${ui.esc(x.key)}">${ui.esc(x.name)}</option>`)
+    .join('');
+  const kindOpts = kinds
+    .map((x) => `<option value="${ui.esc(x.key)}">${ui.esc(x.icon)} ${ui.esc(x.name)}</option>`)
     .join('');
 
   const html = `
@@ -107,6 +111,8 @@ export async function renderAdminSuppliers(ctx) {
           <input class="input" id="f-shortName" maxlength="40" placeholder="如 华为"></div>
         <div class="spa-field"><label>分类 <span class="spa-req">*</span></label>
           <select class="input" id="f-category">${catOpts}</select></div>
+        <div class="spa-field"><label>入库类型</label>
+          <select class="input" id="f-kind">${kindOpts}</select></div>
         <div class="spa-field"><label>行业描述</label>
           <input class="input" id="f-industry" maxlength="60" placeholder="如 云计算 / 通信设备"></div>
         <div class="spa-field"><label>入库入口（http/https）</label>
@@ -168,6 +174,7 @@ export async function renderAdminSuppliers(ctx) {
         <div class="spa-row-main">
           <div class="spa-row-name">${ui.esc(x.company)}</div>
           <div class="spa-row-meta">
+            <span>${ui.esc((kinds.find((k) => k.key === (x.kind || 'supplier')) || {}).name || '供应商')}</span>
             <span>${ui.esc((categories.find((c) => c.key === x.category) || {}).name || x.category)}</span>
             <span>门槛 ${(x.requirements || []).length}</span>
             <span>材料 ${(x.materials || []).length}</span>
@@ -255,6 +262,7 @@ export async function renderAdminSuppliers(ctx) {
           company: pick('#f-company'),
           shortName: pick('#f-shortName'),
           category: pick('#f-category'),
+          kind: pick('#f-kind'),
           industry: pick('#f-industry'),
           portal: pick('#f-portal'),
           portalNote: pick('#f-portalNote'),
@@ -325,6 +333,7 @@ export async function renderAdminSuppliers(ctx) {
           set('#f-company', x.company);
           set('#f-shortName', x.shortName);
           set('#f-category', x.category);
+          set('#f-kind', x.kind || 'supplier');
           set('#f-industry', x.industry);
           set('#f-portal', x.portal);
           set('#f-portalNote', x.portalNote);

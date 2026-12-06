@@ -865,3 +865,33 @@
     width: 100%;
   }
 }
+
+/* ---------------- 入库类型标签 ---------------- */
+.sp-card-kind {
+  margin-top: 6px;
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f3f7fd;
+  border: 1px solid #e3ecf9;
+  color: #4a7fc1;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.sp-filter-kind {
+  margin-top: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #eef2f7;
+}
+.sp-chip.kind.on {
+  background: #17915c;
+  border-color: #17915c;
+}
+.spd-kind {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(127, 224, 180, 0.18);
+  color: #7fe0b4;
+  font-weight: 800;
+}

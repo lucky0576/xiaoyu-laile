@@ -29,6 +29,7 @@ export async function renderSuppliers(ctx, query) {
   const m = mr?.data || mr || {};
   const meta = m.meta || {};
   const categories = m.categories || [];
+  const kinds = m.kinds || [];
   const difficulty = m.difficulty || [];
   const flow = m.flow || [];
   const materials = m.materials || [];
@@ -39,10 +40,13 @@ export async function renderSuppliers(ctx, query) {
   const items = l.items || [];
   const total = l.total || 0;
   const byCategory = l.byCategory || {};
+  const byKind = l.byKind || {};
 
   const catName = (k) => (categories.find((c) => c.key === k) || {}).name || '其他';
   const catIcon = (k) => (categories.find((c) => c.key === k) || {}).icon || '🏢';
   const diffName = (k) => (difficulty.find((d) => d.key === k) || {}).name || '有门槛';
+  const kindName = (k) => (kinds.find((x) => x.key === k) || {}).name || '供应商入库';
+  const kindIcon = (k) => (kinds.find((x) => x.key === k) || {}).icon || '📦';
 
   const activeCat = String(query?.category || '');
 
@@ -58,6 +62,7 @@ export async function renderSuppliers(ctx, query) {
       <div class="sp-hero-stats">
         <div class="sp-stat"><div class="sp-stat-n">${total}</div><div class="sp-stat-l">已收录大厂</div></div>
         <div class="sp-stat"><div class="sp-stat-n">${categories.length}</div><div class="sp-stat-l">行业分类</div></div>
+        <div class="sp-stat"><div class="sp-stat-n">${kinds.length}</div><div class="sp-stat-l">入库类型</div></div>
         <div class="sp-stat"><div class="sp-stat-n">${materials.length}</div><div class="sp-stat-l">常备材料</div></div>
       </div>
     </section>
@@ -84,6 +89,24 @@ export async function renderSuppliers(ctx, query) {
       <div class="sp-sec-tag">清单</div>
       <h2 class="sp-sec-t">已收录的大厂入库信息</h2>
 
+      ${
+        kinds.length
+          ? `<div class="sp-filter sp-filter-kind">
+        <a class="sp-chip kind ${!String(query?.kind || '') ? 'on' : ''}" href="#/suppliers">
+          全部类型 <b>${total}</b>
+        </a>
+        ${kinds
+          .map(
+            (x) => `<a class="sp-chip kind ${String(query?.kind || '') === x.key ? 'on' : ''}"
+            href="#/suppliers?kind=${encodeURIComponent(x.key)}">
+            ${ui.esc(x.icon)} ${ui.esc(x.name)}${(byKind[x.key] || 0) ? ` <b>${byKind[x.key]}</b>` : ''}
+          </a>`,
+          )
+          .join('')}
+      </div>`
+          : ''
+      }
+
       <div class="sp-filter">
         <a class="sp-chip ${activeCat === '' ? 'on' : ''}" href="#/suppliers">全部 <b>${total}</b></a>
         ${categories
@@ -106,6 +129,7 @@ export async function renderSuppliers(ctx, query) {
             <span class="sp-card-ico">${catIcon(x.category)}</span>
             <span class="sp-card-diff ${ui.esc(x.difficulty)}">${ui.esc(diffName(x.difficulty))}</span>
           </div>
+          <div class="sp-card-kind">${ui.esc(kindIcon(x.kind))} ${ui.esc(kindName(x.kind))}</div>
           <div class="sp-card-name">${ui.esc(x.shortName || x.company)}</div>
           <div class="sp-card-full">${ui.esc(x.company)}</div>
           <div class="sp-card-meta">
@@ -230,8 +254,10 @@ export async function renderSupplierDetail(ctx, id) {
   const mr = await service.supplierMeta().catch(() => null);
   const m = mr?.data || mr || {};
   const categories = m.categories || [];
+  const kinds = m.kinds || [];
   const difficulty = m.difficulty || [];
   const cat = categories.find((c) => c.key === x.category) || {};
+  const kind = kinds.find((k) => k.key === (x.kind || 'supplier')) || {};
   const diff = difficulty.find((d) => d.key === x.difficulty) || {};
 
   const sect = (title, list) =>
@@ -250,6 +276,7 @@ export async function renderSupplierDetail(ctx, id) {
       <div class="spd-hero-badge">${ui.esc(cat.icon || '🏢')} ${ui.esc(cat.name || '其他')}</div>
       <h1 class="spd-hero-t">${ui.esc(x.company)}</h1>
       <div class="spd-hero-meta">
+        ${kind.name ? `<span class="spd-kind">${ui.esc(kind.icon || '')} ${ui.esc(kind.name)}</span>` : ''}
         ${x.industry ? `<span>${ui.esc(x.industry)}</span>` : ''}
         <span class="spd-diff ${ui.esc(x.difficulty)}">难度：${ui.esc(diff.name || '有门槛')}</span>
         ${x.cycle ? `<span>⏱ 周期约 ${ui.esc(x.cycle)}</span>` : ''}

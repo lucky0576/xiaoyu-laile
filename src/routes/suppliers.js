@@ -22,6 +22,7 @@ import { data, fail, str, num, mustAuth } from './_util.js';
 import {
   SUPPLIER_META,
   SUPPLIER_CATEGORIES,
+  SUPPLIER_KINDS,
   SUPPLIER_DIFFICULTY,
   SUPPLIER_FLOW,
   SUPPLIER_MATERIALS,
@@ -34,6 +35,8 @@ const col = () => db.collection('suppliers');
 
 const CAT_KEYS = new Set(SUPPLIER_CATEGORIES.map((c) => c.key));
 const DIFF_KEYS = new Set(SUPPLIER_DIFFICULTY.map((d) => d.key));
+const KIND_KEYS = new Set(SUPPLIER_KINDS.map((k) => k.key));
+const KIND_NAME = Object.fromEntries(SUPPLIER_KINDS.map((k) => [k.key, k.name]));
 
 function mustAdmin(req) {
   const user = mustAuth(req);
@@ -71,10 +74,14 @@ function normalize(body, existing = {}) {
   const diffRaw = str(body.difficulty, 10);
   const difficulty = DIFF_KEYS.has(diffRaw) ? diffRaw : existing.difficulty || 'mid';
 
+  const kindRaw = str(body.kind, 20);
+  const kind = KIND_KEYS.has(kindRaw) ? kindRaw : existing.kind || 'supplier';
+
   return {
     company,
     shortName: str(body.shortName, 40) || existing.shortName || company.slice(0, 12),
     category,
+    kind,
     industry: str(body.industry, 60) || existing.industry || '',
     portal: safeUrl(body.portal) || existing.portal || '',
     portalNote: str(body.portalNote, 200) || existing.portalNote || '',
@@ -97,6 +104,8 @@ function publicItem(x) {
     company: x.company,
     shortName: x.shortName,
     category: x.category,
+    kind: x.kind || 'supplier',
+    kindName: KIND_NAME[x.kind || 'supplier'] || '供应商入库',
     industry: x.industry,
     portal: x.portal,
     portalNote: x.portalNote,
@@ -149,6 +158,7 @@ export default function registerSupplierRoutes(app) {
     data(res, {
       meta: SUPPLIER_META,
       categories: SUPPLIER_CATEGORIES,
+      kinds: SUPPLIER_KINDS,
       difficulty: SUPPLIER_DIFFICULTY,
       flow: SUPPLIER_FLOW,
       materials: SUPPLIER_MATERIALS,
@@ -161,6 +171,7 @@ export default function registerSupplierRoutes(app) {
   app.get('/api/suppliers', (req, res) => {
     const q = str(req.query.q, 60).toLowerCase();
     const category = str(req.query.category, 30);
+    const kind = str(req.query.kind, 20);
     const difficulty = str(req.query.difficulty, 10);
     const page = Math.max(1, num(req.query.page, 1));
     const pageSize = Math.min(Math.max(1, num(req.query.pageSize, 20)), 100);
@@ -169,6 +180,9 @@ export default function registerSupplierRoutes(app) {
 
     if (category && CAT_KEYS.has(category)) {
       items = items.filter((x) => x.category === category);
+    }
+    if (kind && KIND_KEYS.has(kind)) {
+      items = items.filter((x) => (x.kind || 'supplier') === kind);
     }
     if (difficulty && DIFF_KEYS.has(difficulty)) {
       items = items.filter((x) => x.difficulty === difficulty);
@@ -192,7 +206,12 @@ export default function registerSupplierRoutes(app) {
 
     // 分类计数（基于筛选后的结果，方便显示「共 N 家」）
     const byCategory = {};
-    for (const x of items) byCategory[x.category] = (byCategory[x.category] || 0) + 1;
+    const byKind = {};
+    for (const x of items) {
+      byCategory[x.category] = (byCategory[x.category] || 0) + 1;
+      const k = x.kind || 'supplier';
+      byKind[k] = (byKind[k] || 0) + 1;
+    }
 
     return data(res, {
       items: items.slice(start, start + pageSize).map(publicItem),
@@ -201,6 +220,7 @@ export default function registerSupplierRoutes(app) {
       pageSize,
       pages: Math.max(1, Math.ceil(total / pageSize)),
       byCategory,
+      byKind,
     });
   });
 
@@ -223,6 +243,7 @@ export default function registerSupplierRoutes(app) {
       total: items.length,
       /** 前端录入表单要用 */
       categories: SUPPLIER_CATEGORIES,
+      kinds: SUPPLIER_KINDS,
       difficulty: SUPPLIER_DIFFICULTY,
       importDoc: SUPPLIER_IMPORT_DOC,
     });
