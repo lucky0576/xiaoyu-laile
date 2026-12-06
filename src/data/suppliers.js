@@ -159,6 +159,7 @@ export const SUPPLIER_IMPORT_DOC = {
   fields: [
     { k: 'company', req: true, d: '企业全称，如「华为技术有限公司」' },
     { k: 'shortName', req: false, d: '简称，列表页显示用，如「华为」' },
+    { k: 'logo', req: false, d: 'Logo 文字（如「中移」）或图片 URL（https://…）' },
     { k: 'category', req: true, d: '分类 key（见分类列表），如 it / energy / auto / soe' },
     { k: 'kind', req: false, d: '入库类型 key：supplier 供应商 / partner 合作伙伴 / expert 专家讲师（默认 supplier）' },
     { k: 'industry', req: false, d: '自由文本行业描述，如「云计算 / 通信设备」' },
@@ -180,6 +181,7 @@ export const SUPPLIER_IMPORT_DOC = {
     {
       company: '某某集团有限公司',
       shortName: '某某',
+      logo: '某某',
       category: 'manufacture',
       kind: 'supplier',
       industry: '装备制造',

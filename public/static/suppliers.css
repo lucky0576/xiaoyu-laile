@@ -1056,3 +1056,52 @@
   text-align: center;
   letter-spacing: 0;
 }
+
+/* ==================================================================
+   大厂 Logo（卡片 + 详情）
+   ================================================================== */
+
+/* 卡片 logo */
+.sp-card-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.sp-card-logo-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(150deg, #1a2b4a, #24406b);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  line-height: 1.1;
+  text-align: center;
+  padding: 2px;
+  word-break: break-all;
+}
+
+/* 详情页 logo */
+.spd-hero-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: contain;
+  margin-bottom: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 4px;
+}
+.spd-hero-logo-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}

@@ -109,6 +109,8 @@ export async function renderAdminSuppliers(ctx) {
           <input class="input" id="f-company" maxlength="120" placeholder="如 华为技术有限公司"></div>
         <div class="spa-field"><label>简称（列表显示）</label>
           <input class="input" id="f-shortName" maxlength="40" placeholder="如 华为"></div>
+        <div class="spa-field"><label>Logo（文字或图片 URL）</label>
+          <input class="input" id="f-logo" maxlength="300" placeholder="如 中移 或 https://…/logo.png"></div>
         <div class="spa-field"><label>分类 <span class="spa-req">*</span></label>
           <select class="input" id="f-category">${catOpts}</select></div>
         <div class="spa-field"><label>入库类型</label>
@@ -261,6 +263,7 @@ export async function renderAdminSuppliers(ctx) {
         const body = {
           company: pick('#f-company'),
           shortName: pick('#f-shortName'),
+          logo: pick('#f-logo'),
           category: pick('#f-category'),
           kind: pick('#f-kind'),
           industry: pick('#f-industry'),
@@ -332,6 +335,7 @@ export async function renderAdminSuppliers(ctx) {
           };
           set('#f-company', x.company);
           set('#f-shortName', x.shortName);
+          set('#f-logo', x.logo || '');
           set('#f-category', x.category);
           set('#f-kind', x.kind || 'supplier');
           set('#f-industry', x.industry);

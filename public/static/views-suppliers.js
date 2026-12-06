@@ -131,7 +131,11 @@ export async function renderSuppliers(ctx, query) {
           .map(
             (x) => `<a class="sp-card" href="#/suppliers/${ui.esc(x.id)}">
           <div class="sp-card-top">
-            <span class="sp-card-ico">${catIcon(x.category)}</span>
+            ${
+              x.logo && /^https?:\/\//i.test(x.logo)
+                ? `<img class="sp-card-logo" src="${ui.esc(x.logo)}" alt="${ui.esc(x.shortName || x.company)}" loading="lazy">`
+                : `<div class="sp-card-logo sp-card-logo-text">${ui.esc(x.logo || (x.shortName || x.company).slice(0, 4))}</div>`
+            }
             <span class="sp-card-diff ${ui.esc(x.difficulty)}">${ui.esc(diffName(x.difficulty))}</span>
           </div>
           <div class="sp-card-kind">${ui.esc(kindIcon(x.kind))} ${ui.esc(kindName(x.kind))}</div>
@@ -240,6 +244,13 @@ export async function renderSupplierDetail(ctx, id) {
   const html = `
   <div class="page spd-page">
     <section class="spd-hero">
+      ${
+        x.logo && /^https?:\/\//i.test(x.logo)
+          ? `<img class="spd-hero-logo" src="${ui.esc(x.logo)}" alt="${ui.esc(x.company)}">`
+          : x.logo
+            ? `<div class="spd-hero-logo spd-hero-logo-text">${ui.esc(x.logo)}</div>`
+            : ''
+      }
       <div class="spd-hero-badge">${ui.esc(cat.icon || '🏢')} ${ui.esc(cat.name || '其他')}</div>
       <h1 class="spd-hero-t">${ui.esc(x.company)}</h1>
       <div class="spd-hero-meta">
