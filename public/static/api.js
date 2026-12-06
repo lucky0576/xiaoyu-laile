@@ -645,6 +645,17 @@ export const service = {
 
   /* ---------------- AI 培训（中甲AI 授权招生） ---------------- */
   trainingMeta: () => api.get('/api/training/meta'),
+  /* 机构合作（产学融合，主入口） */
+  trainingPartner: (body) => api.post('/api/training/partner', body || {}),
+  adminTrainingPartners: (q = {}) => {
+    const qs = Object.entries(q)
+      .filter(([, v]) => v !== '' && v !== undefined && v !== null)
+      .map(([k, v]) => k + '=' + encodeURIComponent(v))
+      .join('&');
+    return api.get('/api/admin/training/partners' + (qs ? '?' + qs : ''));
+  },
+  adminTrainingPartnerUpdate: (id, body) => api.put('/api/admin/training/partners/' + id, body || {}),
+  adminTrainingPartnerRemove: (id) => api.del('/api/admin/training/partners/' + id),
   trainingEnroll: (body) => api.post('/api/training/enroll', body || {}),
   adminTrainingList: (q = {}) => {
     const qs = Object.entries(q)

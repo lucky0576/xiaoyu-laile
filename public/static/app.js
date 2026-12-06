@@ -99,6 +99,7 @@ const viewsGeo = lazyView(() => import('./views-geo.js'));
 const viewsTraining = lazyView(() => import('./views-training.js'));
 const viewsSuppliers = lazyView(() => import('./views-suppliers.js'));
 const viewsAdminSuppliers = lazyView(() => import('./views-admin-suppliers.js'));
+const viewsAdminTraining = lazyView(() => import('./views-admin-training.js'));
 const viewsPublish = lazyView(() => import('./views-publish.js'));
 const viewsAccount = lazyView(() => import('./views-account.js'));
 const viewsChat = lazyView(() => import('./views-chat.js'));
@@ -546,6 +547,8 @@ async function resolveView({ segs, query }) {
         : viewsSuppliers.renderSuppliers(ctx, query);
     case 'admin-suppliers':
       return viewsAdminSuppliers.renderAdminSuppliers(ctx, query);
+    case 'admin-training':
+      return viewsAdminTraining.renderAdminTraining(ctx, query);
     case 'admin-wechat-issue':
       return viewsWechatIssue.renderAdminWechatIssue(ctx, query);
     case 'admin-hz-policy':
