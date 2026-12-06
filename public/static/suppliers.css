@@ -895,3 +895,164 @@
   color: #7fe0b4;
   font-weight: 800;
 }
+
+/* ==================================================================
+   通用五步：圆形图标 + 箭头连接
+   ================================================================== */
+.sp-steps {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  margin-top: 18px;
+  padding: 0 2px;
+}
+
+/* 单步：圆形 + 标题 + 描述 */
+.sp-step {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  padding: 0 4px;
+}
+
+/* 圆形图标 */
+.sp-step-circle {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #eef6ff, #dbeafe);
+  border: 2px solid #c7ddff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(31, 111, 235, 0.1);
+}
+.sp-step-ico {
+  font-size: 24px;
+  line-height: 1;
+}
+/* 序号小徽标 */
+.sp-step-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: #1f6feb;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 20px;
+  text-align: center;
+  border: 2px solid #fff;
+  letter-spacing: 0;
+}
+
+/* 箭头 */
+.sp-steps-arrow {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  /* 与圆形垂直居中：圆形 58px，箭头本身约 20px → 偏移让箭头落在圆心 */
+  margin-top: 19px;
+  color: #b9cdea;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+.sp-step-t {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #0b1426;
+  line-height: 1.45;
+  margin-bottom: 4px;
+}
+.sp-step-d {
+  font-size: 10.5px;
+  line-height: 1.65;
+  color: #8595ab;
+}
+
+/* 平板：缩小圆形 */
+@media (max-width: 760px) {
+  .sp-step-circle {
+    width: 50px;
+    height: 50px;
+  }
+  .sp-step-ico {
+    font-size: 20px;
+  }
+  .sp-steps-arrow {
+    margin-top: 15px;
+    font-size: 15px;
+  }
+  .sp-step-t {
+    font-size: 11.5px;
+  }
+  .sp-step-d {
+    font-size: 10px;
+  }
+}
+
+/* 手机：改成竖排（箭头转向下） */
+@media (max-width: 560px) {
+  .sp-steps {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 14px;
+  }
+  .sp-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    text-align: left;
+    padding: 0;
+  }
+  .sp-step-circle {
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    margin: 0;
+  }
+  .sp-step-ico {
+    font-size: 19px;
+  }
+  .sp-step > .sp-step-t,
+  .sp-step > .sp-step-d {
+    /* 标题和描述挤在圆形右侧 */
+    margin: 0;
+  }
+  .sp-step {
+    flex-wrap: wrap;
+  }
+  .sp-step-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .sp-steps-arrow {
+    margin: 6px 0 6px 22px;
+    transform: rotate(90deg);
+    font-size: 14px;
+  }
+}
+
+/* ---------------- 编号圆角徽标（通用，供列表/材料复用）---------------- */
+.sp-no-round {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #eef4ff;
+  color: #1f6feb;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 24px;
+  text-align: center;
+  letter-spacing: 0;
+}

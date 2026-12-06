@@ -201,8 +201,13 @@ console.log(`  数据源：${LOCAL ? '本地 src/data/*.js' : BASE}\n`);
   const html = out.content;
 
   console.log(`③ 大厂入库页  HTML ${html.length}`);
-  check('标题', html, '大厂供应商入库');
-  check('通用五步', html, 'sp-flow');
+  check('标题（新文案）', html, '入驻大厂供应商');
+  check('标题副句', html, '让你的企业起飞');
+  check('通用五步-容器', html, 'sp-steps');
+  check('五步圆形图标', html, 'sp-step-circle');
+  check('五步序号徽标', html, 'sp-step-badge');
+  check('五步箭头连接', html, 'sp-steps-arrow');
+  check('五步首步图标', html, '🔍');
   check('分类筛选', html, 'sp-chip');
 
   const hasEmpty = html.includes('sp-empty');
@@ -221,7 +226,10 @@ console.log(`  数据源：${LOCAL ? '本地 src/data/*.js' : BASE}\n`);
     skip('卡片显示入库类型');
     skip('按类型筛选条');
   }
-  check('常备材料', html, '营业执照');
+  /* 按 DOM 类名判断，别用正文文案——「几乎每家都要」也是五步第一步描述里的一句话 */
+  check('已移除-常备材料区块', html, 'sp-materials', false);
+  check('已移除-常见门槛区块', html, 'sp-thresholds', false);
+  check('已移除-门槛小标题', html, '大厂通常卡这几项', false);
   check('易错点', html, '业绩材料不成组');
   check('免责声明', html, '以对应企业官方最新公告为准');
   check('无 undefined', html, 'undefined', false);

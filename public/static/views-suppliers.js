@@ -63,7 +63,6 @@ export async function renderSuppliers(ctx, query) {
         <div class="sp-stat"><div class="sp-stat-n">${total}</div><div class="sp-stat-l">已收录大厂</div></div>
         <div class="sp-stat"><div class="sp-stat-n">${categories.length}</div><div class="sp-stat-l">行业分类</div></div>
         <div class="sp-stat"><div class="sp-stat-n">${kinds.length}</div><div class="sp-stat-l">入库类型</div></div>
-        <div class="sp-stat"><div class="sp-stat-n">${materials.length}</div><div class="sp-stat-l">常备材料</div></div>
       </div>
     </section>
 
@@ -71,13 +70,19 @@ export async function renderSuppliers(ctx, query) {
     <section class="sp-sec">
       <div class="sp-sec-tag">通用路径</div>
       <h2 class="sp-sec-t">不管进哪家，都走这五步</h2>
-      <div class="sp-flow">
+      <div class="sp-steps">
         ${flow
           .map(
-            (f) => `<div class="sp-flow-step">
-            <div class="sp-flow-no">${ui.esc(f.no)}</div>
-            <div class="sp-flow-t">${ui.esc(f.t)}</div>
-            <div class="sp-flow-d">${ui.esc(f.d)}</div>
+            (f, i) => `${i > 0 ? '<div class="sp-steps-arrow" aria-hidden="true">→</div>' : ''}
+          <div class="sp-step">
+            <div class="sp-step-circle">
+              <span class="sp-step-ico">${ui.esc(f.icon || f.no)}</span>
+              <span class="sp-step-badge">${ui.esc(f.no)}</span>
+            </div>
+            <div class="sp-step-text">
+              <div class="sp-step-t">${ui.esc(f.t)}</div>
+              <div class="sp-step-d">${ui.esc(f.d)}</div>
+            </div>
           </div>`,
           )
           .join('')}
@@ -155,48 +160,10 @@ export async function renderSuppliers(ctx, query) {
         <div class="sp-empty-t">${ui.esc(meta.emptyHint || '资料整理中，第一批条目即将上线')}</div>
         <div class="sp-empty-d">
           运营正在收集各家的供应商招募公告与准入要求，录入后会出现在这里。<br>
-          在等待期间，可以先看下面的<b>常备材料清单</b>和<b>易错点</b>——这些不管进哪家都用得上。
+          在等待期间，可以先看下面的<b>通用五步</b>和<b>六个易错点</b>——这些不管进哪家都用得上。
         </div>
       </div>`
       }
-    </section>
-
-    <!-- ④ 常备材料 -->
-    <section class="sp-sec">
-      <div class="sp-sec-tag">先备料</div>
-      <h2 class="sp-sec-t">这 ${materials.length} 样，几乎每家都要</h2>
-      <div class="sp-materials">
-        ${materials
-          .map(
-            (x, i) => `<div class="sp-material">
-            <span class="sp-material-no">${String(i + 1).padStart(2, '0')}</span>
-            <div>
-              <div class="sp-material-t">${ui.esc(x.t)}</div>
-              <div class="sp-material-d">${ui.esc(x.d)}</div>
-            </div>
-          </div>`,
-          )
-          .join('')}
-      </div>
-    </section>
-
-    <!-- ⑤ 常见门槛 -->
-    <section class="sp-sec">
-      <div class="sp-sec-tag">门槛</div>
-      <h2 class="sp-sec-t">大厂通常卡这几项</h2>
-      <div class="sp-thresholds">
-        ${thresholds
-          .map(
-            (x) => `<div class="sp-threshold">
-            <div class="sp-threshold-k">${ui.esc(x.k)}</div>
-            <div class="sp-threshold-d">${ui.esc(x.d)}</div>
-          </div>`,
-          )
-          .join('')}
-      </div>
-      <div class="sp-note">
-        具体数值每家不同，且会随采购品类调整。看上面对应大厂的条目，或查该企业官方供应商招募公告。
-      </div>
     </section>
 
     <!-- ⑥ 易错点 -->
