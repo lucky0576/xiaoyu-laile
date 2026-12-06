@@ -11,7 +11,7 @@
 用法：
     python scripts/make-bp-torch.py
 输出：
-    growth/火炬大赛BP/【数字经济+杭州小鱼来了科技有限公司+卢云】商业计划书.pptx
+    growth/火炬大赛BP/【数字经济+杭州硕鱼科技有限公司+卢云】商业计划书.pptx
 """
 
 import os
@@ -27,7 +27,7 @@ from pptx.util import Inches, Pt, Emu
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(os.path.dirname(ROOT), "bp-shots")
 OUT_DIR = os.path.join(ROOT, "growth", "火炬大赛BP")
-OUT_FILE = os.path.join(OUT_DIR, "【数字经济+杭州小鱼来了科技有限公司+卢云】商业计划书.pptx")
+OUT_FILE = os.path.join(OUT_DIR, "【数字经济+杭州硕鱼科技有限公司+卢云】商业计划书.pptx")
 
 # ---------------- 主题 ----------------
 NAVY = RGBColor(0x0B, 0x1F, 0x3A)
@@ -293,7 +293,7 @@ def build():
         color=RGBColor(0x9E, 0xC5, 0xFF),
         spacing=1.3,
     )
-    text(slide, Inches(0.9), Inches(5.05), Inches(6), Inches(0.35), "杭州小鱼来了科技有限公司", size=15, bold=True, color=WHITE)
+    text(slide, Inches(0.9), Inches(5.05), Inches(6), Inches(0.35), "杭州硕鱼科技有限公司", size=15, bold=True, color=WHITE)
     text(slide, Inches(0.9), Inches(5.45), Inches(6), Inches(0.35), "汇报人：卢云（创始人兼 CEO）   2026 年 11 月", size=12, color=RGBColor(0xC9, 0xD6, 0xE8))
     text(slide, Inches(0.9), Inches(6.15), Inches(6.5), Inches(0.35), "产品体验：https://xiaoyulaile.online", size=13, bold=True, color=WHITE)
     text(slide, Inches(0.9), Inches(6.55), Inches(6.5), Inches(0.35), "测试账号：13800001234 / demo123456", size=11, color=RGBColor(0xC9, 0xD6, 0xE8))

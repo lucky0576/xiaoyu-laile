@@ -232,7 +232,7 @@ export const HZ_CAPS = [
   {
     id: "hz-c12",
     seq: 12,
-    company: "杭州小鱼来了科技有限公司",
+    company: "杭州硕鱼科技有限公司",
     project: "产品产业信息平台（Web/PWA/微信）",
     category: "finance",
     categoryRaw: "商业消费",

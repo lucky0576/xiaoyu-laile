@@ -1,7 +1,7 @@
 # Xiaoyu Laile (小鱼来了) — Investor One-Pager & Business Plan
 
 > Prepared: 2026-11-05 · Version 1.0
-> Operator: Xiaoyu Laile Technology Co., Ltd. (小鱼来了科技有限公司)
+> Operator: Xiaoyu Laile Technology Co., Ltd. (杭州硕鱼科技有限公司)
 > Website: https://www.xiaoyulaile.icu
 > Contact: service@xiaoyulaile.online · +86 134 5669 3544
 
@@ -194,7 +194,7 @@ cannot copy without a physical presence.
 ## 12. Contact
 
 ```
-Operator : Xiaoyu Laile Technology Co., Ltd. (小鱼来了科技有限公司)
+Operator : Xiaoyu Laile Technology Co., Ltd. (杭州硕鱼科技有限公司)
 Website  : https://www.xiaoyulaile.icu
 Email    : service@xiaoyulaile.online
 Phone    : +86 134 5669 3544
