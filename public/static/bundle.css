@@ -16448,13 +16448,17 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 
 /* 详情页 logo */
 .spd-hero-logo {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  object-fit: cover;
-  margin-bottom: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  padding: 4px;
+  /* 详情页空间大，横版 logo 用自适应宽度的圆角块更清楚 */
+  display: block;
+  width: auto;
+  max-width: 160px;
+  height: 52px;
+  object-fit: contain;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  background: #fff;
+  padding: 6px 10px;
+  box-sizing: content-box;
 }
 .spd-hero-logo-text {
   display: flex;
@@ -16518,10 +16522,13 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 }
 
 .sp-card-circle img {
+  /* contain 而不是 cover：横版 logo 不能被裁成方块 */
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
+  padding: 10px;
+  box-sizing: border-box;
 }
 .sp-card-circle-text {
   display: flex;

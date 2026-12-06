@@ -20,6 +20,15 @@
 import { service } from './api.js';
 import * as ui from './ui.js';
 
+/**
+ * logo 字段是图片还是文字？
+ * 支持三种：http(s) 外链、站内绝对路径 /static/...、其余当文字处理。
+ */
+function isImgLogo(v) {
+  const s = String(v || '').trim();
+  return /^https?:\/\//i.test(s) || s.startsWith('/');
+}
+
 export async function renderSuppliers(ctx, query) {
   const [mr, lr] = await Promise.all([
     service.supplierMeta().catch(() => null),
@@ -133,7 +142,7 @@ export async function renderSuppliers(ctx, query) {
             title="${ui.esc(x.company)}｜${ui.esc(kindName(x.kind))}｜${ui.esc(diffName(x.difficulty))}">
           <div class="sp-card-circle">
             ${
-              x.logo && /^https?:\/\//i.test(x.logo)
+              isImgLogo(x.logo)
                 ? `<img src="${ui.esc(x.logo)}" alt="${ui.esc(x.shortName || x.company)}" loading="lazy">`
                 : `<span class="sp-card-circle-text">${ui.esc(x.logo || (x.shortName || x.company).slice(0, 4))}</span>`
             }
@@ -230,7 +239,7 @@ export async function renderSupplierDetail(ctx, id) {
   <div class="page spd-page">
     <section class="spd-hero">
       ${
-        x.logo && /^https?:\/\//i.test(x.logo)
+        isImgLogo(x.logo)
           ? `<img class="spd-hero-logo" src="${ui.esc(x.logo)}" alt="${ui.esc(x.company)}">`
           : x.logo
             ? `<div class="spd-hero-logo spd-hero-logo-text">${ui.esc(x.logo)}</div>`
