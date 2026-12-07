@@ -120,21 +120,75 @@ for i in $(seq 1 20); do
 done
 [ "$CODE" = "200" ] || log "  ⚠️ /api/health 非 200（$CODE）"
 
-# ================================================================ 5 nginx
-log "⑤ 配置 nginx"
+# ================================================================ 5 反向代理
+# 2026-12-07 实测：新服务器 110.40.188.37 上已经在跑 Caddy，
+# 且已为 xiaoyulaile.icu 配了站点（Host 命中时 308 跳 https）。
+# 所以优先沿用 Caddy，不硬塞 nginx 进去打架。
+log "⑤ 配置反向代理"
 DOMAIN=$(grep -E '^SITE_DOMAIN=' .env | cut -d= -f2 | tr -d '[:space:]')
-CERT_DIR=/etc/nginx/ssl
-mkdir -p "$CERT_DIR" /var/www/certbot
-
-# 证书名优先用 SITE_DOMAIN 去掉 www
 CERT_BASE="${DOMAIN#www.}"
 
-if [ ! -f "$CERT_DIR/${CERT_BASE}.pem" ]; then
-  log "  ⚠️ 没找到 $CERT_DIR/${CERT_BASE}.pem"
-  log "     先在腾讯云申请免费证书，把 pem/key 放到 $CERT_DIR/"
-  log "     （或改用 certbot 申请，见 docs/腾讯云迁移方案.md）"
-  log "     先写一份仅 80 端口的配置，证书到位后再切换"
-  cat > /etc/nginx/sites-available/xiaoyu-laile <<NGINX
+if command -v caddy >/dev/null 2>&1 && systemctl is-active --quiet caddy 2>/dev/null; then
+  log "  检测到 Caddy 正在运行 → 用 Caddy（自动 HTTPS，不需要手工证书）"
+  CADDYFILE=/etc/caddy/Caddyfile
+  if [ ! -f "$CADDYFILE" ]; then
+    log "  ⚠️ 找不到 $CADDYFILE，先备份后新建"
+    mkdir -p /etc/caddy
+    echo '# 由 migrate-import.sh 创建' > "$CADDYFILE"
+  else
+    cp "$CADDYFILE" "${CADDYFILE}.bak.$(date +%Y%m%d%H%M%S)"
+    log "  已备份 $CADDYFILE"
+    # 去掉旧的同域名 site block（粗略：删掉以该域名开头的块）
+    log "  ⚠️ 若旧配置里已有 $DOMAIN 的 site block，请手工核对 $CADDYFILE"
+  fi
+
+  cat > /etc/caddy/sites-xyll.caddy <<CADDY
+${DOMAIN}, www.${DOMAIN} {
+	encode gzip zstd
+	request_body {
+		max_size 100MB
+	}
+	reverse_proxy 127.0.0.1:8787 {
+		header_up Host {host}
+		flush_interval -1
+	}
+	@headers {
+		header Strict-Transport-Security *
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}
+CADDY
+
+  # 把 sites 目录纳入主 Caddyfile（只加一次）
+  if ! grep -q 'sites-xyll.caddy' "$CADDYFILE" 2>/dev/null; then
+    printf '\nimport /etc/caddy/sites-xyll.caddy\n' >> "$CADDYFILE"
+    log "  已在 Caddyfile 里 import sites-xyll.caddy"
+  fi
+
+  if caddy validate --config "$CADDYFILE" >/dev/null 2>&1; then
+    systemctl reload caddy && log "  Caddyfile 校验通过并已重载"
+  else
+    log "  ❌ Caddyfile 校验失败："
+    caddy validate --config "$CADDYFILE" 2>&1 | tail -10 | sed 's/^/    /'
+  fi
+
+  log "  ℹ️ Caddy 用的是自动 HTTPS（Let's Encrypt / ZeroSSL）"
+  log "     前提：DNS 的 $DOMAIN 必须指向本机公网 IP，否则签发会失败"
+  log "     不想等自动签发，也可以换成本地证书（见 docs/腾讯云迁移方案.md）"
+
+else
+  log "  没检测到 Caddy → 用 nginx"
+  CERT_DIR=/etc/nginx/ssl
+  mkdir -p "$CERT_DIR"
+
+  if [ ! -f "$CERT_DIR/${CERT_BASE}.pem" ]; then
+    log "  ⚠️ 没找到 $CERT_DIR/${CERT_BASE}.pem"
+    log "     先在腾讯云申请免费证书放到该路径（见 迁移人工待办清单.md 阶段 1）"
+    log "     先写一份仅 80 端口的配置"
+    cat > /etc/nginx/sites-available/xiaoyu-laile <<NGINX
 server {
     listen 80;
     server_name ${DOMAIN} ${CERT_BASE} www.${CERT_BASE};
@@ -148,9 +202,9 @@ server {
     }
 }
 NGINX
-else
-  log "  找到证书，写 HTTPS 配置"
-  cat > /etc/nginx/sites-available/xiaoyu-laile <<NGINX
+  else
+    log "  找到证书，写 HTTPS 配置"
+    cat > /etc/nginx/sites-available/xiaoyu-laile <<NGINX
 server {
     listen 80;
     server_name ${DOMAIN} ${CERT_BASE} www.${CERT_BASE};
@@ -160,14 +214,11 @@ server {
 server {
     listen 443 ssl http2;
     server_name ${DOMAIN} ${CERT_BASE} www.${CERT_BASE};
-
     ssl_certificate     ${CERT_DIR}/${CERT_BASE}.pem;
     ssl_certificate_key ${CERT_DIR}/${CERT_BASE}.key;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_session_cache shared:SSL:10m;
-
     client_max_body_size 100m;
-
     location / {
         proxy_pass http://127.0.0.1:8787;
         proxy_set_header Host \$host;
@@ -178,17 +229,16 @@ server {
     }
 }
 NGINX
-fi
+  fi
 
-ln -sf /etc/nginx/sites-available/xiaoyu-laile /etc/nginx/sites-enabled/xiaoyu-laile
-# 老站点的配置如果一起带来了，先禁掉避免 server_name 冲突
-[ -L /etc/nginx/sites-enabled/ip-redirect ] && rm -f /etc/nginx/sites-enabled/ip-redirect
-
-nginx -t 2>&1 | sed 's/^/    /'
-if nginx -t >/dev/null 2>&1; then
-  systemctl reload nginx && log "  nginx 已重载"
-else
-  log "  ❌ nginx 配置有错，先修再 reload"
+  ln -sf /etc/nginx/sites-available/xiaoyu-laile /etc/nginx/sites-enabled/xiaoyu-laile
+  [ -L /etc/nginx/sites-enabled/ip-redirect ] && rm -f /etc/nginx/sites-enabled/ip-redirect
+  nginx -t 2>&1 | sed 's/^/    /'
+  if nginx -t >/dev/null 2>&1; then
+    systemctl reload nginx && log "  nginx 已重载"
+  else
+    log "  ❌ nginx 配置有错"
+  fi
 fi
 
 # ================================================================ 6 定时任务
@@ -221,14 +271,14 @@ cat <<EOF | tee -a "$LOG"
 
 接下来手工做（脚本做不了）：
 
-  1) 用 IP + Host 头验证，先不动 DNS：
-       curl -I -H "Host: $DOMAIN" https://<服务器IP>/
+  1) 用 IP + Host 头验证（Caddy 会 308 跳 https，跟不到就用 http）：
+       curl -I -H "Host: $DOMAIN" http://<服务器IP>/
 
   2) 微信后台改配置（IP 白名单 / JS 安全域名 / 网页授权域名 / 业务域名）
      ⚠️ 微信域名校验靠根目录的 MP_verify_*.txt 文件，
         当前旧服务器上没有这个文件，需要先在微信后台下载再放上来。
 
-  3) DNS 切 A 记录到本机 IP
+  3) DNS 切 A 记录到本机 IP —— 这一步之后 Caddy 才会自动签出证书
 
   4) 提交公安联网备案
 
