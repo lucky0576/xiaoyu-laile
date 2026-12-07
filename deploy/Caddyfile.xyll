@@ -1,0 +1,70 @@
+# 小鱼来了 · 独立 Caddy 站点配置
+#
+# 为什么单独一个 Caddy 实例：
+#   110.40.188.37 上已经跑着 DSH 自己的 Caddy（caddy.service），
+#   它的 /etc/caddy/Caddyfile 是 dsh-webui 自动生成的，文件头写着
+#   「Managed by dsh-webui — 勿手改」，改它会在 DSH 改设置时被覆盖，
+#   而且可能把用户的 DSH 面板搞挂。
+#
+#   所以这个站用**独立的 Caddy 实例**：
+#     · 配置文件 /etc/caddy-xyll/Caddyfile（本文件）
+#     · 数据目录 /var/lib/caddy-xyll
+#     · 服务名 caddy-xyll.service
+#     · 只监听 443（80 被 DSH 的 Caddy 占着）
+#     · TLS 用 TLS-ALPN-01 挑战签发，不需要 80 端口
+#
+#   DSH 的 Caddy 在 80 端口对任意域名都做 308 → https://<host>/，
+#   所以 HTTP→HTTPS 跳转不用我们管，恰好由它完成。
+#
+# 前置条件：
+#   1. 腾讯云安全组放行 443（当前只放行了 22 / 80 / 15730）
+#   2. DNS 的 xiaoyulaile.icu 与 www.xiaoyulaile.icu 都指向本机
+
+{
+	admin off
+	# 证书数据单独放，避免和 DSH 那个 Caddy 抢
+	storage file_system /var/lib/caddy-xyll
+	servers {
+		protocols h1 h2
+	}
+}
+
+# 主域名 + www，两个都签证书
+xiaoyulaile.icu,
+www.xiaoyulaile.icu {
+	encode gzip zstd
+
+	request_body {
+		max_size 120MB
+	}
+
+	# 反向代理到本机的 Node 应用
+	reverse_proxy 127.0.0.1:8787 {
+		header_up Host {host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		# 上传大文件 / 视频合成接口可能跑得久
+		flush_interval -1
+		transport http {
+			read_timeout 300s
+			write_timeout 300s
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	log {
+		output file /var/log/caddy-xyll/access.log {
+			roll_size 20MiB
+			roll_keep 5
+			roll_keep_for 168h
+		}
+		format console
+	}
+}

@@ -9,6 +9,12 @@
 #   bash scripts/migrate-export.sh --dry-run    # 彩排：不产出包，只核对清单与体积
 #   bash scripts/migrate-export.sh --with-backup # 额外带上最近 2 份本地备份（多约 1G）
 #
+# ⚠️ tar --exclude 的坑（2026-12-07 踩过）：
+#   `--exclude='data'` 会同时排除 **src/data/**（应用的数据模块目录），
+#   结果新服务器启动报 ERR_MODULE_NOT_FOUND: src/data/news-sources.js。
+#   要只排除顶层的 data/，写 `--exclude='./data'`（带 ./ 前缀）。
+#   本脚本的 TARGETS 是显式列路径，不受影响；但手工 tar 整站时一定要注意。
+#
 # 关于要不要停服务（2026-12-07 复核 db.js 后更正）：
 #   db.js 的写入是「临时文件 + 原子 rename」（src/store/db.js:182-185），
 #   所以服务在跑的时候读 data/collections/*.json，

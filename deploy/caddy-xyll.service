@@ -1,0 +1,23 @@
+[Unit]
+Description=Caddy for xiaoyulaile.icu (independent of DSH's caddy.service)
+After=network.target
+# 别和 DSH 的 caddy.service 混在一起
+Conflicts=caddy.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+# 独立的配置与数据目录
+ExecStartPre=/usr/bin/caddy validate --config /etc/caddy-xyll/Caddyfile
+ExecStart=/usr/bin/caddy run --config /etc/caddy-xyll/Caddyfile --adapter caddyfile
+ExecReload=/usr/bin/caddy reload --config /etc/caddy-xyll/Caddyfile --adapter caddyfile
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=1048576
+
+# 证书与日志目录需要可写
+ReadWritePaths=/var/lib/caddy-xyll /var/log/caddy-xyll
+
+[Install]
+WantedBy=multi-user.target
