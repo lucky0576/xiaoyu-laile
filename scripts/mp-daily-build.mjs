@@ -118,14 +118,79 @@ export function amountWan(text) {
 
 const PRIORITY_CITIES = ['杭州市', '宁波市', '绍兴市', '温州市', '嘉兴市', '台州市'];
 
-/** 头条评分：金额是主信号，可信度和本地城市加权 */
+/**
+ * 转载标题的常见尾巴：末尾的 [招标代理公司]、【来源】 等。
+ * 正文里留着无所谓，做头条/标题时要摘掉，否则读者先看到一串公司名。
+ */
+function cleanTitle(s) {
+  let t = String(s || '').replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < 3; i += 1) {
+    const next = t.replace(/[\[【][^\]】]{0,40}[\]】]\s*$/, '').trim();
+    if (next === t) break;
+    t = next;
+  }
+  // 长括号里多是技术参数（病毒名、型号清单）：整段无嵌套时才删。
+  // 有嵌套的别硬删（「（…(HBV DNA)…）」删一半会变成断句），交给 shortTitle 在括号处截断。
+  t = t.replace(/（[^（）]{12,}）/g, '').replace(/\([^()]{12,}\)/g, '');
+  // 各地交易网的标题尾巴：「…中标候选人公示第1次公示175822」
+  t = t.replace(/第\d+次公示\d*$/, '').trim();
+  return t.replace(/^关于/, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+/** 公告类尾缀：「公开招标公告」「中标结果公告」……做标题时摘掉更像人话 */
+function stripAnnouncementSuffix(s) {
+  let t = cleanTitle(s).replace(/[（(][^）)]{0,20}[）)]\s*$/, '').trim();
+  t = t.replace(/(公开招标公告|招标公告|中标结果公告|中标公告|成交公告|采购公告|竞价公告|更正公告|变更公告|终止公告|澄清公告|结果公告|合同公告|候选人公示|公示)\s*$/, '').trim();
+  return t.replace(/的\s*$/, '').replace(/[，,、。；;：:]\s*$/, '').trim();
+}
+
+/** 给「头条」用的短名：先摘尾缀，还是太长就在括号处断开（括号后基本是规格参数） */
+function shortTitle(s, n) {
+  let t = stripAnnouncementSuffix(s);
+  if (t.length > n) {
+    const cut = t.search(/[（(]/);
+    if (cut >= 4) t = t.slice(0, cut).trim();
+  }
+  t = t.replace(/[，,、。；;：:]\s*$/, '').trim();
+  return t.length > n ? clipNice(t, n) : t;
+}
+
+/**
+ * 类型短标：招标公告是绝大多数，不标；其余必须标出来。
+ * 为什么必须有：摘掉「终止公告」尾缀后，一条终止公告会读成正常项目 —— 那就是误导。
+ */
+function typeTag(it) {
+  const t = String(it?.typeName || it?.type || '');
+  if (!t || t === '招标公告') return '';
+  if (/中标|结果|成交/.test(t)) return '〔中标〕';
+  if (/更正|变更/.test(t)) return '〔更正〕';
+  if (/终止|中止|废标|流标/.test(t)) return '〔终止〕';
+  if (/竞争性磋商|磋商/.test(t)) return '〔磋商〕';
+  if (/竞争性谈判|谈判/.test(t)) return '〔谈判〕';
+  if (/询价/.test(t)) return '〔询价〕';
+  if (/采购/.test(t)) return '〔采购〕';
+  if (/竞价/.test(t)) return '〔竞价〕';
+  return `〔${cleanTitle(t).slice(0, 4)}〕`;
+}
+
+/**
+ * 更正/终止/废标/流标这类不是「新机会」，顶上头条会误导读者，重罚排到最后。
+ * 2026-12-07 就是一条「杭州三院污水处理系统更正公告」拿了头条，故加此判据。
+ */
+const NOISE_RE = /(更正公告|变更公告|终止公告|中止公告|延期公告|废标|流标|澄清|补遗)/;
+function isNoise(it) {
+  return NOISE_RE.test(String(it?.title || ''));
+}
+
+/** 头条评分：金额是主信号，可信度和本地城市加权；更正/终止类重罚 */
 function headlineScore(it) {
   const blob = `${it.title || ''} ${it.subtitle || ''} ${it.summary || ''}`;
   const amount = amountWan(blob);
   const rel = Number(it?.reliability?.score) || 0;
   const city = it?.cities?.[0]?.name || '';
   const local = PRIORITY_CITIES.includes(city) ? 1 : 0;
-  return { amount, rel, local, score: amount + rel * 20 + local * 400 };
+  const noise = isNoise(it);
+  return { amount, rel, local, noise, score: (noise ? -1e6 : 0) + amount + rel * 20 + local * 400 };
 }
 
 function pickHeadline(items, forcedId) {
@@ -150,7 +215,8 @@ function cityOf(it) {
 
 /** 速览：排除头条后按城市轮流取，保证城市多样 */
 function pickBriefs(items, headline, max) {
-  const rest = items.filter((i) => i.id !== headline?.id);
+  // 更正/终止/废标不进速览：它们不是「新机会」，混在项目里只会误导
+  const rest = items.filter((i) => i.id !== headline?.id && !isNoise(i));
   const byCity = new Map();
   for (const it of rest) {
     const c = cityOf(it);
@@ -196,6 +262,24 @@ function clip(s, n) {
   return t.length > n ? `${t.slice(0, n)}…` : t;
 }
 
+/** 截断时尽量在标点/连接词处收口，别断成「…建设项目工程污水处理系统更…」这种半截 */
+function clipNice(s, n) {
+  const t = String(s || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= n) return t;
+  const head = t.slice(0, n);
+  const floor = Math.floor(n * 0.6);
+  const punct = Math.max(
+    head.lastIndexOf('、'), head.lastIndexOf('，'), head.lastIndexOf('。'),
+    head.lastIndexOf('（'), head.lastIndexOf('('), head.lastIndexOf('·'),
+  );
+  if (punct >= floor) return head.slice(0, punct);
+  const link = Math.max(
+    head.lastIndexOf('的'), head.lastIndexOf('及'), head.lastIndexOf('与'), head.lastIndexOf('和'),
+  );
+  if (link >= floor) return head.slice(0, link + 1);
+  return `${head}…`;
+}
+
 /** 按句号截断，别把头条正文断在半句话上（平台 summary 本身就可能是半截，这里兜住） */
 function clipSentence(s, n) {
   const t = String(s || '').replace(/\s+/g, ' ').trim();
@@ -212,10 +296,12 @@ function makeTitle({ date, items, headline }) {
   const total = items.length;
   const amount = headline ? headlineScore(headline).amount : 0;
   const cities = new Set(items.map(cityOf));
-  const head = amount
-    ? `${fmtMoney(amount)}项目领衔`
-    : clip(headline?.title || '今日更新', 18);
-  const t = `${cnDate(date)}招投标速览｜${head}，${total} 条新公告（${cities.size} 城）`;
+  // 有金额就拿金额当钩子；没有金额时（当天全是代理公司发的采购公告）
+  // 硬塞一条被截断的项目名更像乱码，直接说清条数与覆盖面。
+  const prefix = `${cnDate(date)}招投标速览｜`;
+  const t = amount
+    ? `${prefix}${fmtMoney(amount)}项目领衔，${total} 条新公告（${cities.size} 城）`
+    : `${prefix}${total} 条新公告，覆盖 ${cities.size} 城`;
   return t.length > 64 ? t.slice(0, 63) + '…' : t;
 }
 
@@ -224,7 +310,7 @@ function makeDigest({ items, headline, briefs }) {
   const amount = headline ? amountWan(`${headline.title} ${headline.summary}`) : 0;
   const parts = [
     `今日新增 ${items.length} 条招投标信息，覆盖 ${cities.length} 个城市。`,
-    headline ? `头条：${clip(headline.title, 28)}${amount ? `（${fmtMoney(amount)}）` : ''}。` : '',
+    headline ? `头条：${clip(shortTitle(headline.title, 28), 28)}${amount ? `（${fmtMoney(amount)}）` : ''}。` : '',
     briefs.length ? `另附 ${briefs.length} 条速览：${[...new Set(briefs.map((b) => b.city))].slice(0, 4).join('、')}等。` : '',
     '原文与联系方式见小鱼来了平台。',
   ];
@@ -269,7 +355,7 @@ function makeHtml({ date, items, headline, briefs, readMore }) {
     for (const it of list) {
       const money = amountWan(`${it.title} ${it.summary || ''}`);
       const tag = money ? ` <span style="color:#1f6feb;">${fmtMoney(money)}</span>` : '';
-      briefBlocks.push(`<p style="${S.item}">· ${esc(clip(it.title, 42))}${tag}</p>`);
+      briefBlocks.push(`<p style="${S.item}">· ${esc(typeTag(it))}${esc(shortTitle(it.title, 42))}${tag}</p>`);
     }
   }
 
@@ -279,7 +365,7 @@ function makeHtml({ date, items, headline, briefs, readMore }) {
 
   <p style="${S.h2}">今日头条</p>
   <section style="${S.card}">
-    <p style="${S.h3}">${esc(headline ? clip(headline.title, 60) : '今日无新增')}</p>
+    <p style="${S.h3}">${esc(headline ? clip(stripAnnouncementSuffix(headline.title), 60) : '今日无新增')}</p>
     <p style="${S.meta}">${headMeta}${amount ? ` · 金额 ${fmtMoney(amount)}` : ''}${reliability ? ` · 可信度${esc(reliability)}` : ''}</p>
     <p style="${S.p}">${esc(clipSentence(headline?.summary || headline?.subtitle || '', 220))}</p>
   </section>
@@ -326,7 +412,11 @@ const article = {
   title,
   digest,
   content_source_url: READ_MORE,
-  headline: headline ? { id: headline.id, title: headline.title, city: cityOf(headline), amountWan: amountWan(`${headline.title} ${headline.summary || ''}`) } : null,
+  headline: headline ? { id: headline.id, title: headline.title, titleClean: cleanTitle(headline.title), city: cityOf(headline), amountWan: amountWan(`${headline.title} ${headline.summary || ''}`), noise: isNoise(headline) } : null,
+  candidates: items
+    .map((it) => ({ id: it.id, title: stripAnnouncementSuffix(it.title), city: cityOf(it), ...headlineScore(it) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5),
   briefIds: briefs.map((b) => b.it.id),
   html,
 };
@@ -349,7 +439,8 @@ const md = [
   `- 日期：${date}`,
   `- 当日新增：${items.length} 条，覆盖 ${article.stats.cities} 个城市`,
   `- 城市 TOP：${topCities.map(([c, n]) => `${c} ${n}`).join('、')}`,
-  `- 头条：${headline?.title || '（无）'}${article.headline?.amountWan ? `（${fmtMoney(article.headline.amountWan)}）` : ''}`,
+  `- 头条：${cleanTitle(headline?.title) || '（无）'}${article.headline?.amountWan ? `（${fmtMoney(article.headline.amountWan)}）` : ''}`,
+  ...(article.candidates || []).slice(1, 4).map((c) => `- 备选 ${c.noise ? '（更正/终止类）' : ''}：${c.title} — ${c.city}`),
   `- 速览：${briefs.length} 条`,
   `- 阅读原文：${READ_MORE}`,
   '',
