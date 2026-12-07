@@ -291,15 +291,15 @@ rev = [
     ('撮合佣金', '按成交额 3%—5%', '按项目', '待放量', GREY),
     ('新业务三条', 'GEO 推广 / AI 培训 / 大厂入库', '已上线', '新增', GOLD),
 ]
-y = 360
+y = 344
 for name, way, price, state, col in rev:
-    rrect(d, [120, y, 1800, y + 92], 12, fill=CARD)
-    d.rectangle([120, y, 127, y + 92], fill=col)
-    txt(d, (176, y + 26), name, 29, WHITE, bold=True)
-    txt(d, (660, y + 28), way, 24, LGREY)
-    txt(d, (1400, y + 28), price, 24, WHITE)
-    txt(d, (1630, y + 28), state, 22, col, bold=True)
-    y += 102
+    rrect(d, [120, y, 1800, y + 90], 12, fill=CARD)
+    d.rectangle([120, y, 127, y + 90], fill=col)
+    txt(d, (176, y + 25), name, 29, WHITE, bold=True)
+    txt(d, (660, y + 27), way, 24, LGREY)
+    txt(d, (1400, y + 27), price, 24, WHITE)
+    txt(d, (1630, y + 27), state, 22, col, bold=True)
+    y += 100
 
 txt(d, (120, 968), '先证明「企业愿意为信息付钱」，再谈规模化', 30, GOLD, bold=True)
 pageno(d, 7)
