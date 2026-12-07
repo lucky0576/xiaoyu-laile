@@ -61,6 +61,43 @@ function csvCell(v) {
   return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
 }
 
+/**
+ * 把 SVG 封面渲染成 PNG
+ *
+ * 自动配图类的封面是 SVG（文本卡片），视频号封面只认 JPG/PNG。
+ * 服务器上有 playwright，用它把 SVG 渲染成 1080x1440 的 PNG。
+ * 渲染失败不算致命（视频号也能直接从视频里截封面），只提示。
+ */
+async function svgCoversToPng(dir) {
+  const svgs = fs.readdirSync(dir).filter((f) => f.endsWith('-封面.svg'));
+  if (!svgs.length) return 0;
+  let done = 0;
+  try {
+    const { chromium } = await import('playwright');
+    const browser = await chromium.launch({ args: ['--no-sandbox'] });
+    const page = await browser.newPage({ viewport: { width: 1080, height: 1440 } });
+    for (const f of svgs) {
+      const svgPath = path.join(dir, f);
+      const pngPath = svgPath.replace(/\.svg$/, '.png');
+      try {
+        const svg = fs.readFileSync(svgPath, 'utf8');
+        await page.setContent(
+          `<html><body style="margin:0">${svg.replace(/<svg /, '<svg width="1080" height="1440" ')}</body></html>`,
+          { waitUntil: 'load' });
+        await page.screenshot({ path: pngPath });
+        fs.rmSync(svgPath);
+        done += 1;
+      } catch (e) {
+        console.log(`  封面转换失败（保留 SVG）: ${f}  ${String(e).slice(0, 60)}`);
+      }
+    }
+    await browser.close();
+  } catch (e) {
+    console.log(`  playwright 不可用，SVG 封面保持原样: ${String(e).slice(0, 60)}`);
+  }
+  return done;
+}
+
 async function main() {
   const argv = process.argv.slice(2);
   const want = parseInt(argv[0] || '20', 10);
@@ -154,6 +191,10 @@ async function main() {
     '清单见 待发清单.md（人看）与 待发清单.csv（表格工具打开）\n\n' +
     '注意：视频号没有内容发布 API，只能手动上传。\n' +
     '建议每天 1—3 条，避免短时间大量发布被限流。\n', 'utf8');
+
+  // ---------- SVG 封面转 PNG ----------
+  const conv = await svgCoversToPng(OUT);
+  if (conv) console.log(`  SVG 封面已转 PNG: ${conv} 张`);
 
   // ---------- 打包 ----------
   const zipPath = '/tmp/视频号待发-首批.zip';
