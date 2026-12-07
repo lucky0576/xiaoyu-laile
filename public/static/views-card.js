@@ -9,7 +9,7 @@ import { COMPANY } from './company.js';
 /* 惰性取值，避免模块加载时把域名固化 */
 const cardUrl = () => `https://${COMPANY.domain}/#/card`;
 const TEL = '15606768989';
-const EMAIL = 'service@xiaoyulaile.online';
+const EMAIL = 'service@xiaoyulaile.icu';
 
 function vcardText() {
   return [

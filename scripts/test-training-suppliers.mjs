@@ -16,7 +16,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 
-const BASE = process.argv.find((a) => a.startsWith('http')) || 'https://xiaoyulaile.online';
+const BASE = process.argv.find((a) => a.startsWith('http')) || 'https://xiaoyulaile.icu';
 const LOCAL = process.argv.includes('--local');
 const TOKEN = process.env.XYLL_TEST_TOKEN || '';
 const ROOT = process.cwd();

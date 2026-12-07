@@ -50,12 +50,12 @@ export const COMPANY = {
     phone: '13456693544',
     /** 展示用的分隔写法 */
     phonePretty: '134 5669 3544',
-    email: 'service@xiaoyulaile.online',
+    email: 'service@xiaoyulaile.icu',
     /** 备案专用邮箱 */
     icpEmail: 'luyun@shouyu.com',
   },
   /** 网站域名（不带协议） */
-  domain: 'www.xiaoyulaile.icu',
+  domain: 'xiaoyulaile.icu',
   /** ICP 备案号（2026-12-01 下证，工信部备案管理系统可查） */
   icpNumber: '浙ICP备2026106644号-1',
   /** ICP 备案查询地址（工信部官方） */

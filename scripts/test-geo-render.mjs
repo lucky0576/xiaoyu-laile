@@ -17,7 +17,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 
-const BASE = process.argv[2] || 'https://xiaoyulaile.online';
+const BASE = process.argv[2] || 'https://xiaoyulaile.icu';
 const ROOT = process.cwd();
 const TMP = await fsp.mkdtemp(path.join(os.tmpdir(), 'geo-render-'));
 

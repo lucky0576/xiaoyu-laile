@@ -49,7 +49,7 @@ for (const l of picks) {
     const r = await makeShort.makeShortForListing({
       listing: l,
       user: admin,
-      baseUrl: 'https://xiaoyulaile.online',
+      baseUrl: 'https://xiaoyulaile.icu',
       seconds: 12,
       voice: true,
       voiceGender: 'auto',
