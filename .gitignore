@@ -69,3 +69,9 @@ __pycache__/
 # 本地凭据（服务器/管理员密码）——绝不入库
 .secrets.env
 .secrets.local
+
+# 路演视频的旁白文本要进版本控制（重渲染时必须用同一份词）
+# data-*/ 先整体忽略，再单独放开 narration/
+!data-video/
+data-video/*
+!data-video/narration/
