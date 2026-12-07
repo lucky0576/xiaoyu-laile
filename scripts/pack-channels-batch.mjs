@@ -65,37 +65,24 @@ function csvCell(v) {
  * 把 SVG 封面渲染成 PNG
  *
  * 自动配图类的封面是 SVG（文本卡片），视频号封面只认 JPG/PNG。
- * 服务器上有 playwright，用它把 SVG 渲染成 1080x1440 的 PNG。
- * 渲染失败不算致命（视频号也能直接从视频里截封面），只提示。
+ *
+ * 踩的坑：一开始这里 import('playwright')，报 ERR_MODULE_NOT_FOUND ——
+ * 服务器上装的是 **Python 版** playwright（截图用的是它），没有 Node 版。
+ * 所以改成调用同目录的 svg-covers-to-png.py。
+ * 失败不算致命（视频号也能直接从视频里截封面），只提示。
  */
-async function svgCoversToPng(dir) {
+function svgCoversToPng(dir) {
   const svgs = fs.readdirSync(dir).filter((f) => f.endsWith('-封面.svg'));
   if (!svgs.length) return 0;
-  let done = 0;
+  const py = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')),
+    'svg-covers-to-png.py');
   try {
-    const { chromium } = await import('playwright');
-    const browser = await chromium.launch({ args: ['--no-sandbox'] });
-    const page = await browser.newPage({ viewport: { width: 1080, height: 1440 } });
-    for (const f of svgs) {
-      const svgPath = path.join(dir, f);
-      const pngPath = svgPath.replace(/\.svg$/, '.png');
-      try {
-        const svg = fs.readFileSync(svgPath, 'utf8');
-        await page.setContent(
-          `<html><body style="margin:0">${svg.replace(/<svg /, '<svg width="1080" height="1440" ')}</body></html>`,
-          { waitUntil: 'load' });
-        await page.screenshot({ path: pngPath });
-        fs.rmSync(svgPath);
-        done += 1;
-      } catch (e) {
-        console.log(`  封面转换失败（保留 SVG）: ${f}  ${String(e).slice(0, 60)}`);
-      }
-    }
-    await browser.close();
+    const out = execFileSync('python3', [py, dir], { encoding: 'utf8' });
+    process.stdout.write(out.split('\n').filter(Boolean).map((l) => '  ' + l).join('\n') + '\n');
   } catch (e) {
-    console.log(`  playwright 不可用，SVG 封面保持原样: ${String(e).slice(0, 60)}`);
+    console.log(`  SVG 封面转换失败（保持原样）: ${String(e).slice(0, 80)}`);
   }
-  return done;
+  return fs.readdirSync(dir).filter((f) => f.endsWith('-封面.png')).length;
 }
 
 async function main() {
@@ -193,7 +180,7 @@ async function main() {
     '建议每天 1—3 条，避免短时间大量发布被限流。\n', 'utf8');
 
   // ---------- SVG 封面转 PNG ----------
-  const conv = await svgCoversToPng(OUT);
+  const conv = svgCoversToPng(OUT);
   if (conv) console.log(`  SVG 封面已转 PNG: ${conv} 张`);
 
   // ---------- 打包 ----------
