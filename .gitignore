@@ -75,3 +75,9 @@ __pycache__/
 !data-video/
 data-video/*
 !data-video/narration/
+
+# 宣传片的旁白与截图素材要进版本控制（重渲染时必须用同一份）
+!data-promo/
+data-promo/*
+!data-promo/narration/
+!data-promo/screens/

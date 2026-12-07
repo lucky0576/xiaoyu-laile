@@ -278,11 +278,11 @@ set_bg(s, NAVY)
 add_rect(s, 0, 0, 0.16, 7.5, GOLD)
 add_text(s, '小鱼来了  /  BUSINESS PLAN 2026.12', 0.72, 0.36, 6.0, 0.25, 8, RGBColor(0x9C, 0xC8, 0xFF))
 add_text(s, '优势 03  /  品牌内容', 0.72, 0.72, 4.0, 0.25, 9, GOLD, True)
-add_text(s, '90 秒，看懂小鱼来了', 0.72, 1.02, 7.0, 0.55, 27, WHITE, True)
-add_text(s, '客户版宣传片  ·  点击画面播放', 0.72, 1.62, 5.0, 0.25, 10, RGBColor(0xCF, 0xE2, 0xFF))
+add_text(s, '1 分 45 秒，看懂小鱼来了', 0.72, 1.02, 7.0, 0.55, 27, WHITE, True)
+add_text(s, '品牌宣传片  ·  宏观视角 + 落地实证  ·  点击画面播放', 0.72, 1.62, 7.0, 0.25, 10, RGBColor(0xCF, 0xE2, 0xFF))
 
 # 视频
-video_path = os.path.join(ROOT, '宣传片-90秒.mp4')
+video_path = os.path.join(ROOT, '小鱼来了-宣传片-2026.12.mp4')
 poster_path = os.path.join(ROOT, 'promo-poster.jpg')
 video = s.shapes.add_movie(video_path, Inches(0.72), Inches(1.95), Inches(7.3), Inches(4.1),
                            poster_frame_image=poster_path, mime_type='video/mp4')
@@ -293,14 +293,14 @@ add_circle(s, 4.15, 3.62, 0.72, RGBColor(0x0B, 0x74, 0xFF))
 tri = s.shapes.add_shape(MSO_SHAPE.ISOSCELES_TRIANGLE, Inches(4.36), Inches(3.79), Inches(0.28), Inches(0.34))
 tri.fill.solid(); tri.fill.fore_color.rgb = WHITE; tri.line.fill.background()
 tri.rotation = 90
-add_text(s, '90 秒 · 客户版', 0.72, 6.15, 2.0, 0.25, 8.5, RGBColor(0x9C, 0xC8, 0xFF))
+add_text(s, '1 分 45 秒 · 品牌版', 0.72, 6.15, 2.6, 0.25, 8.5, RGBColor(0x9C, 0xC8, 0xFF))
 
 # 右侧
-add_text(s, '片子里讲清楚三件事', 8.5, 1.9, 3.8, 0.3, 13, GOLD, True)
+add_text(s, '片子的三层结构', 8.5, 1.9, 3.8, 0.3, 13, GOLD, True)
 points = [
-    ('真实项目', '项目不是编的，主体/需求/金额可核验'),
-    ('内容能力', '一条项目生成短视频、海报、专题页'),
-    ('标准交易', '从线索到对接、签约、归档的流程'),
+    ('宏观背景', '5,000 万家中小企业，信息散落在三处'),
+    ('平台实证', '13 个模块 · 2,591 条信息 · 真实界面出镜'),
+    ('落地样板', '强脑科技 / 塔建新能源 + 三条新业务'),
 ]
 y = 2.38
 for i, (t, d) in enumerate(points):
