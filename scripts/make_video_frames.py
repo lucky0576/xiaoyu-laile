@@ -131,7 +131,7 @@ txt(d, (128, 300), '小鱼来了', 132, WHITE, bold=True)
 txt(d, (132, 500), 'AI 驱动的产业信息与场景对接平台', 46, CYAN)
 d.rectangle([132, 592, 132 + 170, 599], fill=GOLD)
 txt(d, (132, 646), '把散落的产业信息，用 AI 推给对的人', 34, LGREY)
-txt(d, (132, 918), '2026 年 11 月 · 融资版', 26, GREY)
+txt(d, (132, 918), '2026 年 12 月 · 融资版', 26, GREY)
 txt(d, (W - 132, 918), 'www.xiaoyulaile.online', 26, GREY, anchor='ra')
 save(im, 'f01.png')
 
@@ -392,18 +392,17 @@ save(im, 'f10.png')
 im = bg('navy')
 d = ImageDraw.Draw(im)
 txt(d, (120, 92), '09 / 融资', 26, CYAN, bold=True)
-txt(d, (120, 140), '本轮融资 500 万元', 88, GOLD, bold=True)
-txt(d, (120, 268), '出让 10%—15% 股份 · 对应投前估值 2,833 万—4,500 万元（可谈）', 28, LGREY)
+txt(d, (120, 140), '本轮融资 300 万元', 88, GOLD, bold=True)
+txt(d, (120, 268), '出让 10%—15% 股份 · 对应投前估值 2,000 万—3,000 万元（可谈）', 28, LGREY)
 
-uses = [('销售与获客', 35, '175 万'), ('内容与政策运营', 25, '125 万'),
-        ('产品研发', 20, '100 万'), ('政府与生态', 12, '60 万'),
-        ('合规与储备', 8, '40 万')]
+uses = [('产品与 AI', 40, '120 万'), ('市场与社区', 30, '90 万'),
+        ('团队与运营', 20, '60 万'), ('合规与储备', 10, '30 万')]
 y = 404
 for name, pct, amt in uses:
     txt(d, (120, y), name, 27, WHITE)
     bx, bw = 640, 760
     rrect(d, [bx, y + 8, bx + bw, y + 30], 11, fill=(0x1B, 0x2A, 0x44))
-    rrect(d, [bx, y + 8, bx + int(bw * pct / 35.0), y + 30], 11, fill=BLUE)
+    rrect(d, [bx, y + 8, bx + int(bw * pct / 40.0), y + 30], 11, fill=BLUE)
     txt(d, (1440, y), f'{pct}%', 27, CYAN, bold=True)
     txt(d, (1780, y), amt, 27, GOLD, anchor='ra')
     y += 96
