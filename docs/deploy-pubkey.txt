@@ -1,0 +1,3 @@
+# 部署公钥（2026-12-07 生成）
+# 指纹: SHA256:L/oeymt+95itsnzipIrDyA8yqENsA/DAgD5T5D6584Q
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBZed/M6caIDpRN16BwPTrHBB8sjgkrObjp4gVArv9IP xyl-deploy-20261207
