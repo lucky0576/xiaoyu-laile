@@ -14,6 +14,7 @@ import { requireAdmin } from '../services/auth.js';
 import db from '../store/db.js';
 import { listingPublic, listingBrief } from '../services/listings.js';
 import ai, { aiStatus } from '../services/ai.js';
+import { wecomAppReady, sendAppMessage, wecomDiagnose } from '../services/wecom.js';
 
 /** 取一条信息的「城市 · 行业 · 类型」小标签 */
 function tagsOf(l) {
@@ -522,6 +523,70 @@ export default function registerBroadcastRoutes(app) {
         return fail(res, `企业微信返回错误：${j.errmsg || j.errcode}`, 400, 'wecom_error');
       }
       return data(res, { sent: true });
+    } catch (err) {
+      return fail(res, `推送失败：${err.message}`, 502, 'push_failed');
+    }
+  });
+
+  /* ------------------------------------------------------------------ *
+   * 企业微信 · 自建应用消息
+   *
+   * 与上面的「群机器人 webhook」是两条路：
+   *   webhook    贴一个 URL 就能往群里发（零配置，已在上面实现）
+   *   自建应用    能发给指定成员/部门，要 corpid + corpsecret + agentid + 可信IP
+   * ------------------------------------------------------------------ */
+
+  /** 自建应用是否已配置（前端据此显示/隐藏入口） */
+  app.get('/api/broadcast/wecom-app', (req, res) => {
+    mustAuth(req);
+    return data(res, { configured: wecomAppReady() });
+  });
+
+  /** 配置诊断：报 corpId 尾号 / secret 长度 / 取 token 结果（不泄露密钥） */
+  app.get('/api/broadcast/wecom-app/diagnose', async (req, res) => {
+    requireAdmin(req);
+    try {
+      return data(res, await wecomDiagnose());
+    } catch (err) {
+      return fail(res, `诊断失败：${err.message}`, 502, 'diagnose_failed');
+    }
+  });
+
+  /**
+   * 发应用消息：POST /api/broadcast/wecom-app
+   *   { text }                     直接发文本
+   *   { ids: [...] }               把选中的信息拼成文本再发
+   *   { toUser: 'zhangsan|lisi' }  指定成员，默认 @all
+   *   { toParty: '1|2' }           指定部门
+   *   { msgtype: 'markdown' }      文本或 markdown
+   */
+  app.post('/api/broadcast/wecom-app', async (req, res) => {
+    requireAdmin(req);
+    if (!wecomAppReady()) {
+      return fail(res, '企业微信自建应用未配置，请在服务器 .env 里加 WECOM_CORP_ID / WECOM_CORP_SECRET / WECOM_AGENT_ID',
+        400, 'not_configured');
+    }
+
+    let text = String(req.body?.text || '').trim();
+    if (!text && Array.isArray(req.body?.ids)) {
+      const col = db.collection('listings');
+      const items = req.body.ids
+        .map((id) => col.get(String(id)))
+        .filter((l) => l && l.status === 'published')
+        .map((l) => listingPublic(l, req.user));
+      if (!items.length) return fail(res, '选中的信息都不存在或已下架', 404, 'not_found');
+      text = buildText(req, items);
+    }
+    if (!text) return fail(res, '没有可推送的内容', 400, 'empty');
+
+    try {
+      const r = await sendAppMessage({
+        text,
+        toUser: String(req.body?.toUser || '@all').trim(),
+        toParty: String(req.body?.toParty || '').trim(),
+        msgtype: req.body?.msgtype === 'markdown' ? 'markdown' : 'text',
+      });
+      return data(res, r);
     } catch (err) {
       return fail(res, `推送失败：${err.message}`, 502, 'push_failed');
     }
