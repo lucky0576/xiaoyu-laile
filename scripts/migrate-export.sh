@@ -4,14 +4,19 @@
 # 用途：把迁移必需的数据打成一个 tar.gz，供新服务器还原。
 #
 # 用法：
-#   bash scripts/migrate-export.sh              # 打包
-#   bash scripts/migrate-export.sh --dry-run    # 彩排：不停服务、不产出包，只核对清单与体积
+#   bash scripts/migrate-export.sh              # 打包（不停服务，零停机）
+#   bash scripts/migrate-export.sh --stop       # 打包前停服务（数据绝对一致，有短暂停机）
+#   bash scripts/migrate-export.sh --dry-run    # 彩排：不产出包，只核对清单与体积
 #   bash scripts/migrate-export.sh --with-backup # 额外带上最近 2 份本地备份（多约 1G）
 #
-# 为什么必须先停服务：
-#   src/store/db.js 是「全内存 + 关停时覆盖写」的设计。
-#   服务在跑的时候拷 data/collections/*.json，可能拿到写了一半的文件。
-#   所以先 stop，等它 flush 完，再打包，最后无论成败都 start 回来。
+# 关于要不要停服务（2026-12-07 复核 db.js 后更正）：
+#   db.js 的写入是「临时文件 + 原子 rename」（src/store/db.js:182-185），
+#   所以服务在跑的时候读 data/collections/*.json，
+#   拿到的一定是「某个完整版本」，不会拿到写了一半的文件。
+#   默认不动线上服务，零停机打包 —— 代价只是数据可能差最后几秒。
+#
+#   --stop 用于最终切换前那一次：停服 → flush → 打包 → 起服，
+#   保证拿到的是最后一笔写入。日常增量同步不需要。
 #
 set -uo pipefail
 
@@ -22,9 +27,11 @@ LOG="/tmp/xyll-migrate-${STAMP}.log"
 
 WITH_BACKUP=0
 DRY_RUN=0
+DO_STOP=0
 for a in "$@"; do
   [ "$a" = "--with-backup" ] && WITH_BACKUP=1
   [ "$a" = "--dry-run" ] && DRY_RUN=1
+  [ "$a" = "--stop" ] && DO_STOP=1
 done
 
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
@@ -52,23 +59,26 @@ if [ "$DRY_RUN" = "1" ]; then
   exit 0
 fi
 
-# ---------------------------------------------------------------- 停服务
-log "停止 xiaoyu-laile（等 db.js flush 到磁盘）"
-systemctl stop xiaoyu-laile
-sleep 3
+# ---------------------------------------------------------------- 停服务（可选）
+if [ "$DO_STOP" = "1" ]; then
+  log "停止 xiaoyu-laile（--stop：取数据绝对一致）"
+  systemctl stop xiaoyu-laile
+  sleep 3
 
-# 无论后面成功失败，都要把服务拉起来
-restore_up() {
-  log "恢复启动 xiaoyu-laile"
-  systemctl start xiaoyu-laile
-  sleep 2
-  if systemctl is-active --quiet xiaoyu-laile; then
-    log "服务已恢复运行"
-  else
-    log "⚠️ 服务恢复失败！手工执行：systemctl start xiaoyu-laile"
-  fi
-}
-trap restore_up EXIT
+  restore_up() {
+    log "恢复启动 xiaoyu-laile"
+    systemctl start xiaoyu-laile
+    sleep 2
+    if systemctl is-active --quiet xiaoyu-laile; then
+      log "服务已恢复运行"
+    else
+      log "⚠️ 服务恢复失败！手工执行：systemctl start xiaoyu-laile"
+    fi
+  }
+  trap restore_up EXIT
+else
+  log "不停服务（零停机；JSON 是原子写，读到的都是完整版本）"
+fi
 
 # ---------------------------------------------------------------- 打包
 cd "$APP_DIR" || { log "找不到 $APP_DIR"; exit 1; }
