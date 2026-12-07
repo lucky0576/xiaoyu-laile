@@ -13,7 +13,7 @@
  */
 import db from '../store/db.js';
 import { config } from '../config.js';
-import { CITIES } from '../data/taxonomy.js';
+import { CITIES, CATEGORIES } from '../data/taxonomy.js';
 import { httpError } from '../http/app.js';
 
 /* ---------------- 基础工具 ---------------- */
@@ -323,6 +323,27 @@ export async function getListingArticle({ listingId, siteHost, readMore } = {}) 
  *   · 简介 1~2 句讲清楚对谁有用
  *   · 话题标签 3~5 个，#城市 #行业 #项目
  */
+/* 中文类型名映射
+ * 背景：listing.typeName 大部分是中文（招标公告 / 供应 / EPC），
+ * 但采集来的数据里混了英文 id（project / trade / activity / trade-supply），
+ * 直接拼成话题会出现 #activity 这种，不适合对外发布。
+ * 用 taxonomy 的 CATEGORIES（含各自的 types 子表）建 id→中文 表。 */
+const CN_TYPE = (() => {
+  const m = new Map();
+  for (const c of CATEGORIES || []) {
+    if (c && c.id) m.set(c.id, c.name);
+    for (const t of c.types || []) if (t && t.id) m.set(t.id, t.name);
+  }
+  return m;
+})();
+
+/** typeName 可能是中文也可能是英文 id，统一成中文 */
+function cnTypeName(raw, category) {
+  const t = clean(raw);
+  if (t && /[\u4e00-\u9fa5]/.test(t)) return t;
+  return CN_TYPE.get(t) || CN_TYPE.get(clean(category)) || '产业信息';
+}
+
 export async function getShortCaption({ listingId } = {}) {
   const id = String(listingId || '').trim();
   if (!id) throw httpError(400, '缺少信息 ID');
@@ -332,7 +353,7 @@ export async function getShortCaption({ listingId } = {}) {
 
   const city = cityOf(l);
   const amount = amountText(l);
-  const typeName = clean(l.typeName) || '产业信息';
+  const typeName = cnTypeName(l.typeName, l.category);
   const title = clean(l.title);
 
   // 标题：视频号标题短一点更好，40 字内
@@ -344,7 +365,7 @@ export async function getShortCaption({ listingId } = {}) {
   if (vTitle.length > 40) vTitle = vTitle.slice(0, 39) + '…';
 
   const intro =
-    clean(l.ai?.summary || '').slice(0, 90) ||
+    clipSentence(l.ai?.summary, 120) ||
     `${city || ''}${typeName}：${title}。完整信息在小鱼来了。`;
 
   // 话题标签
