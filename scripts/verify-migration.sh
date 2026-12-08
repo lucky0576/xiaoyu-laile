@@ -190,6 +190,44 @@ for c in node ffmpeg zip; do
 done
 command -v pdftoppm >/dev/null 2>&1 && ok "poppler 已安装" || warn "poppler 未安装（PDF 转图会不可用）"
 
+# 中文字体：短视频生成/封面/公众号图文全靠它。
+# 新系统不预装，漏了会报「服务器缺少中文字体，暂时无法生成视频」。
+CJK_FONT=""
+for f in /usr/share/fonts/truetype/wqy/wqy-zenhei.ttc \
+         /usr/share/fonts/truetype/wqy/wqy-microhei.ttc \
+         /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc; do
+  [ -f "$f" ] && { CJK_FONT="$f"; break; }
+done
+if [ -n "$CJK_FONT" ]; then
+  ok "中文字体已安装（$(basename "$CJK_FONT")）"
+else
+  bad "缺中文字体 —— 视频生成会失败：apt install fonts-wqy-zenhei fonts-noto-cjk"
+fi
+
+# 能真画出中文才算过（有些字体装了但缺字形）
+if [ -n "$CJK_FONT" ] && command -v ffmpeg >/dev/null 2>&1; then
+  T=$(mktemp -d)
+  if ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=black:s=400x120:d=1 \
+       -vf "drawtext=fontfile=${CJK_FONT}:text=小鱼来了:fontcolor=white:fontsize=40:x=20:y=40" \
+       -frames:v 1 -y "$T/a.png" 2>/dev/null && [ -s "$T/a.png" ]; then
+    SZ=$(stat -c%s "$T/a.png")
+    # 纯色图会压到 1KB 以内；画出字形后明显更大
+    [ "$SZ" -gt 3000 ] && ok "ffmpeg 能渲染中文（样例 ${SZ} 字节）" \
+      || bad "ffmpeg 画不出中文字形（样例仅 ${SZ} 字节）"
+  else
+    bad "ffmpeg 中文渲染测试失败"
+  fi
+  rm -rf "$T"
+fi
+
+# fontconfig 兜底：sans-serif:lang=zh 不应解析到不含中文的 DejaVu
+FCM=$(fc-match -f "%{file}" "sans-serif:lang=zh" 2>/dev/null || echo "")
+case "$FCM" in
+  *DejaVu*) warn "fc-match sans-serif:lang=zh 解析到 DejaVu（不含中文），建议加 fontconfig 优先级" ;;
+  "") ;; 
+  *) ok "fontconfig 中文兜底正常（$(basename "$FCM")）" ;;
+esac
+
 hdr "十、磁盘"
 
 AVAIL=$(df -h / | awk 'NR==2 {print $4}')

@@ -61,6 +61,27 @@ else
   npm install --omit=dev --no-audit --no-fund 2>&1 | tail -3
 fi
 
+# 系统依赖：中文字体是短视频生成 / 封面渲染 / 公众号图文的前提。
+# 新装的 Ubuntu 不预装 —— 漏了会报「服务器缺少中文字体，暂时无法生成视频」
+# （2026-12-08 迁移后踩过一次；字体是系统包，不在数据包里）
+if command -v apt-get >/dev/null 2>&1; then
+  if [ -f /usr/share/fonts/truetype/wqy/wqy-zenhei.ttc ] \
+     || [ -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ]; then
+    log "  中文字体已就位，跳过"
+  else
+    log "  安装系统依赖（中文字体 / ffmpeg / poppler / zip）"
+    sudo -n apt-get install -y -qq \
+      fonts-wqy-zenhei fonts-wqy-microhei fonts-noto-cjk fonts-arphic-uming \
+      ffmpeg poppler-utils zip 2>&1 | tail -2
+    sudo -n fc-cache -f >/dev/null 2>&1 || true
+    if [ -f /usr/share/fonts/truetype/wqy/wqy-zenhei.ttc ]; then
+      log "  中文字体安装成功"
+    else
+      log "  ⚠️ 中文字体仍缺失，视频生成会失败：sudo apt install fonts-wqy-zenhei"
+    fi
+  fi
+fi
+
 # ================================================================ 3 域名（可选）
 if [ -n "${SITE_DOMAIN:-}" ]; then
   log "③ 切换域名 → $SITE_DOMAIN"
