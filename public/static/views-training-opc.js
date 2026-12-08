@@ -62,104 +62,107 @@ export async function renderTrainingOpc(ctx) {
   const steps = (z.apply || {}).steps || [];
 
   const html = `
-  <div class="page opc-page">
+  <div class="page zopc-page">
     ${projectSwitcher(projects, 'zju-opc')}
 
     <!-- ═══ Hero ═══ -->
-    <section class="opc-hero">
-      <div class="opc-hero-glow"></div>
-      <div class="opc-hero-inner">
-        <div class="opc-hero-top">
-          <span class="opc-hero-seal">首期</span>
-          <span class="opc-hero-org">${ui.esc(z.organizer || '浙江大学 · 杭州市人工智能学会')}</span>
+    <section class="zopc-hero">
+      <div class="zopc-hero-glow"></div>
+      <div class="zopc-hero-inner">
+        <div class="zopc-hero-top">
+          <span class="zopc-hero-seal">首期</span>
+          <span class="zopc-hero-org">${ui.esc(z.organizer || '浙江大学 · 杭州市人工智能学会')}</span>
         </div>
 
-        <h1 class="opc-hero-h1">${ui.esc(z.title || 'OPC 创新创业专题研修班')}</h1>
-        <div class="opc-hero-sub">${ui.esc(z.subtitle || '人工智能 · 一人公司（OPC）方向')}</div>
+        <h1 class="zopc-hero-h1">${ui.esc(z.title || 'OPC 创新创业专题研修班')}</h1>
 
-        <p class="opc-hero-lead">${ui.esc(z.intro || '')}</p>
+        <!-- 主标题下面这句是「为什么值得来」，比副标题更该被读到 -->
+        ${z.headline ? `<div class="zopc-hero-pitch">${ui.esc(z.headline)}</div>` : ''}
+        <div class="zopc-hero-sub">${ui.esc(z.subtitle || '人工智能 · 一人公司（OPC）方向')}</div>
 
-        <div class="opc-hero-facts">
-          <div class="opc-fact">
+        <p class="zopc-hero-lead">${ui.esc(z.intro || '')}</p>
+
+        <div class="zopc-hero-facts">
+          <div class="zopc-fact">
             <b>3.5<span>天</span></b>
             <i>集中授课</i>
           </div>
-          <div class="opc-fact">
+          <div class="zopc-fact">
             <b>1<span>年</span></b>
             <i>持续陪伴</i>
           </div>
-          <div class="opc-fact">
+          <div class="zopc-fact">
             <b>7<span>位</span></b>
             <i>授课师资</i>
           </div>
-          <div class="opc-fact">
+          <div class="zopc-fact">
             <b>${ui.esc(z.price || '3980')}<span>元</span></b>
             <i>首期费用</i>
           </div>
         </div>
 
-        <div class="opc-hero-cta">
-          <a class="opc-btn opc-btn-main" href="#opc-signup">立即报名 →</a>
-          <a class="opc-btn opc-btn-ghost" href="#opc-faculty">查看师资</a>
+        <div class="zopc-hero-cta">
+          <a class="zopc-btn zopc-btn-main" href="#zopc-signup">立即报名 →</a>
+          <a class="zopc-btn zopc-btn-ghost" href="#zopc-faculty">查看师资</a>
         </div>
       </div>
     </section>
 
     <!-- ═══ 班期安排 ═══ -->
-    <section class="opc-sec">
-      <div class="opc-sec-head">
-        <span class="opc-sec-no">01</span>
-        <h2 class="opc-sec-h2">班期与地点</h2>
+    <section class="zopc-sec">
+      <div class="zopc-sec-head">
+        <span class="zopc-sec-no">01</span>
+        <h2 class="zopc-sec-h2">班期与地点</h2>
       </div>
-      <div class="opc-grid2">
-        <div class="opc-card opc-card-line">
-          <div class="opc-card-k">上课时间</div>
-          <div class="opc-card-v">${ui.esc(sched.time || '')}</div>
+      <div class="zopc-grid2">
+        <div class="zopc-card zopc-card-line">
+          <div class="zopc-card-k">上课时间</div>
+          <div class="zopc-card-v">${ui.esc(sched.time || '')}</div>
         </div>
-        <div class="opc-card opc-card-line">
-          <div class="opc-card-k">上课地点</div>
-          <div class="opc-card-v">
-            ${(sched.places || []).map((p) => `<span class="opc-place">${ui.esc(p)}</span>`).join('')}
+        <div class="zopc-card zopc-card-line">
+          <div class="zopc-card-k">上课地点</div>
+          <div class="zopc-card-v">
+            ${(sched.places || []).map((p) => `<span class="zopc-place">${ui.esc(p)}</span>`).join('')}
           </div>
         </div>
       </div>
-      <div class="opc-mode">
-        <span class="opc-mode-k">培养模式</span>
-        <span class="opc-mode-v">${ui.esc(z.mode || '3.5 天集中授课 + 1 年持续陪伴')}</span>
+      <div class="zopc-mode">
+        <span class="zopc-mode-k">培养模式</span>
+        <span class="zopc-mode-v">${ui.esc(z.mode || '3.5 天集中授课 + 1 年持续陪伴')}</span>
       </div>
     </section>
 
     <!-- ═══ 师资 ═══ -->
-    <section class="opc-sec" id="opc-faculty">
-      <div class="opc-sec-head">
-        <span class="opc-sec-no">02</span>
-        <h2 class="opc-sec-h2">授课师资</h2>
+    <section class="zopc-sec" id="zopc-faculty">
+      <div class="zopc-sec-head">
+        <span class="zopc-sec-no">02</span>
+        <h2 class="zopc-sec-h2">授课师资</h2>
       </div>
-      ${z.facultyNote ? `<div class="opc-sec-note">${ui.esc(z.facultyNote)}</div>` : ''}
+      ${z.facultyNote ? `<div class="zopc-sec-note">${ui.esc(z.facultyNote)}</div>` : ''}
 
-      <div class="opc-faculty">
+      <div class="zopc-faculty">
         ${teachers
           .map((t, i) => {
             const slug = photoSlug(t.name);
-            return `<article class="opc-fac">
-            <div class="opc-fac-photo">
+            return `<article class="zopc-fac">
+            <div class="zopc-fac-photo">
               ${
                 slug
                   ? `<picture>
                       <source srcset="/static/faculty/${slug}.webp" type="image/webp">
                       <img src="/static/faculty/${slug}.jpg" alt="${ui.esc(t.name)}" loading="lazy" width="600" height="800">
                     </picture>`
-                  : `<div class="opc-fac-photo-ph">${ui.esc(t.name.slice(0, 1))}</div>`
+                  : `<div class="zopc-fac-photo-ph">${ui.esc(t.name.slice(0, 1))}</div>`
               }
-              <span class="opc-fac-idx">${String(i + 1).padStart(2, '0')}</span>
+              <span class="zopc-fac-idx">${String(i + 1).padStart(2, '0')}</span>
             </div>
-            <div class="opc-fac-body">
-              <div class="opc-fac-name">${ui.esc(t.name)}${
-                t.title ? `<span class="opc-fac-rank">${ui.esc(t.title)}</span>` : ''
+            <div class="zopc-fac-body">
+              <div class="zopc-fac-name">${ui.esc(t.name)}${
+                t.title ? `<span class="zopc-fac-rank">${ui.esc(t.title)}</span>` : ''
               }</div>
-              <div class="opc-fac-org">${ui.esc(t.org || '')}</div>
-              ${t.topic ? `<div class="opc-fac-topic">主讲 · ${ui.esc(t.topic)}</div>` : ''}
-              ${t.bio ? `<p class="opc-fac-bio">${ui.esc(t.bio)}</p>` : ''}
+              <div class="zopc-fac-org">${ui.esc(t.org || '')}</div>
+              ${t.topic ? `<div class="zopc-fac-topic">主讲 · ${ui.esc(t.topic)}</div>` : ''}
+              ${t.bio ? `<p class="zopc-fac-bio">${ui.esc(t.bio)}</p>` : ''}
             </div>
           </article>`;
           })
@@ -168,21 +171,21 @@ export async function renderTrainingOpc(ctx) {
     </section>
 
     <!-- ═══ 结业权益 ═══ -->
-    <section class="opc-sec">
-      <div class="opc-sec-head">
-        <span class="opc-sec-no">03</span>
-        <h2 class="opc-sec-h2">结业之后 · ${ui.esc(society.name || 'OPC · 数智同行会')}</h2>
+    <section class="zopc-sec">
+      <div class="zopc-sec-head">
+        <span class="zopc-sec-no">03</span>
+        <h2 class="zopc-sec-h2">结业之后 · ${ui.esc(society.name || 'OPC · 数智同行会')}</h2>
       </div>
-      ${society.note ? `<div class="opc-sec-note">${ui.esc(society.note)}</div>` : ''}
+      ${society.note ? `<div class="zopc-sec-note">${ui.esc(society.note)}</div>` : ''}
 
-      <div class="opc-perks">
+      <div class="zopc-perks">
         ${benefits
           .map(
-            (b, i) => `<div class="opc-perk">
-            <div class="opc-perk-n">${String(i + 1).padStart(2, '0')}</div>
-            <div class="opc-perk-b">
-              <div class="opc-perk-t">${ui.esc(b.t)}</div>
-              <div class="opc-perk-d">${ui.esc(b.d)}</div>
+            (b, i) => `<div class="zopc-perk">
+            <div class="zopc-perk-n">${String(i + 1).padStart(2, '0')}</div>
+            <div class="zopc-perk-b">
+              <div class="zopc-perk-t">${ui.esc(b.t)}</div>
+              <div class="zopc-perk-d">${ui.esc(b.d)}</div>
             </div>
           </div>`,
           )
@@ -191,59 +194,59 @@ export async function renderTrainingOpc(ctx) {
     </section>
 
     <!-- ═══ 报名 ═══ -->
-    <section class="opc-sec opc-signup-sec" id="opc-signup">
-      <div class="opc-sec-head">
-        <span class="opc-sec-no">04</span>
-        <h2 class="opc-sec-h2">报名</h2>
+    <section class="zopc-sec zopc-signup-sec" id="zopc-signup">
+      <div class="zopc-sec-head">
+        <span class="zopc-sec-no">04</span>
+        <h2 class="zopc-sec-h2">报名</h2>
       </div>
 
-      <div class="opc-signup">
-        <div class="opc-signup-l">
-          <div class="opc-signup-price">
+      <div class="zopc-signup">
+        <div class="zopc-signup-l">
+          <div class="zopc-signup-price">
             <b>${ui.esc(z.price || '3980')}</b><span>${ui.esc(z.priceUnit || '元')}</span>
             <i>首期研修班</i>
           </div>
-          ${z.priceNote ? `<div class="opc-signup-note">${ui.esc(z.priceNote)}</div>` : ''}
+          ${z.priceNote ? `<div class="zopc-signup-note">${ui.esc(z.priceNote)}</div>` : ''}
 
-          <div class="opc-signup-steps">
+          <div class="zopc-signup-steps">
             ${steps
               .map(
-                (s, i) => `<div class="opc-si">
-                <span class="opc-si-n">${i + 1}</span>
-                <span class="opc-si-t">${ui.esc(s)}</span>
+                (s, i) => `<div class="zopc-si">
+                <span class="zopc-si-n">${i + 1}</span>
+                <span class="zopc-si-t">${ui.esc(s)}</span>
               </div>`,
               )
               .join('')}
           </div>
         </div>
 
-        <div class="opc-signup-r">
-          <form class="opc-form" id="opc-form" novalidate>
-            <div class="opc-form-t">留下联系方式，主办方与你确认名额</div>
-            <label class="opc-field">
+        <div class="zopc-signup-r">
+          <form class="zopc-form" id="zopc-form" novalidate>
+            <div class="zopc-form-t">留下联系方式，主办方与你确认名额</div>
+            <label class="zopc-field">
               <span>姓名 <i>*</i></span>
-              <input id="opc-name" type="text" placeholder="怎么称呼你" maxlength="40" autocomplete="name">
+              <input id="zopc-name" type="text" placeholder="怎么称呼你" maxlength="40" autocomplete="name">
             </label>
-            <label class="opc-field">
+            <label class="zopc-field">
               <span>手机号 <i>*</i></span>
-              <input id="opc-phone" type="tel" placeholder="用于接收班期通知" maxlength="30" autocomplete="tel" inputmode="numeric">
+              <input id="zopc-phone" type="tel" placeholder="用于接收班期通知" maxlength="30" autocomplete="tel" inputmode="numeric">
             </label>
-            <label class="opc-field">
+            <label class="zopc-field">
               <span>所在城市 <em>选填</em></span>
-              <input id="opc-city" type="text" placeholder="例如：杭州" maxlength="40" autocomplete="address-level2">
+              <input id="zopc-city" type="text" placeholder="例如：杭州" maxlength="40" autocomplete="address-level2">
             </label>
-            <label class="opc-field">
+            <label class="zopc-field">
               <span>想解决的问题 <em>选填</em></span>
-              <textarea id="opc-msg" rows="2" maxlength="500" placeholder="例如：一个人做产品，不知道怎么起步"></textarea>
+              <textarea id="zopc-msg" rows="2" maxlength="500" placeholder="例如：一个人做产品，不知道怎么起步"></textarea>
             </label>
-            <button class="opc-btn opc-btn-main opc-btn-block" id="opc-submit" type="submit">立即报名</button>
-            <div class="opc-form-tip">提交后由主办方联系确认，不会用于其他用途。</div>
+            <button class="zopc-btn zopc-btn-main zopc-btn-block" id="zopc-submit" type="submit">立即报名</button>
+            <div class="zopc-form-tip">提交后由主办方联系确认，不会用于其他用途。</div>
           </form>
         </div>
       </div>
     </section>
 
-    <div class="opc-disclaimer">${ui.esc(z.disclaimer || '')}</div>
+    <div class="zopc-disclaimer">${ui.esc(z.disclaimer || '')}</div>
   </div>`;
 
   return {
@@ -251,16 +254,16 @@ export async function renderTrainingOpc(ctx) {
     content: html,
     showBack: true,
     async mount(root) {
-      const form = root.querySelector('#opc-form');
+      const form = root.querySelector('#zopc-form');
       if (!form) return;
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const btn = root.querySelector('#opc-submit');
+        const btn = root.querySelector('#zopc-submit');
         const val = (id) => String(root.querySelector('#' + id)?.value || '').trim();
 
-        const name = val('opc-name');
-        const phone = val('opc-phone');
+        const name = val('zopc-name');
+        const phone = val('zopc-phone');
         if (!name) return ui.toast('请填写姓名', 'err');
         if (phone.replace(/\D/g, '').length < 7) return ui.toast('请填写有效的手机号', 'err');
 
@@ -270,16 +273,16 @@ export async function renderTrainingOpc(ctx) {
           await service.trainingEnroll({
             name,
             phone,
-            city: val('opc-city'),
+            city: val('zopc-city'),
             intent: 'zju-opc',
-            message: val('opc-msg'),
-            source: 'zju-opc-page',
+            message: val('zopc-msg'),
+            source: 'zju-zopc-page',
           });
           form.innerHTML = `
-            <div class="opc-done">
-              <div class="opc-done-ico">✓</div>
-              <div class="opc-done-t">报名已提交</div>
-              <div class="opc-done-d">主办方会在 1 个工作日内与你联系，确认名额与班期。</div>
+            <div class="zopc-done">
+              <div class="zopc-done-ico">✓</div>
+              <div class="zopc-done-t">报名已提交</div>
+              <div class="zopc-done-d">主办方会在 1 个工作日内与你联系，确认名额与班期。</div>
             </div>`;
           ui.toast('报名已提交', 'ok');
         } catch (err) {
