@@ -15580,28 +15580,31 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
   margin-bottom: 6px;
 }
 .zopc-sec-no {
-  font-family: var(--serif);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent);
-  letter-spacing: .1em;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #bdb3a5;
+  letter-spacing: .18em;
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  width: 22px;
 }
 .zopc-sec-h2 {
   font-family: var(--serif);
-  font-size: 26px;
+  font-size: 31px;
   font-weight: 700;
   color: var(--ink);
   letter-spacing: .01em;
   margin: 0;
-  line-height: 1.35;
+  line-height: 1.3;
 }
 .zopc-sec-note {
-  font-size: 13px;
-  color: var(--ink-3);
+  font-size: 12.5px;
+  color: #a89f92;
   line-height: 1.8;
-  margin: 10px 0 26px;
-  max-width: 680px;
+  margin: 12px 0 30px;
+  max-width: 640px;
+  padding-left: 34px;   /* 与标题文字对齐（让开序号宽度） */
 }
 
 /* ---------------- Hero ---------------- */
@@ -15823,10 +15826,9 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
   object-fit: cover;
   object-position: center top;
   display: block;
-  filter: grayscale(100%) contrast(1.02);
   transition: filter .35s;
 }
-.zopc-fac:hover .zopc-fac-photo img { filter: grayscale(0%); }
+/* 照片保持彩色 —— 招生页需要让人看清是谁，灰度会削弱信任感 */
 .zopc-fac-photo-ph {
   width: 100%;
   height: 100%;
@@ -15854,7 +15856,7 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 .zopc-fac-body { padding: 16px 0 0; flex: 1; display: flex; flex-direction: column; }
 .zopc-fac-name {
   font-family: var(--serif);
-  font-size: 19px;
+  font-size: 17.5px;
   font-weight: 700;
   color: var(--ink);
   display: flex;
