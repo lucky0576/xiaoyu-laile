@@ -3,42 +3,50 @@
  *
  * 路由：#/training-opc
  *
- * 2026-12 新增：AI 培训原本只有中甲AI 一个合作方（#/training），
- * 现在并列第二个项目 —— 浙江大学 × 杭州市人工智能学会 的 OPC 研修班。
+ * 2026-12 重设计：
+ *   1. 加导师照片（从《授课师资介绍》PPTX 提取，600x800）
+ *   2. 去掉郑老师/陈志强的联系方式，改成页面内直接报名
+ *   3. 整体视觉重做：深色 Hero + 照片卡 + 细线分隔，摆脱廉价感
  *
- * 为什么单独一页：两者的读者和交付形态完全不同。
- *   中甲：面向学校/机构，讲三方分工与合作协议
- *   浙大：面向个人创业者，讲班期、师资、费用、报名流程
- * 硬塞进同一页会让两边都说不清，所以各自一页 + 顶部互相切换。
- *
- * 内容来源：主办方招生材料 + 《OPC创新创业专题研修班_授课师资介绍》PPTX。
- * 费用/时间/师资以主办方正式通知为准 —— 页尾保留 disclaimer。
+ * 内容来源：主办方招生材料 + PPTX。费用/时间/师资以主办方正式通知为准。
  */
 
 import { service } from './api.js';
 import * as ui from './ui.js';
 
-/** 两个项目的切换条（两页共用，保证视觉与文案一致） */
+/** 两个项目的切换条（两页共用） */
 export function projectSwitcher(projects, activeKey) {
   if (!Array.isArray(projects) || !projects.length) return '';
   return `
-    <div class="tr-proj-bar">
-      <div class="tr-proj-bar-l">AI 培训 · 两个项目</div>
-      <div class="tr-proj-bar-tabs">
+    <div class="pj-bar">
+      <div class="pj-bar-l">AI 培训</div>
+      <div class="pj-bar-tabs">
         ${projects
           .map(
-            (p) => `<a class="tr-proj-tab ${p.key === activeKey ? 'on' : ''}"
-                      href="${ui.esc(p.href)}">
-              <span class="tr-proj-ico">${ui.esc(p.icon || '')}</span>
-              <span class="tr-proj-txt">
-                <b>${ui.esc(p.name)}</b>
-                <i>${ui.esc(p.sub || '')}</i>
-              </span>
+            (p) => `<a class="pj-tab ${p.key === activeKey ? 'on' : ''}" href="${ui.esc(p.href)}">
+              <span class="pj-tab-ico">${ui.esc(p.icon || '')}</span>
+              <span class="pj-tab-txt"><b>${ui.esc(p.name)}</b><i>${ui.esc(p.sub || '')}</i></span>
             </a>`,
           )
           .join('')}
       </div>
     </div>`;
+}
+
+/** 照片文件名 → 路径（PPTX 提取后压缩的产物） */
+const PHOTO = {
+  郑刚: 'zhenggang',
+  金小刚: 'jinxiaogang',
+  张洁: 'zhangjie',
+  邱懿武: 'qiuyiwu',
+};
+
+function photoSlug(name) {
+  const n = String(name || '').trim();
+  if (PHOTO[n]) return PHOTO[n];
+  // 「张洁（花姐）」这类带括号的，取括号前
+  const base = n.replace(/[（(].*$/, '').trim();
+  return PHOTO[base] || '';
 }
 
 export async function renderTrainingOpc(ctx) {
@@ -51,164 +59,235 @@ export async function renderTrainingOpc(ctx) {
   const society = z.society || {};
   const benefits = society.items || [];
   const sched = z.schedule || {};
-  const apply = z.apply || {};
-  const steps = apply.steps || [];
-  const contacts = apply.contacts || [];
+  const steps = (z.apply || {}).steps || [];
 
   const html = `
-  <div class="page tr-page">
+  <div class="page opc-page">
     ${projectSwitcher(projects, 'zju-opc')}
 
-    <!-- ① Hero -->
-    <section class="tr-hero">
-      <div class="tr-hero-badge">🏛️ ${ui.esc(z.badge || '首期研修班')}</div>
-      <div class="tr-hero-brand">${ui.esc(z.organizer || '浙江大学 · 杭州市人工智能学会')}</div>
-      <h1 class="tr-hero-t">${ui.esc(z.headline || '一个人，也能拥有一支 AI 团队')}</h1>
-      <div class="tr-hero-sub">${ui.esc(z.subtitle || '')}</div>
-      <div class="tr-hero-d">${ui.esc(z.intro || '')}</div>
+    <!-- ═══ Hero ═══ -->
+    <section class="opc-hero">
+      <div class="opc-hero-glow"></div>
+      <div class="opc-hero-inner">
+        <div class="opc-hero-top">
+          <span class="opc-hero-seal">首期</span>
+          <span class="opc-hero-org">${ui.esc(z.organizer || '浙江大学 · 杭州市人工智能学会')}</span>
+        </div>
 
-      <div class="tr-hero-stats">
-        <div class="tr-stat">
-          <div class="tr-stat-n">3.5 天</div>
-          <div class="tr-stat-l">集中授课</div>
+        <h1 class="opc-hero-h1">${ui.esc(z.title || 'OPC 创新创业专题研修班')}</h1>
+        <div class="opc-hero-sub">${ui.esc(z.subtitle || '人工智能 · 一人公司（OPC）方向')}</div>
+
+        <p class="opc-hero-lead">${ui.esc(z.intro || '')}</p>
+
+        <div class="opc-hero-facts">
+          <div class="opc-fact">
+            <b>3.5<span>天</span></b>
+            <i>集中授课</i>
+          </div>
+          <div class="opc-fact">
+            <b>1<span>年</span></b>
+            <i>持续陪伴</i>
+          </div>
+          <div class="opc-fact">
+            <b>7<span>位</span></b>
+            <i>授课师资</i>
+          </div>
+          <div class="opc-fact">
+            <b>${ui.esc(z.price || '3980')}<span>元</span></b>
+            <i>首期费用</i>
+          </div>
         </div>
-        <div class="tr-stat">
-          <div class="tr-stat-n">1 年</div>
-          <div class="tr-stat-l">持续陪伴</div>
-        </div>
-        <div class="tr-stat">
-          <div class="tr-stat-n">7 位</div>
-          <div class="tr-stat-l">授课师资</div>
-        </div>
-        <div class="tr-stat">
-          <div class="tr-stat-n">${ui.esc(z.price || '3980')}</div>
-          <div class="tr-stat-l">元 / 人</div>
+
+        <div class="opc-hero-cta">
+          <a class="opc-btn opc-btn-main" href="#opc-signup">立即报名 →</a>
+          <a class="opc-btn opc-btn-ghost" href="#opc-faculty">查看师资</a>
         </div>
       </div>
-
-      <div class="tr-hero-alt" style="margin-top:14px">
-        本期为首期研修班，培养模式为【${ui.esc(z.mode || '3.5 天集中授课 + 1 年持续陪伴')}】
-        ${z.priceNote ? `<div class="tr-hero-alt2">${ui.esc(z.priceNote)}</div>` : ''}
-      </div>
-
-      <a class="tr-cta-btn" href="#opc-apply">查看报名方式与联系人 →</a>
     </section>
 
-    <!-- ② 班期与地点 -->
-    <section class="tr-sec" id="opc-schedule">
-      <div class="tr-sec-tag">班期安排</div>
-      <h2 class="tr-sec-t">什么时候、在哪里上课</h2>
-
-      <div class="tr-roles" style="margin-top:14px">
-        <div class="tr-role">
-          <div class="tr-role-who">上课时间</div>
-          <div class="tr-role-d">${ui.esc(sched.time || '')}</div>
+    <!-- ═══ 班期安排 ═══ -->
+    <section class="opc-sec">
+      <div class="opc-sec-head">
+        <span class="opc-sec-no">01</span>
+        <h2 class="opc-sec-h2">班期与地点</h2>
+      </div>
+      <div class="opc-grid2">
+        <div class="opc-card opc-card-line">
+          <div class="opc-card-k">上课时间</div>
+          <div class="opc-card-v">${ui.esc(sched.time || '')}</div>
         </div>
-        <div class="tr-role">
-          <div class="tr-role-who">上课地点</div>
-          <div class="tr-role-d">${(sched.places || []).map((p) => ui.esc(p)).join('<br>')}</div>
-        </div>
-        <div class="tr-role">
-          <div class="tr-role-who">费用</div>
-          <div class="tr-role-d">
-            <b style="font-size:20px">${ui.esc(z.price || '3980')}</b> ${ui.esc(z.priceUnit || '元')}<br>
-            ${z.priceNote ? `<span class="tiny dim">${ui.esc(z.priceNote)}</span>` : ''}
+        <div class="opc-card opc-card-line">
+          <div class="opc-card-k">上课地点</div>
+          <div class="opc-card-v">
+            ${(sched.places || []).map((p) => `<span class="opc-place">${ui.esc(p)}</span>`).join('')}
           </div>
         </div>
       </div>
+      <div class="opc-mode">
+        <span class="opc-mode-k">培养模式</span>
+        <span class="opc-mode-v">${ui.esc(z.mode || '3.5 天集中授课 + 1 年持续陪伴')}</span>
+      </div>
     </section>
 
-    <!-- ③ 师资 -->
-    <section class="tr-sec">
-      <div class="tr-sec-tag">授课师资</div>
-      <h2 class="tr-sec-t">谁来讲</h2>
-      ${z.facultyNote ? `<div class="tr-note" style="margin-top:4px;margin-bottom:12px">${ui.esc(z.facultyNote)}</div>` : ''}
+    <!-- ═══ 师资 ═══ -->
+    <section class="opc-sec" id="opc-faculty">
+      <div class="opc-sec-head">
+        <span class="opc-sec-no">02</span>
+        <h2 class="opc-sec-h2">授课师资</h2>
+      </div>
+      ${z.facultyNote ? `<div class="opc-sec-note">${ui.esc(z.facultyNote)}</div>` : ''}
 
-      <div class="opc-teachers">
+      <div class="opc-faculty">
         ${teachers
-          .map(
-            (t, i) => `<div class="opc-teacher">
-            <div class="opc-teacher-head">
-              <div class="opc-teacher-idx">${String(i + 1).padStart(2, '0')}</div>
-              <div>
-                <div class="opc-teacher-name">${ui.esc(t.name)}${t.title ? ` <span class="opc-teacher-title">${ui.esc(t.title)}</span>` : ''}</div>
-                <div class="opc-teacher-org">${ui.esc(t.org || '')}</div>
-              </div>
+          .map((t, i) => {
+            const slug = photoSlug(t.name);
+            return `<article class="opc-fac">
+            <div class="opc-fac-photo">
+              ${
+                slug
+                  ? `<picture>
+                      <source srcset="/static/faculty/${slug}.webp" type="image/webp">
+                      <img src="/static/faculty/${slug}.jpg" alt="${ui.esc(t.name)}" loading="lazy" width="600" height="800">
+                    </picture>`
+                  : `<div class="opc-fac-photo-ph">${ui.esc(t.name.slice(0, 1))}</div>`
+              }
+              <span class="opc-fac-idx">${String(i + 1).padStart(2, '0')}</span>
             </div>
-            ${t.topic ? `<div class="opc-teacher-topic">主讲 · ${ui.esc(t.topic)}</div>` : ''}
-            ${
-              (t.lines || []).length
-                ? `<ul class="opc-teacher-lines">${t.lines.map((x) => `<li>${ui.esc(x)}</li>`).join('')}</ul>`
-                : ''
-            }
-            ${t.bio ? `<div class="opc-teacher-bio">${ui.esc(t.bio)}</div>` : ''}
-          </div>`,
-          )
+            <div class="opc-fac-body">
+              <div class="opc-fac-name">${ui.esc(t.name)}${
+                t.title ? `<span class="opc-fac-rank">${ui.esc(t.title)}</span>` : ''
+              }</div>
+              <div class="opc-fac-org">${ui.esc(t.org || '')}</div>
+              ${t.topic ? `<div class="opc-fac-topic">主讲 · ${ui.esc(t.topic)}</div>` : ''}
+              ${t.bio ? `<p class="opc-fac-bio">${ui.esc(t.bio)}</p>` : ''}
+            </div>
+          </article>`;
+          })
           .join('')}
       </div>
     </section>
 
-    <!-- ④ 结业后权益 -->
-    <section class="tr-sec">
-      <div class="tr-sec-tag">结业之后</div>
-      <h2 class="tr-sec-t">加入「${ui.esc(society.name || 'OPC · 数智同行会')}」</h2>
-      ${society.note ? `<div class="tr-note" style="margin-top:4px;margin-bottom:12px">${ui.esc(society.note)}</div>` : ''}
+    <!-- ═══ 结业权益 ═══ -->
+    <section class="opc-sec">
+      <div class="opc-sec-head">
+        <span class="opc-sec-no">03</span>
+        <h2 class="opc-sec-h2">结业之后 · ${ui.esc(society.name || 'OPC · 数智同行会')}</h2>
+      </div>
+      ${society.note ? `<div class="opc-sec-note">${ui.esc(society.note)}</div>` : ''}
 
-      <div class="tr-benefits">
+      <div class="opc-perks">
         ${benefits
           .map(
-            (b) => `<div class="tr-benefit">
-            <div class="tr-benefit-t">${ui.esc(b.t)}</div>
-            <div class="tr-benefit-d">${ui.esc(b.d)}</div>
+            (b, i) => `<div class="opc-perk">
+            <div class="opc-perk-n">${String(i + 1).padStart(2, '0')}</div>
+            <div class="opc-perk-b">
+              <div class="opc-perk-t">${ui.esc(b.t)}</div>
+              <div class="opc-perk-d">${ui.esc(b.d)}</div>
+            </div>
           </div>`,
           )
           .join('')}
       </div>
     </section>
 
-    <!-- ⑤ 报名方式 -->
-    <section class="tr-sec" id="opc-apply">
-      <div class="tr-sec-tag">怎么报名</div>
-      <h2 class="tr-sec-t">五步走完</h2>
-
-      <div class="opc-steps">
-        ${steps
-          .map(
-            (s, i) => `<div class="opc-step">
-            <div class="opc-step-n">${i + 1}</div>
-            <div class="opc-step-t">${ui.esc(s)}</div>
-          </div>`,
-          )
-          .join('')}
+    <!-- ═══ 报名 ═══ -->
+    <section class="opc-sec opc-signup-sec" id="opc-signup">
+      <div class="opc-sec-head">
+        <span class="opc-sec-no">04</span>
+        <h2 class="opc-sec-h2">报名</h2>
       </div>
 
-      <div class="opc-contacts">
-        ${contacts
-          .map(
-            (c) => `<div class="opc-contact">
-            <div class="opc-contact-role">${ui.esc(c.role || '咨询')}</div>
-            <div class="opc-contact-name">${ui.esc(c.name)}</div>
-            <div class="opc-contact-org">${ui.esc(c.org || '')}</div>
-            <a class="opc-contact-tel" href="tel:${ui.esc(c.phone)}">${ui.esc(c.phone)}</a>
-          </div>`,
-          )
-          .join('')}
-      </div>
+      <div class="opc-signup">
+        <div class="opc-signup-l">
+          <div class="opc-signup-price">
+            <b>${ui.esc(z.price || '3980')}</b><span>${ui.esc(z.priceUnit || '元')}</span>
+            <i>首期研修班</i>
+          </div>
+          ${z.priceNote ? `<div class="opc-signup-note">${ui.esc(z.priceNote)}</div>` : ''}
 
-      <div class="tr-note" style="margin-top:14px">
-        报名请通过上方官方联系方式，缴费后由主办方发放通知书并拉入班群。
+          <div class="opc-signup-steps">
+            ${steps
+              .map(
+                (s, i) => `<div class="opc-si">
+                <span class="opc-si-n">${i + 1}</span>
+                <span class="opc-si-t">${ui.esc(s)}</span>
+              </div>`,
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div class="opc-signup-r">
+          <form class="opc-form" id="opc-form" novalidate>
+            <div class="opc-form-t">留下联系方式，主办方与你确认名额</div>
+            <label class="opc-field">
+              <span>姓名 <i>*</i></span>
+              <input id="opc-name" type="text" placeholder="怎么称呼你" maxlength="40" autocomplete="name">
+            </label>
+            <label class="opc-field">
+              <span>手机号 <i>*</i></span>
+              <input id="opc-phone" type="tel" placeholder="用于接收班期通知" maxlength="30" autocomplete="tel" inputmode="numeric">
+            </label>
+            <label class="opc-field">
+              <span>所在城市 <em>选填</em></span>
+              <input id="opc-city" type="text" placeholder="例如：杭州" maxlength="40" autocomplete="address-level2">
+            </label>
+            <label class="opc-field">
+              <span>想解决的问题 <em>选填</em></span>
+              <textarea id="opc-msg" rows="2" maxlength="500" placeholder="例如：一个人做产品，不知道怎么起步"></textarea>
+            </label>
+            <button class="opc-btn opc-btn-main opc-btn-block" id="opc-submit" type="submit">立即报名</button>
+            <div class="opc-form-tip">提交后由主办方联系确认，不会用于其他用途。</div>
+          </form>
+        </div>
       </div>
     </section>
 
-    <div class="tr-disclaimer">${ui.esc(z.disclaimer || '')}</div>
+    <div class="opc-disclaimer">${ui.esc(z.disclaimer || '')}</div>
   </div>`;
 
   return {
     title: '浙江大学 OPC 培训',
     content: html,
     showBack: true,
-    async mount() {
-      /* 纯展示页，暂无需绑定交互 */
+    async mount(root) {
+      const form = root.querySelector('#opc-form');
+      if (!form) return;
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = root.querySelector('#opc-submit');
+        const val = (id) => String(root.querySelector('#' + id)?.value || '').trim();
+
+        const name = val('opc-name');
+        const phone = val('opc-phone');
+        if (!name) return ui.toast('请填写姓名', 'err');
+        if (phone.replace(/\D/g, '').length < 7) return ui.toast('请填写有效的手机号', 'err');
+
+        btn.disabled = true;
+        btn.textContent = '提交中…';
+        try {
+          await service.trainingEnroll({
+            name,
+            phone,
+            city: val('opc-city'),
+            intent: 'zju-opc',
+            message: val('opc-msg'),
+            source: 'zju-opc-page',
+          });
+          form.innerHTML = `
+            <div class="opc-done">
+              <div class="opc-done-ico">✓</div>
+              <div class="opc-done-t">报名已提交</div>
+              <div class="opc-done-d">主办方会在 1 个工作日内与你联系，确认名额与班期。</div>
+            </div>`;
+          ui.toast('报名已提交', 'ok');
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = '立即报名';
+          ui.toast(err.message || '提交失败，请稍后重试', 'err');
+        }
+      });
     },
   };
 }

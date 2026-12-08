@@ -1127,178 +1127,527 @@
   font-weight: 700;
   text-decoration: none;
 }
-
 /* ================================================================== *
- * 两个培训项目的切换条（中甲 AI 培训 / 浙江大学 OPC 培训）
- * 两页共用，保证视觉一致。
+ * 培训项目切换条 + 浙大 OPC 研修班
+ * 2026-12 重设计：深色 Hero、导师照片卡、直接报名表单
  * ================================================================== */
-.tr-proj-bar {
-  max-width: 1080px;
-  margin: 0 auto 18px;
-  padding: 14px 16px;
-  background: #f6f8fb;
-  border: 1px solid #e5e9f0;
-  border-radius: 14px;
+
+/* ---------------- 项目切换条 ---------------- */
+.pj-bar {
+  max-width: 1120px;
+  margin: 0 auto 20px;
+  padding: 0 16px;
 }
-.tr-proj-bar-l {
-  font-size: 12px;
-  color: #6b7a90;
+.pj-bar-l {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #8a97ab;
   margin-bottom: 10px;
-  letter-spacing: .02em;
 }
-.tr-proj-bar-tabs {
+.pj-bar-tabs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 10px;
 }
-.tr-proj-tab {
+.pj-tab {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 11px;
+  padding: 11px 15px;
   background: #fff;
-  border: 1.5px solid #e5e9f0;
-  border-radius: 11px;
+  border: 1px solid #e3e8ef;
+  border-radius: 12px;
   text-decoration: none;
   color: inherit;
-  transition: border-color .15s, box-shadow .15s, transform .15s;
+  transition: border-color .18s, box-shadow .18s, transform .18s;
 }
-.tr-proj-tab:hover {
-  border-color: #b9c9e0;
-  transform: translateY(-1px);
+.pj-tab:hover { border-color: #c3d3e8; transform: translateY(-1px); }
+.pj-tab.on {
+  border-color: #0f2c4d;
+  box-shadow: 0 3px 14px rgba(15, 44, 77, .11);
+  background: linear-gradient(180deg, #f8fbff, #fff);
 }
-.tr-proj-tab.on {
-  border-color: #1f6feb;
-  box-shadow: 0 2px 10px rgba(31, 111, 235, .12);
-}
-.tr-proj-ico { font-size: 22px; line-height: 1; flex-shrink: 0; }
-.tr-proj-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.tr-proj-txt b { font-size: 15px; color: #16233a; }
-.tr-proj-txt i { font-size: 12px; color: #6b7a90; font-style: normal; }
+.pj-tab-ico { font-size: 20px; line-height: 1; }
+.pj-tab-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pj-tab-txt b { font-size: 14.5px; color: #12233b; font-weight: 700; }
+.pj-tab-txt i { font-size: 11.5px; color: #7c8a9e; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---------------- 浙大 OPC：师资 ---------------- */
-.opc-teachers {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
-  gap: 16px;
-  margin-top: 16px;
+/* ---------------- OPC 页面容器 ---------------- */
+.opc-page { background: #f4f6f9; }
+.opc-sec {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 52px 16px;
 }
-.opc-teacher {
-  background: #fff;
-  border: 1px solid #e5e9f0;
-  border-radius: 14px;
-  padding: 18px 18px 16px;
+.opc-sec-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
 }
-.opc-teacher-head { display: flex; align-items: flex-start; gap: 12px; }
-.opc-teacher-idx {
-  font-size: 26px;
-  font-weight: 700;
-  color: #dbe4f0;
-  line-height: 1;
-  flex-shrink: 0;
-}
-.opc-teacher-name { font-size: 17px; font-weight: 700; color: #16233a; }
-.opc-teacher-title {
+.opc-sec-no {
   font-size: 12px;
-  font-weight: 500;
-  color: #1f6feb;
-  background: #eef4ff;
-  padding: 1px 6px;
-  border-radius: 5px;
-  margin-left: 4px;
+  font-weight: 800;
+  color: #b08a3e;
+  letter-spacing: .08em;
+  font-variant-numeric: tabular-nums;
 }
-.opc-teacher-org { font-size: 13px; color: #52617a; margin-top: 3px; line-height: 1.5; }
-.opc-teacher-topic {
-  margin-top: 12px;
-  font-size: 13px;
-  color: #1f6feb;
-  background: #f4f8ff;
-  border-left: 3px solid #1f6feb;
-  padding: 7px 10px;
-  border-radius: 0 7px 7px 0;
+.opc-sec-h2 {
+  font-size: 25px;
+  font-weight: 800;
+  color: #0f2138;
+  letter-spacing: -.01em;
+  margin: 0;
 }
-.opc-teacher-lines {
-  margin: 12px 0 0;
-  padding-left: 18px;
-  font-size: 13px;
-  color: #44526a;
+.opc-sec-note {
+  font-size: 13.5px;
+  color: #6b7a90;
+  margin-bottom: 20px;
   line-height: 1.7;
 }
-.opc-teacher-lines li { margin-bottom: 2px; }
-.opc-teacher-bio {
-  margin-top: 10px;
-  font-size: 13px;
-  color: #5a6880;
-  line-height: 1.72;
-  border-top: 1px dashed #e5e9f0;
-  padding-top: 10px;
-}
 
-/* ---------------- 浙大 OPC：报名五步 ---------------- */
-.opc-steps {
+/* ---------------- Hero ---------------- */
+.opc-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(140deg, #08182c 0%, #0f2c4d 46%, #1b3f66 100%);
+  padding: 64px 16px 72px;
+}
+.opc-hero-glow {
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 620px;
+  height: 620px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(196, 154, 78, .28), transparent 62%);
+  pointer-events: none;
+}
+.opc-hero-inner { position: relative; max-width: 1120px; margin: 0 auto; }
+.opc-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 26px;
+  flex-wrap: wrap;
+}
+.opc-hero-seal {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  color: #0b1a2e;
+  background: linear-gradient(135deg, #e7c98b, #c9a45c);
+  padding: 4px 11px;
+  border-radius: 4px;
+}
+.opc-hero-org {
+  font-size: 13px;
+  color: rgba(255, 255, 255, .72);
+  letter-spacing: .02em;
+}
+.opc-hero-h1 {
+  font-size: clamp(30px, 4.4vw, 50px);
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -.02em;
+  line-height: 1.16;
+  margin: 0 0 12px;
+}
+.opc-hero-sub {
+  font-size: 16px;
+  color: #d9b978;
+  font-weight: 600;
+  letter-spacing: .02em;
+  margin-bottom: 20px;
+}
+.opc-hero-lead {
+  max-width: 720px;
+  font-size: 15px;
+  line-height: 1.85;
+  color: rgba(255, 255, 255, .78);
+  margin: 0 0 32px;
+}
+.opc-hero-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: rgba(255, 255, 255, .14);
+  border-radius: 14px;
+  overflow: hidden;
+  max-width: 760px;
+  margin-bottom: 32px;
+}
+.opc-fact {
+  background: rgba(9, 24, 42, .55);
+  padding: 20px 16px;
+  text-align: center;
+}
+.opc-fact b {
+  display: block;
+  font-size: 30px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.opc-fact b span { font-size: 14px; font-weight: 600; margin-left: 3px; color: #d9b978; }
+.opc-fact i {
+  display: block;
+  margin-top: 7px;
+  font-size: 12px;
+  font-style: normal;
+  color: rgba(255, 255, 255, .58);
+  letter-spacing: .04em;
+}
+.opc-hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* ---------------- 按钮 ---------------- */
+.opc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 14px 30px;
+  border-radius: 11px;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s, background .15s;
+  font-family: inherit;
+}
+.opc-btn-main {
+  color: #0b1a2e;
+  background: linear-gradient(135deg, #e7c98b, #c9a45c);
+  box-shadow: 0 6px 20px rgba(201, 164, 92, .32);
+}
+.opc-btn-main:hover { transform: translateY(-1px); box-shadow: 0 9px 26px rgba(201, 164, 92, .42); }
+.opc-btn-main:disabled { opacity: .6; cursor: default; transform: none; }
+.opc-btn-ghost {
+  color: rgba(255, 255, 255, .9);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, .3);
+}
+.opc-btn-ghost:hover { background: rgba(255, 255, 255, .08); }
+.opc-btn-block { width: 100%; margin-top: 6px; }
+
+/* ---------------- 班期 ---------------- */
+.opc-grid2 {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 16px;
+  margin-top: 20px;
+}
+.opc-card {
+  background: #fff;
+  border: 1px solid #e3e8ef;
+  border-radius: 15px;
+  padding: 24px 26px;
+}
+.opc-card-line { border-left: 3px solid #c9a45c; }
+.opc-card-k {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: #8a97ab;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.opc-card-v { font-size: 15.5px; line-height: 1.85; color: #16283f; font-weight: 600; }
+.opc-place {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1c3c62;
+  background: #f1f5fa;
+  border-radius: 7px;
+  padding: 6px 11px;
+  margin: 0 6px 7px 0;
+}
+.opc-mode {
+  display: flex;
+  align-items: center;
   gap: 12px;
   margin-top: 16px;
+  padding: 16px 22px;
+  background: #fff;
+  border: 1px solid #e3e8ef;
+  border-radius: 13px;
+  flex-wrap: wrap;
 }
-.opc-step {
-  background: #f6f8fb;
-  border: 1px solid #e5e9f0;
-  border-radius: 12px;
-  padding: 14px 14px 12px;
-  position: relative;
-}
-.opc-step-n {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #1f6feb;
+.opc-mode-k {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
   color: #fff;
+  background: #0f2c4d;
+  padding: 4px 10px;
+  border-radius: 5px;
+}
+.opc-mode-v { font-size: 15px; font-weight: 700; color: #16283f; }
+
+/* ---------------- 师资照片卡 ---------------- */
+.opc-faculty {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(268px, 1fr));
+  gap: 22px;
+  margin-top: 22px;
+}
+.opc-fac {
+  background: #fff;
+  border: 1px solid #e3e8ef;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform .18s, box-shadow .18s;
+}
+.opc-fac:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(15, 33, 56, .1); }
+.opc-fac-photo {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  background: linear-gradient(160deg, #e8eef6, #d5deea);
+  overflow: hidden;
+}
+.opc-fac-photo picture { display: block; width: 100%; height: 100%; }
+.opc-fac-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+.opc-fac-photo-ph {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 54px;
+  font-weight: 800;
+  color: #b3c3d6;
+}
+.opc-fac-idx {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  color: #0b1a2e;
+  background: rgba(231, 201, 139, .95);
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.opc-fac-body { padding: 18px 20px 20px; flex: 1; display: flex; flex-direction: column; }
+.opc-fac-name {
+  font-size: 17.5px;
+  font-weight: 800;
+  color: #0f2138;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.opc-fac-rank {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #8a6a2e;
+  background: #faf3e6;
+  border-radius: 4px;
+  padding: 1px 7px;
+}
+.opc-fac-org { font-size: 12.5px; color: #6b7a90; margin-top: 6px; line-height: 1.6; }
+.opc-fac-topic {
+  margin-top: 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1c3c62;
+  background: #f1f5fa;
+  border-left: 2px solid #c9a45c;
+  border-radius: 0 6px 6px 0;
+  padding: 7px 10px;
+}
+.opc-fac-bio {
+  margin: 11px 0 0;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: #5d6b80;
+}
+
+/* ---------------- 结业权益 ---------------- */
+.opc-perks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  gap: 0;
+  margin-top: 18px;
+  border-top: 1px solid #e3e8ef;
+}
+.opc-perk {
+  display: flex;
+  gap: 14px;
+  padding: 20px 4px;
+  border-bottom: 1px solid #e3e8ef;
+}
+.opc-perk-n {
   font-size: 13px;
+  font-weight: 800;
+  color: #c9a45c;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+.opc-perk-t { font-size: 15px; font-weight: 700; color: #0f2138; margin-bottom: 5px; }
+.opc-perk-d { font-size: 13px; line-height: 1.72; color: #66748a; }
+
+/* ---------------- 报名 ---------------- */
+.opc-signup-sec { padding-bottom: 64px; }
+.opc-signup {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 22px;
+  margin-top: 22px;
+  align-items: start;
+}
+.opc-signup-l {
+  background: linear-gradient(150deg, #0f2c4d, #1b3f66);
+  border-radius: 17px;
+  padding: 32px 30px;
+  color: #fff;
+}
+.opc-signup-price {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, .16);
+}
+.opc-signup-price b {
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1;
+  color: #e7c98b;
+  font-variant-numeric: tabular-nums;
+}
+.opc-signup-price span { font-size: 16px; color: #e7c98b; font-weight: 600; }
+.opc-signup-price i {
+  font-size: 12px;
+  font-style: normal;
+  color: rgba(255, 255, 255, .6);
+  margin-left: 8px;
+  letter-spacing: .06em;
+}
+.opc-signup-note {
+  margin-top: 14px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, .68);
+}
+.opc-signup-steps { margin-top: 24px; display: flex; flex-direction: column; gap: 13px; }
+.opc-si { display: flex; gap: 12px; align-items: flex-start; }
+.opc-si-n {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: rgba(231, 201, 139, .18);
+  color: #e7c98b;
+  font-size: 11.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.opc-si-t { font-size: 13.5px; line-height: 1.65; color: rgba(255, 255, 255, .85); }
+
+.opc-signup-r {
+  background: #fff;
+  border: 1px solid #e3e8ef;
+  border-radius: 17px;
+  padding: 30px 28px;
+}
+.opc-form-t { font-size: 15px; font-weight: 700; color: #0f2138; margin-bottom: 18px; }
+.opc-field { display: block; margin-bottom: 15px; }
+.opc-field > span {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4d5c72;
+  margin-bottom: 7px;
+}
+.opc-field > span i { color: #d94a4a; font-style: normal; }
+.opc-field > span em { color: #9aa7b8; font-style: normal; font-weight: 400; margin-left: 4px; }
+.opc-field input,
+.opc-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 14.5px;
+  color: #16283f;
+  background: #f7f9fc;
+  border: 1px solid #e0e6ef;
+  border-radius: 10px;
+  padding: 12px 14px;
+  outline: none;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.opc-field textarea { resize: vertical; line-height: 1.6; }
+.opc-field input:focus,
+.opc-field textarea:focus {
+  border-color: #0f2c4d;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(15, 44, 77, .08);
+}
+.opc-form-tip {
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: #94a1b3;
+  line-height: 1.6;
+  text-align: center;
+}
+.opc-done { text-align: center; padding: 30px 10px; }
+.opc-done-ico {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #e9f6ee;
+  color: #1f9d55;
+  font-size: 26px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 8px;
 }
-.opc-step-t { font-size: 13.5px; color: #26354d; line-height: 1.6; }
+.opc-done-t { font-size: 17px; font-weight: 800; color: #0f2138; margin-bottom: 8px; }
+.opc-done-d { font-size: 13.5px; color: #66748a; line-height: 1.7; }
 
-/* ---------------- 浙大 OPC：联系人 ---------------- */
-.opc-contacts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
-  margin-top: 16px;
-}
-.opc-contact {
-  background: #fff;
-  border: 1.5px solid #e5e9f0;
-  border-radius: 13px;
-  padding: 16px;
-}
-.opc-contact-role {
+.opc-disclaimer {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 16px 56px;
   font-size: 11.5px;
-  color: #1f6feb;
-  background: #eef4ff;
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 5px;
-  margin-bottom: 8px;
+  color: #9aa7b8;
+  line-height: 1.8;
 }
-.opc-contact-name { font-size: 16px; font-weight: 700; color: #16233a; }
-.opc-contact-org { font-size: 12.5px; color: #6b7a90; margin: 3px 0 10px; }
-.opc-contact-tel {
-  display: inline-block;
-  font-size: 19px;
-  font-weight: 700;
-  color: #1f6feb;
-  text-decoration: none;
-  letter-spacing: .02em;
-}
-.opc-contact-tel:hover { text-decoration: underline; }
 
-@media (max-width: 640px) {
-  .tr-proj-bar-tabs { grid-template-columns: 1fr; }
-  .opc-teachers { grid-template-columns: 1fr; }
-  .opc-steps { grid-template-columns: 1fr; }
+/* ---------------- 响应式 ---------------- */
+@media (max-width: 860px) {
+  .opc-grid2 { grid-template-columns: 1fr; }
+  .opc-signup { grid-template-columns: 1fr; }
+  .opc-hero-facts { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .opc-sec { padding: 38px 14px; }
+  .opc-hero { padding: 44px 14px 50px; }
+  .opc-hero-h1 { font-size: 27px; }
+  .opc-faculty { grid-template-columns: 1fr; }
+  .opc-perks { grid-template-columns: 1fr; }
+  .opc-signup-price b { font-size: 38px; }
+  .pj-bar-tabs { grid-template-columns: 1fr; }
 }
