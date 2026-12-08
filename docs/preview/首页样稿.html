@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小鱼来了 · 首页样稿（参考「创意生活主理人」配色与版式）</title>
+<style>
+/* ==================================================================
+ * 样稿说明
+ * --------------------------------------------------------------
+ * 对照参考图《创意生活主理人》小程序的配色与版式重画小鱼来了首页。
+ *
+ * 取色（从参考图 713×5882 截图里实测，色相 195–210° 蓝灰区）：
+ *   #e6edf5  极浅蓝灰   60.8%   ← 页面底
+ *   #f8fafc  卡片底
+ *   #d0dbe8  浅蓝灰             ← 分隔 / 装饰
+ *   #a5c2d8  中蓝灰
+ *   #87a2c4  蓝灰
+ *   #6687b4  深蓝灰
+ *   #293e57  深海军蓝           ← 章标题
+ *   #001e3c  近黑蓝             ← 主标题
+ *   #3c5064  正文灰蓝
+ *
+ * 版式（照参考图）：
+ *   ① 首屏：大标题 + 副标题 + 线条几何科技插画（占约 1/3 屏）
+ *   ② 信息卡：圆角 + 极浅灰蓝底 + 轻阴影 + 无边框
+ *   ③ 章节：01/大号黑体 + 小号全大写英文副标
+ *   ④ 卡内：标题 + ">" 项目符号列表
+ *   ⑤ 列表：头像/图标 + 名称 + 描述，条目间细灰线
+ * ================================================================== */
+
+:root {
+  --bg: #e6edf5;
+  --bg-2: #f8fafc;
+  --line: #d0dbe8;
+  --blue-1: #a5c2d8;
+  --blue-2: #87a2c4;
+  --blue-3: #6687b4;
+  --navy: #293e57;
+  --ink: #001e3c;
+  --body: #3c5064;
+  --muted: #6b7f95;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--body);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.75;
+}
+
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  background: var(--bg-2);
+  min-height: 100vh;
+  box-shadow: 0 0 60px rgba(0, 30, 60, .06);
+}
+
+/* ================= ① 首屏 ================= */
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: 52px 28px 46px;
+  background: linear-gradient(170deg, #eef3f9 0%, #e6edf5 58%, #dfe8f3 100%);
+}
+/* 线条几何「城市天际线 + 数据流」——用纯 CSS/SVG 画，不依赖图片 */
+.hero-art {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 210px;
+  pointer-events: none;
+  opacity: .9;
+}
+.hero-art svg { width: 100%; height: 100%; display: block; }
+
+.hero-kicker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .14em;
+  color: var(--blue-3);
+  margin-bottom: 22px;
+}
+.hero-kicker::before {
+  content: "";
+  width: 22px;
+  height: 1.5px;
+  background: var(--blue-2);
+}
+
+.hero h1 {
+  position: relative;
+  margin: 0 0 16px;
+  font-size: 42px;
+  line-height: 1.24;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+.hero h1 em {
+  font-style: normal;
+  color: var(--blue-3);
+}
+.hero-sub {
+  position: relative;
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: var(--navy);
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.hero-lead {
+  position: relative;
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 480px;
+}
+
+/* ================= ② 信息卡 ================= */
+.info-card {
+  margin: -34px 28px 0;
+  position: relative;
+  z-index: 2;
+  background: #fff;
+  border-radius: 16px;
+  padding: 4px 22px;
+  box-shadow: 0 8px 28px rgba(0, 30, 60, .09);
+}
+.info-row {
+  display: flex;
+  gap: 16px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  align-items: baseline;
+}
+.info-row:last-child { border-bottom: none; }
+.info-k {
+  flex-shrink: 0;
+  width: 68px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--blue-3);
+}
+.info-v { color: var(--navy); font-weight: 500; }
+.info-v b { color: var(--ink); font-size: 17px; font-weight: 800; }
+
+/* ================= ③ 章节 ================= */
+.sec { padding: 40px 28px 0; }
+.sec:last-of-type { padding-bottom: 44px; }
+
+.sec-head { margin-bottom: 18px; }
+.sec-no {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  color: var(--blue-2);
+  margin-right: 8px;
+}
+.sec-h2 {
+  display: inline;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+.sec-en {
+  display: block;
+  margin-top: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--blue-1);
+}
+
+/* ================= ④ 卡片 ================= */
+.card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 20px 22px;
+  box-shadow: 0 4px 16px rgba(0, 30, 60, .055);
+  margin-bottom: 14px;
+}
+.card-t {
+  margin: 0 0 12px;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.card-t::before {
+  content: "";
+  width: 4px;
+  height: 15px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--blue-2), var(--blue-3));
+}
+.card ul { margin: 0; padding: 0; list-style: none; }
+.card li {
+  position: relative;
+  padding: 8px 0 8px 20px;
+  font-size: 13.5px;
+  color: var(--body);
+  border-bottom: 1px dashed #e8eef6;
+}
+.card li:last-child { border-bottom: none; }
+.card li::before {
+  content: "›";
+  position: absolute;
+  left: 2px;
+  top: 7px;
+  color: var(--blue-2);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+/* 两栏卡片 */
+.card-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* 数据三联 */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.stat {
+  background: linear-gradient(160deg, #ffffff, #f2f6fb);
+  border-radius: 14px;
+  padding: 18px 16px;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(0, 30, 60, .055);
+}
+.stat b {
+  display: block;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--navy);
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stat i {
+  display: block;
+  margin-top: 5px;
+  font-size: 11.5px;
+  font-style: normal;
+  color: var(--muted);
+  letter-spacing: .06em;
+}
+
+/* ================= ⑤ 列表（师资/条目） ================= */
+.list { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 30, 60, .055); }
+.list-item {
+  display: flex;
+  gap: 14px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  align-items: flex-start;
+}
+.list-item:last-child { border-bottom: none; }
+.list-avatar {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  background: linear-gradient(150deg, #dce8f4, #b9cee2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: .02em;
+}
+.list-body { min-width: 0; }
+.list-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.list-meta {
+  font-size: 12px;
+  color: var(--blue-3);
+  margin: 2px 0 6px;
+  letter-spacing: .02em;
+}
+.list-desc { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+/* ================= 搜索条 ================= */
+.search {
+  display: flex;
+  gap: 8px;
+  background: #fff;
+  border-radius: 13px;
+  padding: 6px 6px 6px 16px;
+  box-shadow: 0 4px 16px rgba(0, 30, 60, .07);
+  margin-bottom: 14px;
+  align-items: center;
+}
+.search input {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--ink);
+  background: transparent;
+  padding: 10px 0;
+}
+.search input::placeholder { color: #9aabbd; }
+.search button {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(120deg, #87a2c4, #6687b4);
+  border-radius: 9px;
+  padding: 10px 20px;
+  letter-spacing: .02em;
+}
+
+/* ================= 底部 ================= */
+.foot {
+  text-align: center;
+  padding: 30px 28px 44px;
+  font-size: 11.5px;
+  color: #93a5b9;
+  line-height: 1.9;
+}
+
+/* ================= 响应式 ================= */
+@media (max-width: 640px) {
+  .hero { padding: 40px 20px 38px; }
+  .hero h1 { font-size: 31px; }
+  .info-card { margin-left: 16px; margin-right: 16px; }
+  .sec { padding-left: 16px; padding-right: 16px; }
+  .sec-h2 { font-size: 20px; }
+  .card-2 { grid-template-columns: 1fr; }
+  .stats { gap: 8px; }
+  .stat b { font-size: 21px; }
+  .stat i { font-size: 10.5px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ① 首屏 -->
+  <div class="hero">
+    <div class="hero-kicker">产业信息 · 短视频 · AI</div>
+    <h1>让每一条好项目<br><em>被对的人看见</em></h1>
+    <div class="hero-sub">招商引资 · 产业落地 · 投融资 · 项目和工程</div>
+    <p class="hero-lead">项目、招投标、活动、贸易、补贴、成果转化 —— 一站式产业信息与资源对接。</p>
+
+    <!-- 线条几何科技插画：城市天际线 + 数据流 -->
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 760 210" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#87a2c4" stop-opacity=".26"/>
+            <stop offset="100%" stop-color="#87a2c4" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="g2" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#a5c2d8" stop-opacity="0"/>
+            <stop offset="45%" stop-color="#6687b4" stop-opacity=".55"/>
+            <stop offset="100%" stop-color="#a5c2d8" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <!-- 建筑轮廓 -->
+        <g stroke="#a5c2d8" stroke-width="1" fill="url(#g1)" opacity=".85">
+          <path d="M0 210 V150 h34 v60 Z"/>
+          <path d="M40 210 V118 h28 v92 Z"/>
+          <path d="M74 210 V164 h40 v46 Z"/>
+          <path d="M120 210 V96 h32 v114 Z"/>
+          <path d="M158 210 V142 h26 v68 Z"/>
+          <path d="M208 210 V122 h44 v88 Z"/>
+          <path d="M258 210 V170 h30 v40 Z"/>
+          <path d="M470 210 V132 h38 v78 Z"/>
+          <path d="M514 210 V104 h30 v106 Z"/>
+          <path d="M550 210 V156 h42 v54 Z"/>
+          <path d="M598 210 V124 h34 v86 Z"/>
+          <path d="M638 210 V168 h36 v42 Z"/>
+          <path d="M680 210 V138 h30 v72 Z"/>
+          <path d="M716 210 V160 h44 v50 Z"/>
+        </g>
+        <!-- 数据流 -->
+        <g stroke="url(#g2)" stroke-width="1.2" fill="none">
+          <path d="M0 88 L120 58 L208 74 L300 40 L400 62 L470 34 L560 56 L660 30 L760 48"/>
+          <path d="M0 108 L110 88 L200 100 L320 72 L420 90 L520 66 L620 84 L760 70" opacity=".6"/>
+        </g>
+        <g fill="#6687b4" opacity=".7">
+          <circle cx="120" cy="58" r="2.6"/><circle cx="300" cy="40" r="2.6"/>
+          <circle cx="470" cy="34" r="2.6"/><circle cx="660" cy="30" r="2.6"/>
+        </g>
+        <!-- 底部基线 -->
+        <line x1="0" y1="209.5" x2="760" y2="209.5" stroke="#a5c2d8" stroke-width="1.5" opacity=".8"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ② 信息卡 -->
+  <div class="info-card">
+    <div class="info-row"><div class="info-k">信息总量</div><div class="info-v"><b>2,795</b> 条在线信息 · 覆盖浙江 / 江苏 / 全国</div></div>
+    <div class="info-row"><div class="info-k">信息类型</div><div class="info-v">项目 · 招投标 · 活动 · 贸易 · 补贴 · 成果转化</div></div>
+    <div class="info-row"><div class="info-k">注册用户</div><div class="info-v"><b>361</b> 位 · 企业与机构为主</div></div>
+    <div class="info-row"><div class="info-k">使用方式</div><div class="info-v">免费注册 · 免费发布 · AI 辅助写作与匹配</div></div>
+  </div>
+
+  <!-- ③ 01 平台能力 -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-no">01</span><h2 class="sec-h2">平台能力</h2>
+      <span class="sec-en">Platform Capabilities</span>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>2,795</b><i>在线信息</i></div>
+      <div class="stat"><b>361</b><i>注册用户</i></div>
+      <div class="stat"><b>7</b><i>服务机构</i></div>
+    </div>
+
+    <div class="card">
+      <div class="card-t">AI 搜索</div>
+      <div class="search">
+        <input placeholder="用一句话找信息，如：浙江有哪些储能项目在转让" readonly>
+        <button type="button">AI 搜索</button>
+      </div>
+      <ul>
+        <li>自然语言直接找：不用记分类，说人话就行</li>
+        <li>自动抽取城市、行业、金额、类型等关键字段</li>
+        <li>找不到时给出相近方向，而不是「无结果」</li>
+      </ul>
+    </div>
+
+    <div class="card-2">
+      <div class="card">
+        <div class="card-t">短视频</div>
+        <ul>
+          <li>每条信息自动生成竖版短视频</li>
+          <li>封面 / 文案 / 配音一并产出</li>
+          <li>可直接发视频号、公众号</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-t">发布</div>
+        <ul>
+          <li>粘贴链接或一段话，自动成稿</li>
+          <li>AI 补全标题、摘要与分类</li>
+          <li>免费发布，审核后即上线</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 02 信息类型 -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-no">02</span><h2 class="sec-h2">你在上面能找什么</h2>
+      <span class="sec-en">What You Can Find</span>
+    </div>
+    <div class="list">
+      <div class="list-item">
+        <div class="list-avatar">项目</div>
+        <div class="list-body">
+          <div class="list-name">项目 · 投融资</div>
+          <div class="list-meta">投资 / 融资 / EMC / EPC / 融资租赁</div>
+          <div class="list-desc">从早期创业到 IPO 前的产业项目，含资金需求、股权结构、落地区域。</div>
+        </div>
+      </div>
+      <div class="list-item">
+        <div class="list-avatar">招标</div>
+        <div class="list-body">
+          <div class="list-name">招投标公告</div>
+          <div class="list-meta">浙江 / 江苏 / 全国 · 每日更新</div>
+          <div class="list-desc">光伏、储能、EPC、市政、数字化等项目，按地区与类型归档，可订阅提醒。</div>
+        </div>
+      </div>
+      <div class="list-item">
+        <div class="list-avatar">贸易</div>
+        <div class="list-body">
+          <div class="list-name">供需与贸易</div>
+          <div class="list-meta">供货 / 求购 / 转让</div>
+          <div class="list-desc">设备、材料、产能与渠道的对接信息，价格与货期写清楚。</div>
+        </div>
+      </div>
+      <div class="list-item">
+        <div class="list-avatar">补贴</div>
+        <div class="list-body">
+          <div class="list-name">政策与补贴</div>
+          <div class="list-meta">浙江 / 杭州 · 申报条件</div>
+          <div class="list-desc">申报窗口、适用对象、材料清单整理成能直接照做的条目。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 03 两个专题 -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-no">03</span><h2 class="sec-h2">专题入口</h2>
+      <span class="sec-en">Featured Programs</span>
+    </div>
+    <div class="card">
+      <div class="card-t">中甲 AI 培训 · 产学融合</div>
+      <ul>
+        <li>面向学校 / 培训机构 / 企业，共建 AI 人才培养方案</li>
+        <li>中甲出课程与师资，我们出产业项目与就业通道</li>
+        <li>4 个班型可直接搬进培养方案</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-t">浙江大学 OPC 创新创业专题研修班</div>
+      <ul>
+        <li>浙江大学 × 杭州市人工智能学会联合主办，首期研修班</li>
+        <li>3.5 天集中授课 + 1 年持续陪伴，费用 3980 元</li>
+        <li>七位师资授课，结业加入「OPC · 数智同行会」</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="foot">
+    杭州硕鱼科技有限公司 · xiaoyulaile.icu<br>
+    本站信息来自用户发布与公开渠道整理，仅供参考，不构成交易或投资建议<br>
+    <span style="color:#a5bfd4">样稿 · 配色与版式参考「创意生活主理人」小程序</span>
+  </div>
+
+</div>
+</body>
+</html>
