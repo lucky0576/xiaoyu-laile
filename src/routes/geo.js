@@ -5,6 +5,11 @@
  *   GET  /api/geo/meta          产品页面全部数据（趋势 / 版本 / 案例 / FAQ）
  *   POST /api/geo/lead          提交咨询（留资）
  *
+ * 登录后（自建诊断，不依赖第三方 GEO 工具）：
+ *   POST /api/geo/diagnose      跑一次诊断：固定问题集逐个问 AI，算提及率/名次/情感
+ *   GET  /api/geo/diagnoses     诊断历史（摘要）
+ *   GET  /api/geo/diagnose/:id  单份报告（逐题明细 + 回答摘要）
+ *
  * 管理端：
  *   GET  /api/admin/geo/leads   咨询列表
  *   PUT  /api/admin/geo/leads/:id/status  更新跟进状态
@@ -12,7 +17,8 @@
 
 import { httpError } from '../http/app.js';
 import db, { newId } from '../store/db.js';
-import { data, fail, str, mustAuth } from './_util.js';
+import { data, fail, str, list, mustAuth, rateLimit, queryOf } from './_util.js';
+import geoProbe from '../services/geo-probe.js';
 import {
   GEO_META, GEO_TREND, SHELF_EVOLUTION, GEO_GAPS, GEO_CAPABILITY,
   GEO_PACKAGES, GEO_STEPS, GEO_CASES, GEO_PRINCIPLES, GEO_RISKS,
@@ -96,6 +102,67 @@ export default function registerGeoRoutes(app) {
     db.flush();
 
     return data(res, { id: lead.id, message: '已收到，我们会在 1 个工作日内联系你' }, 201);
+  });
+
+  /* ---------------- 自建诊断（不依赖任何第三方 GEO 工具） ---------------- */
+
+  /**
+   * 跑一次诊断：把 20 个决策类问题逐个问 AI，量品牌在答案里的位置。
+   *
+   * POST /api/geo/diagnose  { brand, industry, city?, aliases?[], competitors?[], limit? }
+   *
+   * 为什么限流这么紧：一次诊断 = 8~20 次真实模型调用，成本和时间都不小。
+   * 普通用户每人每天 1 次；管理员可以跑满 20 题（用来给客户出报告）。
+   */
+  app.post('/api/geo/diagnose', async (req, res) => {
+    const user = mustAuth(req);
+    const body = req.body || {};
+
+    const rl = rateLimit(`geodiag:${user.id}`, user.isAdmin ? 30 : 3, 60_000);
+    if (!rl.ok) return fail(res, `太频繁了，${rl.retryAfter} 秒后再试`, 429, 'rate_limited');
+
+    const brand = str(body.brand, 60);
+    const industry = str(body.industry, 40);
+    if (!brand) return fail(res, '请填写品牌 / 公司名');
+    if (!industry) return fail(res, '请填写行业词，例如「污水处理设备」');
+
+    const limit = Math.max(3, Math.min(user.isAdmin ? 20 : 8, Number(body.limit) || 8));
+
+    try {
+      const report = await geoProbe.runDiagnose({
+        brand,
+        industry,
+        city: str(body.city, 20),
+        aliases: list(body.aliases).map((x) => str(x, 40)).filter(Boolean),
+        competitors: list(body.competitors).map((x) => str(x, 40)).filter(Boolean),
+        limit,
+        createdBy: user.id,
+      });
+      return data(res, report, 201);
+    } catch (e) {
+      if (e.code === 'ai_not_configured') {
+        return fail(res, 'AI 未配置，暂时跑不了真实提问（诊断必须固定模型，不能用免费通道）', 503, 'ai_not_configured');
+      }
+      if (e.code === 'bad_brand' || e.code === 'bad_industry') return fail(res, e.message, 400, e.code);
+      return fail(res, e.message || '诊断失败', 500, e.code || 'geo_diagnose_failed');
+    }
+  });
+
+  /** 我的诊断历史（摘要）；管理员加 ?all=1 看全部 */
+  app.get('/api/geo/diagnoses', async (req, res) => {
+    const user = mustAuth(req);
+    const all = await geoProbe.listDiagnoses(50);
+    const wantAll = user.isAdmin && queryOf(req).all === '1';
+    const items = wantAll ? all : all.filter((x) => !x.createdBy || x.createdBy === user.id);
+    return data(res, { items, model: geoProbe.probeModelName() });
+  });
+
+  /** 单份诊断报告（逐题明细 + 原始回答摘要） */
+  app.get('/api/geo/diagnose/:id', async (req, res) => {
+    mustAuth(req);
+    const report = await geoProbe.getDiagnosis(req.params.id);
+    if (!report) return fail(res, '报告不存在', 404, 'not_found');
+    return data(res, report);
   });
 
   /* ---------------- 管理端 ---------------- */
