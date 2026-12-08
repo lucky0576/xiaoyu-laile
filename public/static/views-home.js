@@ -290,7 +290,7 @@ export async function renderHome(ctx, query) {
      */
     { t: '群聊会议', d: '项目群 · 讨论群 · 视频会议', art: '💬', href: '#/chat', i: 3, auth: true },
     { t: '科技成果转化', d: '专利 · 技术 · 产学研', art: '🔬', href: '#/list/tech', i: 5 },
-    { t: '招投标', d: '招标公告 · 中标结果 · 变更', art: '📑', href: '#/list/bidding', i: 6 },
+    { t: '招投标', d: '招标公告 · 中标结果 · 变更', art: '<svg viewBox="0 0 24 24" width="1em" height="1em" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g fill="#D6336C"><rect x="11.2" y="2.2" width="8" height="5" rx="1.4" transform="rotate(45 15.2 4.7)"/><rect x="6.9" y="8.2" width="2.6" height="8.6" rx="1.3" transform="rotate(45 8.2 12.5)"/><rect x="3.2" y="17.6" width="12.5" height="3.2" rx="1.6"/></g><g stroke="#D6336C" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M17.8 11.6 L20 9.6"/><path d="M19 14.4 L21.6 13.4"/></g></svg>', href: '#/list/bidding', i: 6 },
     /* 元宇宙展厅入口：2026-12-02 起暂时隐藏，需要恢复时取消下面这行注释即可
     { t: '元宇宙展厅', d: '3D 看项目 · 强脑科技展位', art: '🌐', href: '#/metaverse', i: 7 },
     */
@@ -908,7 +908,6 @@ export async function renderHome(ctx, query) {
     </div>
 
     <div class="hero-ai-signup">
-      <span class="hs-t">你是 EPC · 设计 · 施工 · 设备 · 运维 · 咨询方？</span>
       <a class="hs-btn" href="#/provider">注册成为服务商 <span>→</span></a>
     </div>
   </section>`;
@@ -2408,7 +2407,7 @@ export async function renderDetail(ctx, params) {
     listing.category === 'bidding' && bd && Object.values(bd).some(Boolean)
       ? `<div class="card card-pad">
           <div class="row between mb8">
-            <div class="strong">📑 招投标信息</div>
+            <div class="strong">🏛️ 招投标信息</div>
             ${listing.typeName ? `<span class="badge">${ui.esc(listing.typeName)}</span>` : ''}
           </div>
           <div class="small muted" style="line-height:1.9">

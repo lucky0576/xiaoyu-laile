@@ -112,7 +112,7 @@ const CATEGORY_ICONS = {
   event: '🎪',
   trade: '🤝',
   tech: '🔬',
-  bidding: '📑',
+  bidding: '🏛️',
   subsidy: '💰',
   coach: '🧑‍🏫',
   contest: '🏆',
