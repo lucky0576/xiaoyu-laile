@@ -41,6 +41,16 @@
   --body: #3c5064;
   --muted: #6b7f95;
   --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+
+  /* ---- 多彩体系 ----
+     底子仍是参考图的蓝灰，但用 6 个色相区分 6 类信息。
+     饱和度压在中段：白卡上够跳，不刺眼。 */
+  --c-project: #3E7BE0;  --c-project-bg: #eaf1fd;
+  --c-bid:     #0EA5C6;  --c-bid-bg:     #e5f6fa;
+  --c-event:   #F0891A;  --c-event-bg:   #fdf1e3;
+  --c-trade:   #8B5CF6;  --c-trade-bg:   #f1ecfe;
+  --c-subsidy: #12A46B;  --c-subsidy-bg: #e6f7f0;
+  --c-tech:    #E0479B;  --c-tech-bg:    #fce9f3;
 }
 
 * { box-sizing: border-box; }
@@ -63,6 +73,19 @@ body {
 }
 
 /* ================= ① 首屏 ================= */
+.hero::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg,#3E7BE0 0%,#6C7BE8 45%,#8B5CF6 100%);
+}
+@keyframes heroStrip {
+  from { background-position: 0% 0; }
+  to   { background-position: 200% 0; }
+}
+@media (prefers-reduced-motion: reduce) { .hero::after { animation: none; } }
+
 .hero {
   position: relative;
   overflow: hidden;
@@ -92,9 +115,8 @@ body {
 }
 .hero-kicker::before {
   content: "";
-  width: 22px;
-  height: 1.5px;
-  background: var(--blue-2);
+  width: 30px; height: 3px; border-radius: 2px;
+  background: linear-gradient(90deg, #3E7BE0, #8B5CF6);
 }
 
 .hero h1 {
@@ -108,8 +130,11 @@ body {
 }
 .hero h1 em {
   font-style: normal;
-  color: var(--blue-3);
+  background: linear-gradient(96deg, #3E7BE0 0%, #6C7BE8 50%, #8B5CF6 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
+.hero-sub .dot { color: #b9cbdd; margin: 0 6px; }
 .hero-sub {
   position: relative;
   margin: 0 0 6px;
@@ -128,6 +153,8 @@ body {
 
 /* ================= ② 信息卡 ================= */
 .info-card {
+  border-top: 3px solid transparent;
+  border-image: linear-gradient(90deg,#3E7BE0,#8B5CF6,#E0479B,#F0891A,#12A46B,#0EA5C6) 1;
   margin: -34px 28px 0;
   position: relative;
   z-index: 2;
@@ -139,35 +166,56 @@ body {
 .info-row {
   display: flex;
   gap: 16px;
-  padding: 15px 0;
+  padding: 13px 12px;
+  margin: 0 -12px;
+  border-radius: 9px;
   border-bottom: 1px solid var(--line);
   font-size: 14px;
   align-items: baseline;
 }
+.info-row:nth-child(1) { background: linear-gradient(90deg,#f2f7fe,transparent 82%); }
+.info-row:nth-child(2) { background: linear-gradient(90deg,#eef9fb,transparent 82%); }
+.info-row:nth-child(3) { background: linear-gradient(90deg,#f7f3ff,transparent 82%); }
+.info-row:nth-child(4) { background: linear-gradient(90deg,#eefaf5,transparent 82%); }
 .info-row:last-child { border-bottom: none; }
 .info-k {
-  flex-shrink: 0;
-  width: 68px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .1em;
-  color: var(--blue-3);
+  flex-shrink: 0; width: 86px;
+  font-size: 12px; font-weight: 700; letter-spacing: .06em;
+  color: var(--ik-c, var(--blue-3));
+  display: flex; align-items: center; gap: 6px;
 }
+.info-k::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ik-c, var(--blue-2)); }
+.info-row:nth-child(1) .info-k { --ik-c: var(--c-project); }
+.info-row:nth-child(2) .info-k { --ik-c: var(--c-bid); }
+.info-row:nth-child(3) .info-k { --ik-c: var(--c-trade); }
+.info-row:nth-child(4) .info-k { --ik-c: var(--c-subsidy); }
 .info-v { color: var(--navy); font-weight: 500; }
 .info-v b { color: var(--ink); font-size: 17px; font-weight: 800; }
 
 /* ================= ③ 章节 ================= */
-.sec { padding: 40px 28px 0; }
+.sec { padding: 40px 28px 0; position: relative; }
+.sec::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 26px; bottom: 8px;
+  width: 4px;
+  border-radius: 0 3px 3px 0;
+  background: var(--sec-c, var(--c-project));
+  opacity: .85;
+}
+.sec:nth-of-type(1) { --sec-c: var(--c-project); }
+.sec:nth-of-type(2) { --sec-c: var(--c-bid); }
+.sec:nth-of-type(3) { --sec-c: var(--c-trade); }
 .sec:last-of-type { padding-bottom: 44px; }
 
 .sec-head { margin-bottom: 18px; }
 .sec-no {
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: .1em;
-  color: var(--blue-2);
-  margin-right: 8px;
+  font-size: 12.5px; font-weight: 800; letter-spacing: .08em;
+  color: var(--c-project); background: var(--c-project-bg);
+  margin-right: 9px; padding: 2px 8px; border-radius: 6px;
 }
+.sec:nth-of-type(2) .sec-no { color: var(--c-bid);   background: var(--c-bid-bg); }
+.sec:nth-of-type(3) .sec-no { color: var(--c-trade); background: var(--c-trade-bg); }
 .sec-h2 {
   display: inline;
   margin: 0;
@@ -183,8 +231,11 @@ body {
   font-weight: 600;
   letter-spacing: .22em;
   text-transform: uppercase;
-  color: var(--blue-1);
+  color: var(--c-project);
+  opacity: .75;
 }
+.sec:nth-of-type(2) .sec-en { color: var(--c-bid); }
+.sec:nth-of-type(3) .sec-en { color: var(--c-trade); }
 
 /* ================= ④ 卡片 ================= */
 .card {
@@ -203,13 +254,20 @@ body {
   align-items: center;
   gap: 9px;
 }
+.card { background: var(--tint, linear-gradient(180deg,#ffffff 0%,#ffffff 62%,#fbfdff 100%)); }
+.card { border-left: 3px solid var(--accent, var(--blue-2)); }
 .card-t::before {
   content: "";
-  width: 4px;
-  height: 15px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--blue-2), var(--blue-3));
+  width: 4px; height: 15px; border-radius: 2px;
+  background: var(--accent, var(--blue-3));
 }
+.card li::before { color: var(--accent, var(--blue-2)); }
+.card[data-c="project"] { --accent: var(--c-project); --tint: linear-gradient(150deg,#f7faff 0%,#eef4fd 100%); }
+.card[data-c="bid"]     { --accent: var(--c-bid);     --tint: linear-gradient(150deg,#f6fcfd 0%,#e8f6fa 100%); }
+.card[data-c="event"]   { --accent: var(--c-event);   --tint: linear-gradient(150deg,#fffcf6 0%,#fdf2e6 100%); }
+.card[data-c="trade"]   { --accent: var(--c-trade);   --tint: linear-gradient(150deg,#fbf9ff 0%,#f2ecfe 100%); }
+.card[data-c="subsidy"] { --accent: var(--c-subsidy); --tint: linear-gradient(150deg,#f7fdfa 0%,#e8f7f0 100%); }
+.card[data-c="tech"]    { --accent: var(--c-tech);    --tint: linear-gradient(150deg,#fff8fc 0%,#fceaf3 100%); }
 .card ul { margin: 0; padding: 0; list-style: none; }
 .card li {
   position: relative;
@@ -240,17 +298,21 @@ body {
   margin-bottom: 14px;
 }
 .stat {
-  background: linear-gradient(160deg, #ffffff, #f2f6fb);
+  background: var(--stat-bg, linear-gradient(160deg, #ffffff, #f2f6fb));
+  border-top: 3px solid var(--stat-c, var(--blue-2));
   border-radius: 14px;
   padding: 18px 16px;
   text-align: center;
   box-shadow: 0 4px 16px rgba(0, 30, 60, .055);
 }
+.stat:nth-child(1) { --stat-c: var(--c-project); --stat-bg: linear-gradient(165deg,#ffffff 0%,#eaf1fd 100%); }
+.stat:nth-child(2) { --stat-c: var(--c-trade);   --stat-bg: linear-gradient(165deg,#ffffff 0%,#f1ecfe 100%); }
+.stat:nth-child(3) { --stat-c: var(--blue-3);    --stat-bg: linear-gradient(165deg,#ffffff 0%,#eef3fa 100%); }
 .stat b {
   display: block;
   font-size: 26px;
   font-weight: 800;
-  color: var(--navy);
+  color: var(--stat-c, var(--navy));
   letter-spacing: -.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -265,6 +327,10 @@ body {
 
 /* ================= ⑤ 列表（师资/条目） ================= */
 .list { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 16px rgba(0, 30, 60, .055); }
+.list-item[data-c="project"] { background: linear-gradient(90deg,rgba(62,123,224,.05),transparent 70%); }
+.list-item[data-c="bid"]     { background: linear-gradient(90deg,rgba(14,165,198,.05),transparent 70%); }
+.list-item[data-c="trade"]   { background: linear-gradient(90deg,rgba(139,92,246,.05),transparent 70%); }
+.list-item[data-c="subsidy"] { background: linear-gradient(90deg,rgba(18,164,107,.05),transparent 70%); }
 .list-item {
   display: flex;
   gap: 14px;
@@ -274,19 +340,17 @@ body {
 }
 .list-item:last-child { border-bottom: none; }
 .list-avatar {
-  flex-shrink: 0;
-  width: 52px;
-  height: 52px;
-  border-radius: 10px;
-  background: linear-gradient(150deg, #dce8f4, #b9cee2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: .02em;
+  flex-shrink: 0; width: 52px; height: 52px; border-radius: 11px;
+  background: var(--av-bg, #eaf1fd);
+  color: var(--av-c, var(--c-project));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; letter-spacing: .02em;
 }
+.list-item[data-c="project"] { --av-c: var(--c-project); --av-bg: var(--c-project-bg); }
+.list-item[data-c="bid"]     { --av-c: var(--c-bid);     --av-bg: var(--c-bid-bg); }
+.list-item[data-c="trade"]   { --av-c: var(--c-trade);   --av-bg: var(--c-trade-bg); }
+.list-item[data-c="subsidy"] { --av-c: var(--c-subsidy); --av-bg: var(--c-subsidy-bg); }
+.list-meta { color: var(--av-c, var(--blue-3)); font-weight: 600; }
 .list-body { min-width: 0; }
 .list-name {
   font-size: 15px;
@@ -330,7 +394,7 @@ body {
   font-size: 13.5px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(120deg, #87a2c4, #6687b4);
+  background: linear-gradient(120deg, #4A86E8, #8B5CF6);
   border-radius: 9px;
   padding: 10px 20px;
   letter-spacing: .02em;
@@ -384,30 +448,34 @@ body {
           </linearGradient>
         </defs>
         <!-- 建筑轮廓 -->
-        <g stroke="#a5c2d8" stroke-width="1" fill="url(#g1)" opacity=".85">
-          <path d="M0 210 V150 h34 v60 Z"/>
-          <path d="M40 210 V118 h28 v92 Z"/>
-          <path d="M74 210 V164 h40 v46 Z"/>
-          <path d="M120 210 V96 h32 v114 Z"/>
-          <path d="M158 210 V142 h26 v68 Z"/>
-          <path d="M208 210 V122 h44 v88 Z"/>
-          <path d="M258 210 V170 h30 v40 Z"/>
-          <path d="M470 210 V132 h38 v78 Z"/>
-          <path d="M514 210 V104 h30 v106 Z"/>
-          <path d="M550 210 V156 h42 v54 Z"/>
-          <path d="M598 210 V124 h34 v86 Z"/>
-          <path d="M638 210 V168 h36 v42 Z"/>
-          <path d="M680 210 V138 h30 v72 Z"/>
-          <path d="M716 210 V160 h44 v50 Z"/>
+        <g stroke="#a5c2d8" stroke-width="1" opacity=".9">
+          <path d="M0 210 V150 h34 v60 Z" fill="#e4edfa" opacity=".85"/>
+          <path d="M40 210 V118 h28 v92 Z" fill="#e9e4fb" opacity=".85"/>
+          <path d="M74 210 V164 h40 v46 Z" fill="#e4edfa" opacity=".85"/>
+          <path d="M120 210 V96 h32 v114 Z" fill="#e9e4fb" opacity=".85"/>
+          <path d="M158 210 V142 h26 v68 Z" fill="#e4edfa" opacity=".85"/>
+          <path d="M208 210 V122 h44 v88 Z" fill="#e9e4fb" opacity=".85"/>
+          <path d="M258 210 V170 h30 v40 Z" fill="#e4edfa" opacity=".85"/>
+          <path d="M470 210 V132 h38 v78 Z" fill="#e9e4fb" opacity=".85"/>
+          <path d="M514 210 V104 h30 v106 Z" fill="#e4edfa" opacity=".85"/>
+          <path d="M550 210 V156 h42 v54 Z" fill="#e9e4fb" opacity=".85"/>
+          <path d="M598 210 V124 h34 v86 Z" fill="#e4edfa" opacity=".85"/>
+          <path d="M638 210 V168 h36 v42 Z" fill="#e9e4fb" opacity=".85"/>
+          <path d="M680 210 V138 h30 v72 Z" fill="#e4edfa" opacity=".85"/>
+          <path d="M716 210 V160 h44 v50 Z" fill="#e9e4fb" opacity=".85"/>
         </g>
         <!-- 数据流 -->
-        <g stroke="url(#g2)" stroke-width="1.2" fill="none">
-          <path d="M0 88 L120 58 L208 74 L300 40 L400 62 L470 34 L560 56 L660 30 L760 48"/>
-          <path d="M0 108 L110 88 L200 100 L320 72 L420 90 L520 66 L620 84 L760 70" opacity=".6"/>
+        <!-- 四条不同颜色的数据流 -->
+        <g stroke-width="1.6" fill="none" stroke-linecap="round">
+          <path d="M0 92 L120 60 L208 76 L300 42 L400 64 L470 36 L560 58 L660 32 L760 50" stroke="#3E7BE0" opacity=".62"/>
+          <path d="M0 112 L110 92 L200 104 L320 76 L420 94 L520 70 L620 88 L760 74" stroke="#8B5CF6" opacity=".55"/>
+          <path d="M0 135 L130 120 L215 128 L330 104 L430 118 L530 100 L630 114 L760 102" stroke="#6C7BE8" opacity=".34"/>
         </g>
-        <g fill="#6687b4" opacity=".7">
-          <circle cx="120" cy="58" r="2.6"/><circle cx="300" cy="40" r="2.6"/>
-          <circle cx="470" cy="34" r="2.6"/><circle cx="660" cy="30" r="2.6"/>
+        <g opacity=".85">
+          <circle cx="120" cy="60" r="3" fill="#3E7BE0"/><circle cx="300" cy="42" r="3" fill="#3E7BE0"/>
+          <circle cx="470" cy="36" r="3" fill="#3E7BE0"/><circle cx="660" cy="32" r="3" fill="#3E7BE0"/>
+          <circle cx="420" cy="94" r="2.6" fill="#8B5CF6"/><circle cx="620" cy="88" r="2.6" fill="#8B5CF6"/>
+          <circle cx="330" cy="104" r="2.2" fill="#6C7BE8"/><circle cx="630" cy="114" r="2.2" fill="#6C7BE8"/>
         </g>
         <!-- 底部基线 -->
         <line x1="0" y1="209.5" x2="760" y2="209.5" stroke="#a5c2d8" stroke-width="1.5" opacity=".8"/>
@@ -436,7 +504,7 @@ body {
       <div class="stat"><b>7</b><i>服务机构</i></div>
     </div>
 
-    <div class="card">
+    <div class="card" data-c="project">
       <div class="card-t">AI 搜索</div>
       <div class="search">
         <input placeholder="用一句话找信息，如：浙江有哪些储能项目在转让" readonly>
@@ -450,7 +518,7 @@ body {
     </div>
 
     <div class="card-2">
-      <div class="card">
+      <div class="card" data-c="event">
         <div class="card-t">短视频</div>
         <ul>
           <li>每条信息自动生成竖版短视频</li>
@@ -458,7 +526,7 @@ body {
           <li>可直接发视频号、公众号</li>
         </ul>
       </div>
-      <div class="card">
+      <div class="card" data-c="tech">
         <div class="card-t">发布</div>
         <ul>
           <li>粘贴链接或一段话，自动成稿</li>
@@ -476,7 +544,7 @@ body {
       <span class="sec-en">What You Can Find</span>
     </div>
     <div class="list">
-      <div class="list-item">
+      <div class="list-item" data-c="project">
         <div class="list-avatar">项目</div>
         <div class="list-body">
           <div class="list-name">项目 · 投融资</div>
@@ -484,7 +552,7 @@ body {
           <div class="list-desc">从早期创业到 IPO 前的产业项目，含资金需求、股权结构、落地区域。</div>
         </div>
       </div>
-      <div class="list-item">
+      <div class="list-item" data-c="bid">
         <div class="list-avatar">招标</div>
         <div class="list-body">
           <div class="list-name">招投标公告</div>
@@ -492,7 +560,7 @@ body {
           <div class="list-desc">光伏、储能、EPC、市政、数字化等项目，按地区与类型归档，可订阅提醒。</div>
         </div>
       </div>
-      <div class="list-item">
+      <div class="list-item" data-c="trade">
         <div class="list-avatar">贸易</div>
         <div class="list-body">
           <div class="list-name">供需与贸易</div>
@@ -500,7 +568,7 @@ body {
           <div class="list-desc">设备、材料、产能与渠道的对接信息，价格与货期写清楚。</div>
         </div>
       </div>
-      <div class="list-item">
+      <div class="list-item" data-c="subsidy">
         <div class="list-avatar">补贴</div>
         <div class="list-body">
           <div class="list-name">政策与补贴</div>
@@ -517,7 +585,7 @@ body {
       <span class="sec-no">03</span><h2 class="sec-h2">专题入口</h2>
       <span class="sec-en">Featured Programs</span>
     </div>
-    <div class="card">
+    <div class="card" data-c="trade">
       <div class="card-t">中甲 AI 培训 · 产学融合</div>
       <ul>
         <li>面向学校 / 培训机构 / 企业，共建 AI 人才培养方案</li>
@@ -525,7 +593,7 @@ body {
         <li>4 个班型可直接搬进培养方案</li>
       </ul>
     </div>
-    <div class="card">
+    <div class="card" data-c="project">
       <div class="card-t">浙江大学 OPC 创新创业专题研修班</div>
       <ul>
         <li>浙江大学 × 杭州市人工智能学会联合主办，首期研修班</li>
