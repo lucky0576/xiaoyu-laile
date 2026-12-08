@@ -40,6 +40,8 @@ import {
   PARTNER_FAQ,
   TRAINING_FAQ,
   PARTNER_INTENT_OPTIONS,
+  TRAINING_PROJECTS,
+  ZJU_OPC,
 } from '../data/training.js';
 
 const partnerCol = () => db.collection('training_partners');
@@ -93,6 +95,9 @@ export default function registerTrainingRoutes(app) {
       perks: TRAINING_PERKS,
       intents: TRAINING_INTENTS,
       faq: TRAINING_FAQ,
+      /* 两个培训项目（2026-12 拆分：中甲 AI 培训 / 浙江大学 OPC 培训） */
+      projects: TRAINING_PROJECTS,
+      zjuOpc: ZJU_OPC,
     }),
   );
 

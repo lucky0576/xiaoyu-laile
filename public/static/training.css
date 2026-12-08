@@ -1127,3 +1127,178 @@
   font-weight: 700;
   text-decoration: none;
 }
+
+/* ================================================================== *
+ * 两个培训项目的切换条（中甲 AI 培训 / 浙江大学 OPC 培训）
+ * 两页共用，保证视觉一致。
+ * ================================================================== */
+.tr-proj-bar {
+  max-width: 1080px;
+  margin: 0 auto 18px;
+  padding: 14px 16px;
+  background: #f6f8fb;
+  border: 1px solid #e5e9f0;
+  border-radius: 14px;
+}
+.tr-proj-bar-l {
+  font-size: 12px;
+  color: #6b7a90;
+  margin-bottom: 10px;
+  letter-spacing: .02em;
+}
+.tr-proj-bar-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+.tr-proj-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1.5px solid #e5e9f0;
+  border-radius: 11px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.tr-proj-tab:hover {
+  border-color: #b9c9e0;
+  transform: translateY(-1px);
+}
+.tr-proj-tab.on {
+  border-color: #1f6feb;
+  box-shadow: 0 2px 10px rgba(31, 111, 235, .12);
+}
+.tr-proj-ico { font-size: 22px; line-height: 1; flex-shrink: 0; }
+.tr-proj-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tr-proj-txt b { font-size: 15px; color: #16233a; }
+.tr-proj-txt i { font-size: 12px; color: #6b7a90; font-style: normal; }
+
+/* ---------------- 浙大 OPC：师资 ---------------- */
+.opc-teachers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.opc-teacher {
+  background: #fff;
+  border: 1px solid #e5e9f0;
+  border-radius: 14px;
+  padding: 18px 18px 16px;
+}
+.opc-teacher-head { display: flex; align-items: flex-start; gap: 12px; }
+.opc-teacher-idx {
+  font-size: 26px;
+  font-weight: 700;
+  color: #dbe4f0;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.opc-teacher-name { font-size: 17px; font-weight: 700; color: #16233a; }
+.opc-teacher-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: #1f6feb;
+  background: #eef4ff;
+  padding: 1px 6px;
+  border-radius: 5px;
+  margin-left: 4px;
+}
+.opc-teacher-org { font-size: 13px; color: #52617a; margin-top: 3px; line-height: 1.5; }
+.opc-teacher-topic {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #1f6feb;
+  background: #f4f8ff;
+  border-left: 3px solid #1f6feb;
+  padding: 7px 10px;
+  border-radius: 0 7px 7px 0;
+}
+.opc-teacher-lines {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: #44526a;
+  line-height: 1.7;
+}
+.opc-teacher-lines li { margin-bottom: 2px; }
+.opc-teacher-bio {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #5a6880;
+  line-height: 1.72;
+  border-top: 1px dashed #e5e9f0;
+  padding-top: 10px;
+}
+
+/* ---------------- 浙大 OPC：报名五步 ---------------- */
+.opc-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.opc-step {
+  background: #f6f8fb;
+  border: 1px solid #e5e9f0;
+  border-radius: 12px;
+  padding: 14px 14px 12px;
+  position: relative;
+}
+.opc-step-n {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #1f6feb;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.opc-step-t { font-size: 13.5px; color: #26354d; line-height: 1.6; }
+
+/* ---------------- 浙大 OPC：联系人 ---------------- */
+.opc-contacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.opc-contact {
+  background: #fff;
+  border: 1.5px solid #e5e9f0;
+  border-radius: 13px;
+  padding: 16px;
+}
+.opc-contact-role {
+  font-size: 11.5px;
+  color: #1f6feb;
+  background: #eef4ff;
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 5px;
+  margin-bottom: 8px;
+}
+.opc-contact-name { font-size: 16px; font-weight: 700; color: #16233a; }
+.opc-contact-org { font-size: 12.5px; color: #6b7a90; margin: 3px 0 10px; }
+.opc-contact-tel {
+  display: inline-block;
+  font-size: 19px;
+  font-weight: 700;
+  color: #1f6feb;
+  text-decoration: none;
+  letter-spacing: .02em;
+}
+.opc-contact-tel:hover { text-decoration: underline; }
+
+@media (max-width: 640px) {
+  .tr-proj-bar-tabs { grid-template-columns: 1fr; }
+  .opc-teachers { grid-template-columns: 1fr; }
+  .opc-steps { grid-template-columns: 1fr; }
+}

@@ -298,7 +298,7 @@ export async function renderHome(ctx, query) {
     { t: '创业服务', d: '创业补贴 · 辅导 · OPC · 赛事', art: '🚀', href: '#/startup', i: 9 },
     { t: '场景广场交易', d: '杭州 AI+X 官方场景 · 供需对接', art: '🎯', href: '#/hangzhou', i: 10 },
     { t: 'GEO 推广', d: '产品推广让客户找你', art: '🤖', href: '#/geo', i: 11 },
-    { t: 'AI 培训', d: '中甲AI 授权招生 · AIGC / 大模型', art: '🎓', href: '#/training', i: 12 },
+    { t: 'AI 培训', d: '中甲AI 机构合作 · 浙大 OPC 研修班', art: '🎓', href: '#/training', i: 12 },
     { t: '入驻大厂', d: '供应商准入条件 · 材料 · 入口', art: '🏢', href: '#/suppliers', i: 13 },
   ];
   /* ---------------- 横栏：每条下面挂 5 条最新 ---------------- */

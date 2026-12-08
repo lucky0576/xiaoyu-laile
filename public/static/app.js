@@ -97,6 +97,7 @@ const viewsHzPolicyAdmin = lazyView(() => import('./views-hz-policy-admin.js'));
 const viewsWechatIssue = lazyView(() => import('./views-wechat-issue.js'));
 const viewsGeo = lazyView(() => import('./views-geo.js'));
 const viewsTraining = lazyView(() => import('./views-training.js'));
+const viewsTrainingOpc = lazyView(() => import('./views-training-opc.js'));
 const viewsSuppliers = lazyView(() => import('./views-suppliers.js'));
 const viewsAdminSuppliers = lazyView(() => import('./views-admin-suppliers.js'));
 const viewsAdminTraining = lazyView(() => import('./views-admin-training.js'));
@@ -540,6 +541,15 @@ async function resolveView({ segs, query }) {
       return viewsGeo.renderGeo(ctx, query);
     case 'training':
       return viewsTraining.renderTraining(ctx, query);
+    case 'suppliers':
+      /* #/suppliers/:id 走详情页，其余走列表页 */
+      return p1
+        ? viewsSuppliers.renderSupplierDetail(ctx, p1)
+        : viewsSuppliers.renderSuppliers(ctx, query);
+    case 'admin-suppliers':
+      return viewsAdminSuppliers.renderAdminSuppliers(ctx, query);
+    case 'training-opc':
+      return viewsTrainingOpc.renderTrainingOpc(ctx, query);
     case 'suppliers':
       /* #/suppliers/:id 走详情页，其余走列表页 */
       return p1

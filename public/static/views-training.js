@@ -22,6 +22,7 @@
 
 import { service } from './api.js';
 import * as ui from './ui.js';
+import { projectSwitcher } from './views-training-opc.js';
 
 export async function renderTraining(ctx, query) {
   const r = await service.trainingMeta().catch(() => null);
@@ -51,6 +52,7 @@ export async function renderTraining(ctx, query) {
 
   const html = `
   <div class="page tr-page">
+    ${projectSwitcher(d.projects || [], 'zhongjia')}
 
     <!-- ① Hero -->
     <section class="tr-hero">
