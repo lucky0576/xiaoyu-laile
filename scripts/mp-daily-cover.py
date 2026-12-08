@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+﻿#!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
 小鱼来了 · 每日速览 · 公众号封面（900×383，微信推荐 2.35:1）
@@ -96,6 +96,8 @@ def main():
     ap.add_argument("--date-dir", required=True)
     ap.add_argument("--title", default="")
     ap.add_argument("--out", default="")
+    ap.add_argument("--kicker", default="小鱼来了 · 每日速览")
+    ap.add_argument("--footer", default="www.xiaoyulaile.icu")
     args = ap.parse_args()
 
     art_path = os.path.join(args.date_dir, "article.json")
@@ -127,7 +129,7 @@ def main():
     f_date = load_font(30)
     f_title = load_font(46)
 
-    d.text((48, 40), "小鱼来了 · 每日速览", font=f_brand, fill=(255, 255, 255))
+    d.text((48, 40), args.kicker, font=f_brand, fill=(255, 255, 255))
     if date:
         d.text((48, 80), date, font=f_date, fill=(255, 255, 255))
 
@@ -138,7 +140,7 @@ def main():
         d.text((48, y), line, font=f_title, fill=(255, 255, 255))
         y += 60
 
-    d.text((48, H - 62), os.environ.get("SITE_DOMAIN", "xiaoyulaile.online"), font=f_brand, fill=(226, 236, 255))
+    d.text((48, H - 62), args.footer, font=f_brand, fill=(226, 236, 255))
 
     out = args.out or os.path.join(args.date_dir, "cover.png")
     os.makedirs(os.path.dirname(os.path.abspath(out)) or ".", exist_ok=True)
