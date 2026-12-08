@@ -204,18 +204,28 @@ else
   bad "缺中文字体 —— 视频生成会失败：apt install fonts-wqy-zenhei fonts-noto-cjk"
 fi
 
-# 能真画出中文才算过（有些字体装了但缺字形）
+# 能真画出中文才算过（有些字体装了但缺字形）。
+# 判据用「有字 vs 无字」两张同尺寸图对比 —— 绝对字节数不可靠，
+# 受画布尺寸和字数影响很大（2026-12-08 就因为阈值差 10 字节误报过）。
 if [ -n "$CJK_FONT" ] && command -v ffmpeg >/dev/null 2>&1; then
   T=$(mktemp -d)
-  if ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=black:s=400x120:d=1 \
-       -vf "drawtext=fontfile=${CJK_FONT}:text=小鱼来了:fontcolor=white:fontsize=40:x=20:y=40" \
-       -frames:v 1 -y "$T/a.png" 2>/dev/null && [ -s "$T/a.png" ]; then
-    SZ=$(stat -c%s "$T/a.png")
-    # 纯色图会压到 1KB 以内；画出字形后明显更大
-    [ "$SZ" -gt 3000 ] && ok "ffmpeg 能渲染中文（样例 ${SZ} 字节）" \
-      || bad "ffmpeg 画不出中文字形（样例仅 ${SZ} 字节）"
+  BASE="-f lavfi -i color=c=black:s=400x120:d=1 -frames:v 1 -y"
+  # shellcheck disable=SC2086
+  ffmpeg -hide_banner -loglevel error $BASE "$T/blank.png" 2>/dev/null
+  # shellcheck disable=SC2086
+  ffmpeg -hide_banner -loglevel error $BASE \
+    -vf "drawtext=fontfile=${CJK_FONT}:text=小鱼来了浙江:fontcolor=white:fontsize=40:x=20:y=40" \
+    "$T/text.png" 2>/dev/null
+  if [ -s "$T/text.png" ] && [ -s "$T/blank.png" ]; then
+    B=$(stat -c%s "$T/blank.png"); X=$(stat -c%s "$T/text.png")
+    # 有字时 PNG 明显更大（纯色图压得极小）
+    if [ "$X" -gt $(( B * 2 )) ] && [ "$X" -gt 1200 ]; then
+      ok "ffmpeg 能渲染中文（有字 ${X} B / 无字 ${B} B）"
+    else
+      bad "ffmpeg 画不出中文字形（有字 ${X} B / 无字 ${B} B，差异太小）"
+    fi
   else
-    bad "ffmpeg 中文渲染测试失败"
+    bad "ffmpeg 中文渲染测试失败（没产出图片）"
   fi
   rm -rf "$T"
 fi
