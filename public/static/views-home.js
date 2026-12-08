@@ -893,7 +893,11 @@ export async function renderHome(ctx, query) {
   const heroAiHtml = `<section class="hero-ai">
     <div class="hero-ai-kicker"><span class="hero-ai-dot"></span>AI 驱动的产业信息平台</div>
     <h1 class="hero-ai-title">让每一条好项目<br><em>被对的人看见</em></h1>
-    <p class="hero-ai-sub">项目 · 招投标 · 活动 · 贸易 · 补贴 · 成果转化 —— 一站式产业信息与资源对接</p>
+    <p class="hero-ai-sub">
+      政府招商 <span class="hsep">·</span> 投融资 <span class="hsep">·</span> 项目 <span class="hsep">·</span>
+      招投标 <span class="hsep">·</span> 活动 <span class="hsep">·</span> 贸易 <span class="hsep">·</span>
+      补贴 <span class="hsep">·</span> 成果转化
+    </p>
 
     <div class="hero-ai-search">${aiBarHtml}</div>
 
@@ -903,9 +907,9 @@ export async function renderHome(ctx, query) {
       <div class="hero-ai-stat"><b>${stats.suppliers || 7}</b><i>服务机构</i></div>
     </div>
 
-    <div class="hero-ai-actions">
-      <a class="hero-ai-btn" href="#/publish" data-auth="1">发布一条信息 <span>→</span></a>
-      <a class="hero-ai-btn ghost" href="#/list/project">浏览项目</a>
+    <div class="hero-ai-signup">
+      <span class="hs-t">你是 EPC · 设计 · 施工 · 设备 · 运维 · 咨询方？</span>
+      <a class="hs-btn" href="#/provider">注册成为服务商 <span>→</span></a>
     </div>
   </section>`;
 
