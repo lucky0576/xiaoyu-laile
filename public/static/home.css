@@ -4654,3 +4654,294 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
   color: #1a6dff;
   text-decoration: underline;
 }
+
+/* ================================================================== *
+ * 首页 Hero — AI 感（2026-12 重设计）
+ *
+ * 设计意图：
+ *   · 近黑底 + 细网格 + 蓝紫渐变光斑 —— 科技感来自光与网格，不靠大色块
+ *   · 渐变文字只用在标题后半句，全页唯一的「亮」点
+ *   · 搜索框做成玻璃质感 + 聚焦时渐变描边，这是 AI 感的核心交互
+ *   · 底部三个数字用等宽感字号，像实时数据面板
+ *   · 一点冷光脉冲动画（8s 周期），不喧哗但有生命感
+ * ================================================================== */
+
+.hero-ai {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #05070f;
+  color: #fff;
+  padding: 78px 28px 66px;
+  margin: 0 0 26px;
+  border-radius: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+
+/* 细网格（向上渐隐） */
+.hero-ai::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px);
+  background-size: 54px 54px;
+  -webkit-mask-image: radial-gradient(ellipse 78% 62% at 50% 0%, #000 38%, transparent 100%);
+  mask-image: radial-gradient(ellipse 78% 62% at 50% 0%, #000 38%, transparent 100%);
+}
+
+/* 蓝紫光斑 */
+.hero-ai::after {
+  content: "";
+  position: absolute;
+  top: -320px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1180px;
+  height: 700px;
+  z-index: -1;
+  background:
+    radial-gradient(closest-side, rgba(59, 130, 246, .40), transparent 68%),
+    radial-gradient(closest-side, rgba(139, 92, 246, .30), transparent 70%);
+  background-position: 0 0, 260px 90px;
+  background-repeat: no-repeat;
+  background-size: 820px 560px, 700px 500px;
+  filter: blur(14px);
+  opacity: .95;
+  animation: heroGlow 9s ease-in-out infinite alternate;
+}
+@keyframes heroGlow {
+  from { opacity: .72; transform: translateX(-50%) scale(1); }
+  to   { opacity: 1;   transform: translateX(-50%) scale(1.07); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-ai::after { animation: none; }
+}
+
+/* ---- 内容 ---- */
+.hero-ai > * { position: relative; z-index: 1; }
+
+.hero-ai-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  color: #9fb6d8;
+  border: 1px solid rgba(120, 160, 220, .28);
+  background: rgba(120, 160, 220, .07);
+  padding: 7px 15px;
+  border-radius: 999px;
+  margin-bottom: 26px;
+  backdrop-filter: blur(8px);
+}
+.hero-ai-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, .7);
+  animation: heroDot 2.4s ease-out infinite;
+}
+@keyframes heroDot {
+  0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, .65); }
+  70%  { box-shadow: 0 0 0 9px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+
+.hero-ai-title {
+  font-size: clamp(32px, 5.2vw, 60px);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -.02em;
+  margin: 0 0 18px;
+  color: #fff;
+}
+.hero-ai-title em {
+  font-style: normal;
+  background: linear-gradient(100deg, #60a5fa 0%, #a78bfa 48%, #22d3ee 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.hero-ai-sub {
+  font-size: 15px;
+  line-height: 1.85;
+  color: rgba(226, 236, 250, .72);
+  margin: 0 0 34px;
+  max-width: 640px;
+}
+
+/* ---- 搜索框：玻璃质感 ---- */
+.hero-ai-search { max-width: 760px; }
+
+.hero-ai .ai-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 7px 7px 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(140, 170, 220, .26);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 12px 40px rgba(0, 0, 0, .35);
+  transition: border-color .22s, box-shadow .22s;
+  margin: 0;
+}
+.hero-ai .ai-search-bar:focus-within {
+  border-color: rgba(96, 165, 250, .7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .08),
+    0 0 0 4px rgba(59, 130, 246, .14),
+    0 16px 48px rgba(0, 0, 0, .42);
+}
+.hero-ai .ai-search-ico { font-size: 17px; opacity: .85; flex-shrink: 0; }
+.hero-ai .ai-search-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-size: 15px;
+  font-family: inherit;
+  padding: 12px 0;
+}
+.hero-ai .ai-search-input::placeholder { color: rgba(190, 208, 232, .5); }
+.hero-ai .ai-search-btn {
+  flex-shrink: 0;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: #04101f;
+  padding: 12px 22px;
+  border-radius: 10px;
+  background: linear-gradient(120deg, #7cc2ff, #a9b8ff 55%, #8be4f0);
+  transition: filter .2s, transform .15s;
+}
+.hero-ai .ai-search-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+.hero-ai .ai-search-hints {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.hero-ai .ai-search-hints .tiny { color: rgba(180, 200, 225, .55) !important; }
+.hero-ai .ai-search-hints .chip {
+  font-size: 12px;
+  color: rgba(210, 226, 245, .82);
+  background: rgba(255, 255, 255, .055);
+  border: 1px solid rgba(140, 170, 220, .2);
+  border-radius: 999px;
+  padding: 5px 12px;
+  text-decoration: none;
+  transition: background .18s, border-color .18s, color .18s;
+}
+.hero-ai .ai-search-hints .chip:hover {
+  background: rgba(120, 170, 255, .16);
+  border-color: rgba(120, 170, 255, .45);
+  color: #fff;
+}
+
+/* ---- 数据 ---- */
+.hero-ai-stats {
+  display: flex;
+  gap: 0;
+  flex-wrap: wrap;
+  margin: 38px 0 32px;
+  border-top: 1px solid rgba(255, 255, 255, .09);
+  padding-top: 26px;
+  max-width: 760px;
+}
+.hero-ai-stat {
+  padding-right: 46px;
+  margin-right: 46px;
+  border-right: 1px solid rgba(255, 255, 255, .09);
+}
+.hero-ai-stat:last-child { border-right: none; margin-right: 0; padding-right: 0; }
+.hero-ai-stat b {
+  display: block;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #ffffff, #9db4d4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero-ai-stat i {
+  display: block;
+  margin-top: 7px;
+  font-size: 12px;
+  font-style: normal;
+  letter-spacing: .1em;
+  color: rgba(170, 192, 220, .62);
+}
+
+/* ---- 按钮 ---- */
+.hero-ai-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.hero-ai-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  padding: 14px 28px;
+  border-radius: 11px;
+  text-decoration: none;
+  color: #04101f;
+  background: linear-gradient(120deg, #ffffff, #dbe7ff);
+  transition: transform .15s, box-shadow .2s, background .2s;
+  box-shadow: 0 8px 26px rgba(120, 160, 255, .22);
+}
+.hero-ai-btn:hover { transform: translateY(-1px); box-shadow: 0 12px 32px rgba(120, 160, 255, .32); }
+.hero-ai-btn span { font-size: 15px; }
+.hero-ai-btn.ghost {
+  color: rgba(226, 236, 250, .9);
+  background: transparent;
+  border: 1px solid rgba(140, 170, 220, .32);
+  box-shadow: none;
+}
+.hero-ai-btn.ghost:hover { background: rgba(255, 255, 255, .07); border-color: rgba(140, 170, 220, .55); }
+
+/* ---- 响应式 ---- */
+@media (max-width: 760px) {
+  .hero-ai { padding: 52px 18px 46px; }
+  .hero-ai-title { font-size: 30px; }
+  .hero-ai-sub { font-size: 13.5px; }
+  .hero-ai-stat { padding-right: 26px; margin-right: 26px; }
+  .hero-ai-stat b { font-size: 26px; }
+  .hero-ai .ai-search-btn { padding: 11px 16px; font-size: 13px; }
+}
+@media (max-width: 420px) {
+  .hero-ai .ai-search-bar { flex-wrap: wrap; padding: 10px 12px; }
+  .hero-ai .ai-search-btn { width: 100%; }
+  .hero-ai-stat { border-right: none; padding-right: 24px; margin-right: 0; }
+}
+
+/* ------------------------------------------------------------------ *
+ * Hero 与下方浅色内容的衔接（2026-12 二轮）
+ * 视觉模型反馈「深色 hero 与浅色内容区断层明显」。
+ * 处理：底部 14% 渐变到透明，露出页面底色；再配 32px 圆角软化硬边。
+ * 网格 ::before 的 mask 本就向上渐隐，不会跟着露出来。
+ * ------------------------------------------------------------------ */
+.hero-ai {
+  background:
+    linear-gradient(180deg, #05070f 0%, #05070f 86%, rgba(5, 7, 15, 0) 100%);
+  border-radius: 0 0 32px 32px;
+  margin-bottom: 10px;
+  padding-bottom: 86px;   /* 给渐隐留出空间，文字不落在渐变带上 */
+}

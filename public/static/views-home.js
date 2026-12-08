@@ -881,11 +881,39 @@ export async function renderHome(ctx, query) {
 
   const orderedSections = order.map((id) => SECTIONS[id]).join('\n');
 
+  /**
+   * 首页 Hero（2026-12 重设计）
+   *
+   * 原来首页是「公告 + 短视频 + 荣誉 + AI搜索」直接堆叠，没有真正的主视觉，
+   * 首屏看起来像信息集散地。这里补一个明确的 Hero：
+   *   深色底 + 网格 + 渐变光斑，突出「AI 驱动的产业信息平台」，
+   *   并把 AI 搜索框收进来当主交互（原来它孤零零挂在公告下面）。
+   * 搜索表单沿用原来的 id（ai-search-form / ai-search-q），JS 不用改。
+   */
+  const heroAiHtml = `<section class="hero-ai">
+    <div class="hero-ai-kicker"><span class="hero-ai-dot"></span>AI 驱动的产业信息平台</div>
+    <h1 class="hero-ai-title">让每一条好项目<br><em>被对的人看见</em></h1>
+    <p class="hero-ai-sub">项目 · 招投标 · 活动 · 贸易 · 补贴 · 成果转化 —— 一站式产业信息与资源对接</p>
+
+    <div class="hero-ai-search">${aiBarHtml}</div>
+
+    <div class="hero-ai-stats">
+      <div class="hero-ai-stat"><b>${stats.published || 0}</b><i>在线信息</i></div>
+      <div class="hero-ai-stat"><b>${stats.users || 0}</b><i>注册用户</i></div>
+      <div class="hero-ai-stat"><b>${stats.suppliers || 7}</b><i>服务机构</i></div>
+    </div>
+
+    <div class="hero-ai-actions">
+      <a class="hero-ai-btn" href="#/publish" data-auth="1">发布一条信息 <span>→</span></a>
+      <a class="hero-ai-btn ghost" href="#/list/project">浏览项目</a>
+    </div>
+  </section>`;
+
   const html = `<div class="home-wrap">
+    ${heroAiHtml}
     ${noticeHtml}
     ${shortHtml}
     ${honorBarHtml}
-    ${aiBarHtml}
 
     ${orderedSections}
 

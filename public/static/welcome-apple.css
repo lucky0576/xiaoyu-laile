@@ -477,3 +477,264 @@
 @media (prefers-color-scheme: dark) {
   .aw-bid { border-top-color: rgba(255,255,255,.08); }
 }
+
+/* ================================================================== *
+ * 深色 AI 主题覆盖层（2026-12 重设计）
+ *
+ * 原版是 iOS 浅色风（#f5f5f7 + 白卡片）。用户反馈「太low」，要
+ * 「高大、时尚、AI 感」。这里不重写 15KB 结构，而是：
+ *   1. 重定义 .aw-page 上的 CSS 变量 → 整页翻成深色
+ *   2. 逐组件覆盖：卡片玻璃化、标题渐变、搜索框发光、按钮渐变
+ *   3. 加网格 + 双光斑背景（科技感的来源）
+ * 类名和 DOM 结构完全不动，功能（视频/倒计时/搜索）零风险。
+ * ================================================================== */
+
+.aw-page {
+  --aw-bg: #05070f;
+  --aw-ink: #f2f6fc;
+  --aw-ink-2: #a8b7cc;
+  --aw-ink-3: #6b7c93;
+  --aw-card: rgba(255, 255, 255, .045);
+  --aw-line: rgba(150, 175, 210, .16);
+  --aw-blue: #6aa8ff;
+  --aw-green: #34d399;
+
+  background: #05070f;
+  color: #f2f6fc;
+  position: relative;
+  overflow-x: hidden;
+  isolation: isolate;
+}
+
+.aw-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .038) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .038) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 30%, transparent 100%);
+}
+
+.aw-page .aw-glow {
+  position: fixed;
+  top: -380px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1200px;
+  height: 760px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side, rgba(59, 130, 246, .40), transparent 68%),
+    radial-gradient(closest-side, rgba(139, 92, 246, .30), transparent 70%);
+  background-position: 0 0, 280px 80px;
+  background-repeat: no-repeat;
+  background-size: 840px 580px, 700px 500px;
+  filter: blur(16px);
+  opacity: .95;
+  animation: awGlow 10s ease-in-out infinite alternate;
+}
+@keyframes awGlow {
+  from { opacity: .70; transform: translateX(-50%) scale(1); }
+  to   { opacity: 1;   transform: translateX(-50%) scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-page .aw-glow { animation: none; }
+}
+
+.aw-page .aw-head { color: #f2f6fc; }
+.aw-page .aw-wordmark .aw-name { color: #f2f6fc; font-weight: 700; }
+.aw-page .aw-head-note { color: #6b7c93; }
+.aw-page .aw-wordmark .aw-dot {
+  background: #34d399;
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, .6);
+  animation: awDot 2.6s ease-out infinite;
+}
+@keyframes awDot {
+  0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, .6); }
+  70%  { box-shadow: 0 0 0 9px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+
+.aw-page .aw-hero-title {
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  background: linear-gradient(102deg, #ffffff 0%, #9fc4ff 42%, #b79cff 68%, #6ee7f0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+.aw-page .aw-hero-sub { color: #b9c9de; }
+.aw-page .aw-lead { color: #8fa3ba; letter-spacing: .02em; }
+
+.aw-page .aw-card {
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(150, 175, 210, .17);
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 12px 36px rgba(0, 0, 0, .34);
+  backdrop-filter: blur(14px);
+}
+.aw-page .aw-card-title { color: #eaf2fd; }
+.aw-page .aw-card-hint { color: #6b7c93; }
+.aw-page .aw-card-head { border-color: rgba(150, 175, 210, .14); }
+
+.aw-page .aw-search {
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(150, 175, 210, .26);
+  border-radius: 13px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+  transition: border-color .2s, box-shadow .2s;
+}
+.aw-page .aw-search:focus-within {
+  border-color: rgba(106, 168, 255, .72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 0 0 4px rgba(59, 130, 246, .16);
+}
+.aw-page .aw-input { background: transparent; color: #fff; border: none; }
+.aw-page .aw-input::placeholder { color: #64758c; }
+.aw-page .aw-send {
+  background: linear-gradient(120deg, #7cc2ff, #a9b8ff 55%, #8be4f0);
+  color: #04101f;
+  border: none;
+  box-shadow: 0 4px 16px rgba(120, 170, 255, .28);
+}
+.aw-page .aw-tag {
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(150, 175, 210, .2);
+  color: #b9c9de;
+}
+.aw-page .aw-tag:hover {
+  background: rgba(120, 170, 255, .16);
+  border-color: rgba(120, 170, 255, .45);
+  color: #fff;
+}
+
+.aw-page .aw-video-frame {
+  border-radius: 18px;
+  background: #0a1020;
+  border: 1px solid rgba(150, 175, 210, .18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 16px 44px rgba(0, 0, 0, .45);
+}
+.aw-page .aw-video-ph { color: #38455c; }
+.aw-page .aw-chip {
+  background: rgba(6, 12, 24, .72);
+  border: 1px solid rgba(150, 175, 210, .24);
+  color: #d6e2f2;
+  backdrop-filter: blur(10px);
+}
+.aw-page .aw-chip-dot {
+  background: #34d399;
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, .6);
+  animation: awDot 2.2s ease-out infinite;
+}
+.aw-page .aw-icon-btn {
+  background: rgba(6, 12, 24, .72);
+  border: 1px solid rgba(150, 175, 210, .24);
+  color: #d6e2f2;
+  backdrop-filter: blur(10px);
+}
+.aw-page .aw-fs-hint {
+  background: rgba(6, 12, 24, .62);
+  border: 1px solid rgba(150, 175, 210, .26);
+  color: #eaf2fd;
+  backdrop-filter: blur(12px);
+  border-radius: 999px;
+}
+.aw-page .aw-fs-hint:hover { background: rgba(20, 40, 72, .78); }
+.aw-page .aw-video-bottom { color: #eaf2fd; }
+.aw-page .aw-video-title { color: #fff; text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
+.aw-page .aw-video-sub { color: #a8b7cc; }
+
+.aw-page .aw-row {
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(150, 175, 210, .16);
+  border-radius: 15px;
+  color: inherit;
+  transition: background .2s, border-color .2s, transform .15s;
+}
+.aw-page .aw-row:hover {
+  background: rgba(120, 170, 255, .1);
+  border-color: rgba(120, 170, 255, .4);
+  transform: translateY(-1px);
+}
+.aw-page .aw-row-title { color: #eaf2fd; }
+.aw-page .aw-row-sub { color: #6b7c93; }
+.aw-page .aw-row-go { color: #6aa8ff; }
+
+.aw-page .aw-bid { color: inherit; border-color: rgba(150, 175, 210, .13); }
+.aw-page .aw-bid-t { color: #d6e2f2; }
+.aw-page .aw-bid-m { color: #64758c; }
+.aw-page .aw-bidding-more { color: #6aa8ff; }
+.aw-page .aw-ecom-item { border-color: rgba(150, 175, 210, .13); }
+.aw-page .aw-ecom-title { color: #d6e2f2; }
+.aw-page .aw-ecom-meta { color: #64758c; }
+.aw-page .aw-ecom-empty { color: #6aa8ff; }
+
+.aw-page .honor-home-bar {
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(214, 178, 96, .3);
+  border-radius: 15px;
+  color: inherit;
+}
+.aw-page .honor-home-mark { color: #d6b260; }
+.aw-page .honor-home-con { color: #d6b260; }
+.aw-page .honor-home-bar b { color: #eaf2fd; }
+.aw-page .honor-home-bar span { color: #8fa3ba; }
+
+.aw-page .opc-home-bar {
+  background: linear-gradient(120deg, rgba(59, 130, 246, .16), rgba(139, 92, 246, .13));
+  border: 1px solid rgba(130, 160, 220, .28);
+  border-radius: 17px;
+  color: inherit;
+}
+.aw-page .opc-home-badge { color: #a9c2e8; }
+.aw-page .opc-home-t { color: #fff; }
+.aw-page .opc-home-d { color: #9db0c8; }
+.aw-page .opc-home-cta { color: #8bc0ff; }
+
+.aw-page .aw-cta {
+  background: linear-gradient(120deg, #ffffff, #dbe7ff);
+  color: #04101f;
+  border: none;
+  border-radius: 13px;
+  box-shadow: 0 10px 30px rgba(120, 160, 255, .26);
+  transition: transform .15s, box-shadow .2s;
+}
+.aw-page .aw-cta:hover { transform: translateY(-1px); box-shadow: 0 14px 38px rgba(120, 160, 255, .36); }
+.aw-page .aw-count { color: #6b7c93; }
+.aw-page .aw-legal { color: #4d5c72; }
+
+/* ------------------------------------------------------------------ *
+ * 对比度修正（2026-12 二轮）
+ * 视觉模型反馈：深色底上部分文字发灰、可读性不足。
+ * 这里把次级/三级文字整体提亮两档，保持层级但不再「脏」。
+ * ------------------------------------------------------------------ */
+.aw-page {
+  --aw-ink-2: #c4d2e4;   /* 原来 #a8b7cc */
+  --aw-ink-3: #93a4bb;   /* 原来 #6b7c93 */
+}
+.aw-page .aw-head-note { color: #9fb0c6; }
+.aw-page .aw-hero-sub { color: #d2dded; }
+.aw-page .aw-lead { color: #aebdd1; }
+.aw-page .aw-card-hint { color: #93a4bb; }
+.aw-page .aw-row-sub { color: #98a9c0; }
+.aw-page .aw-bid-m { color: #93a4bb; }
+.aw-page .aw-ecom-meta { color: #93a4bb; }
+.aw-page .aw-video-sub { color: #c4d2e4; }
+.aw-page .aw-input::placeholder { color: #8193ab; }
+.aw-page .aw-count { color: #93a4bb; }
+.aw-page .aw-legal { color: #7a8ba2; }
+.aw-page .aw-tag { color: #c4d2e4; }
+.aw-page .honor-home-bar span { color: #aebdd1; }
+.aw-page .opc-home-d { color: #b3c3d6; }
+.aw-page .opc-home-badge { color: #b9cee8; }
+.aw-page .aw-bid-t { color: #e3ecf8; }
+.aw-page .aw-ecom-title { color: #e3ecf8; }
+.aw-page .aw-row-title { color: #f2f6fc; }
+.aw-page .aw-card-title { color: #f2f6fc; }
