@@ -11,6 +11,16 @@ import path from 'node:path';
 import { URL } from 'node:url';
 import { config, TMP_DIR } from '../config.js';
 import { parseMultipartStream } from './multipart.js';
+/*
+ * 访问审计日志（公安安全评估第 2 项）：
+ * 反向代理（Caddy）已经记了源 IP / 源端口 / UA / 目标 / 方法 / 状态码，
+ * 但不知道请求是哪个登录用户发的。这里补上用户账号与业务操作类型。
+ *
+ * auth.js 反向 import 了本模块的 httpError —— 是循环依赖，但
+ * httpError 是函数声明（提升），且只在请求期调用，故安全。
+ */
+import { currentUser } from '../services/auth.js';
+import auditLog from '../services/audit-log.js';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -42,6 +52,15 @@ const MIME = {
   '.zip': 'application/zip',
   '.webmanifest': 'application/manifest+json',
 };
+
+/** 哪些请求要进审计日志：API 与页面导航要，静态资源不要 */
+function shouldAudit(pathname) {
+  const p = String(pathname || '');
+  if (p.startsWith('/api/')) return true;
+  // 页面导航（HTML）也记，用于还原用户访问轨迹
+  if (p === '/' || !p.includes('.')) return true;
+  return false;
+}
 
 export function httpError(status, message, code = 'error') {
   const err = new Error(message);
@@ -442,6 +461,19 @@ export function createApp() {
       if (!app.quiet && !req.path.startsWith('/api/events')) {
         const flag = res.statusCode >= 400 ? '!' : ' ';
         console.log(`${flag} ${res.statusCode} ${req.method} ${req.path} ${ms}ms`);
+      }
+      /*
+       * 访问审计日志：无论成功失败都记，包含用户账号、操作时间、业务操作类型、
+       * 源 IP 与源端口、目标地址、客户端硬件特征（UA）。
+       * 静态资源（/static、/files 图片等）不记，否则日志会被图片请求淹没。
+       * SSE 长连接（/api/events）不记，它一条连接挂很久，记了会失真。
+       */
+      if (!req.path.startsWith('/api/events') && shouldAudit(req.path)) {
+        let user = null;
+        try { user = currentUser(req); } catch { user = null; }
+        auditLog.writeAccess(auditLog.buildRecord({
+          req, user, status: res.statusCode, ms,
+        }));
       }
     };
     res.on('close', finish);

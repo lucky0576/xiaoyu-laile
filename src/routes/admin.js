@@ -9,6 +9,7 @@ import notifySvc from '../services/notify.js';
 import hub from '../services/hub.js';
 import settingsSvc from '../services/settings.js';
 import { httpError } from '../http/app.js';
+import auditLogSvc from '../services/audit-log.js';
 
 const users = () => db.collection('users');
 const listings = () => db.collection('listings');
@@ -288,5 +289,47 @@ export default function registerAdminRoutes(app) {
     if (!rl.ok) return fail(res, `测试过于频繁，请 ${rl.retryAfter} 秒后再试`, 429, 'rate_limited');
     const b = req.body || {};
     return data(res, await settingsSvc.testAsrConnection({ baseUrl: b.baseUrl, model: b.model, apiKey: b.apiKey }));
+  });
+
+  /*
+   * 访问审计日志查询 / 导出（公安安全评估第 2、6 项）
+   * 按日期、用户、操作类型检索；format=csv 直接导出给监管部门。
+   */
+  app.get('/api/admin/audit-logs', (req, res) => {
+    requireAdmin(req);
+    const q = queryOf(req);
+    const r = auditLogSvc.readLogs({
+      date: str(q.date, 20),
+      userId: str(q.userId, 40),
+      action: str(q.action, 40),
+      limit: Math.min(num(q.limit, 500), 5000),
+    });
+    if (String(q.format || '') === 'csv') {
+      const cols = ['ts', 'userId', 'userNickname', 'action', 'method',
+        'clientIp', 'clientPort', 'host', 'path', 'query', 'userAgent', 'status', 'durationMs'];
+      const escv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = [cols.join(',')]
+        .concat(r.items.map((it) => cols.map((c) => escv(it[c])).join(',')))
+        .join('\r\n');
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="audit-${r.date || 'logs'}.csv"`);
+      res.end('\uFEFF' + csv);
+      return;
+    }
+    return data(res, {
+      date: r.date, total: r.total, days: r.days,
+      keepDays: auditLogSvc.KEEP_DAYS, items: r.items,
+    });
+  });
+
+  /** 日志覆盖的日期列表（用来确认留存是否满 6 个月） */
+  app.get('/api/admin/audit-logs/days', (req, res) => {
+    requireAdmin(req);
+    const days = auditLogSvc.listLogDates();
+    return data(res, {
+      days, count: days.length, keepDays: auditLogSvc.KEEP_DAYS,
+      oldest: days.length ? days[days.length - 1] : '',
+      newest: days.length ? days[0] : '',
+    });
   });
 }

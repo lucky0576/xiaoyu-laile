@@ -19,6 +19,7 @@ import { sweepOtps } from './src/services/auth.js';
 import chunksSvc from './src/services/chunks.js';
 import fileCleanupSvc from './src/services/file-cleanup.js';
 import backupSvc from './src/services/backup.js';
+import auditLogSvc from './src/services/audit-log.js';
 import bidReminders from './src/services/bid-reminders.js';
 import biddingZj from './src/services/bidding-zj.js';
 import hzCrawl from './src/services/hz-crawl.js';
@@ -295,6 +296,16 @@ function startJobs() {
     const r = fileCleanupSvc.cleanupOrphanFiles({ minAgeHours: 24 });
     return r.removedFiles ? { removed: r.removedFiles, mb: r.mb } : {};
   }, 6 * 60 * 60_000);
+
+  /*
+   * 访问审计日志清理：每 24 小时一次。
+   * 《网络安全法》第 21 条要求日志留存不少于 6 个月，本模块按 180 天保留；
+   * 一天一个文件，超期按天整文件删，不会误伤当天数据。
+   */
+  run('audit-prune', () => {
+    const n = auditLogSvc.pruneLogs();
+    return n ? { removed: n, keepDays: auditLogSvc.KEEP_DAYS } : {};
+  }, 24 * 60 * 60_000);
 }
 
 /* ------------------------------------------------------------------ */
