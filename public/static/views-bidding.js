@@ -346,9 +346,16 @@ export async function renderBidding(ctx, query = {}) {
   // 类型筛选要覆盖全部公告，不能只筛最新 100 条；分页拉取（单页上限 100）。
   let biddingItems = [];
   let totalPages = 1;
+  let realTotal = 0;
   try {
     const first = await service.listings({ category: 'bidding', pageSize: 100, page: 1, sort: 'latest' });
     biddingItems = first.items || [];
+    /*
+     * 真实总数（接口算的，已排除中标/结果阶段）。
+     * 页面为了分组只拉前 10 页（上限 1000 条），
+     * 所以列表长度 ≠ 收录总数，计数要单独用这个值。
+     */
+    realTotal = Number(first.total) || 0;
     totalPages = Math.min(Number(first.pages) || 1, 10);
     for (let p = 2; p <= totalPages; p += 1) {
       const r = await service.listings({ category: 'bidding', pageSize: 100, page: p, sort: 'latest' });
@@ -390,12 +397,12 @@ export async function renderBidding(ctx, query = {}) {
         <button class="bz-share-btn bz-share-hero" id="bz-share-topic" type="button"><span class="wx-ic" aria-hidden="true"><i></i><i></i><i></i></span>微信分享专题</button>
       </div>
       <div class="bz-stats">
-        <div class="bz-stat"><b>${all.length}</b><span>已收录公告</span></div>
+        <div class="bz-stat"><b>${realTotal || all.length}</b><span>已收录公告</span></div>
         <div class="bz-stat"><b>${Object.keys(regionCounts).length}</b><span>覆盖区域</span></div>
         <div class="bz-stat"><b>${recent}</b><span>近 7 天更新</span></div>
         <div class="bz-stat"><b>每天</b><span>更新频率</span></div>
       </div>
-      <div class="bz-hero-foot">最近更新：${ui.esc(lastAt ? fmtFull(lastAt) : '待采集')} · 来源：浙江各区县公共资源交易平台（公开公告）</div>
+      <div class="bz-hero-foot">最近更新：${ui.esc(lastAt ? fmtFull(lastAt) : '待采集')} · 来源：浙江各区县公共资源交易平台（公开公告）· 仅收录招标 / 采购阶段，中标结果不收录</div>
     </div>
 
     <form class="bz-ai-search card" id="bz-ai-form">

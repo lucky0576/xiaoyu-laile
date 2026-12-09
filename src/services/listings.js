@@ -12,6 +12,7 @@ import { aggregateText, pickCover, filePublic, listFiles, looksLikeDocImage } fr
 import { normalizeFileSecret, fileSecretPublic } from './filesecure.js';
 import { CATEGORIES, CITIES, PIPELINE_STAGES, PROJECT_TYPES, BOUNTY_TYPES, TRADE_TYPES, EVENT_TYPES, BIDDING_TYPES, BUSINESS_TERM_FIELDS } from '../data/taxonomy.js';
 import { maskContacts } from '../lib/contact-mask.js';
+import { bidStage } from './bid-stage.js';
 
 const listings = () => db.collection('listings');
 const comments = () => db.collection('comments');
@@ -671,6 +672,15 @@ export async function createListing({ user, body = {}, files = [] }) {
     })(),
     text,
     textFromFiles: fileText.slice(0, 40000),
+    /*
+     * 招投标阶段：采集入库时就判好，列表查询直接按字段过滤（快）。
+     * 判成 award 的（中标/结果/合同/终止）不出现在前台列表里
+     * —— 这类公告发出来时已经定标，用户看了也做不了什么。
+     * 非招投标类别恒为 ''，不参与过滤。
+     */
+    bidStage: category === 'bidding'
+      ? bidStage({ title: String(body.title || titles.title || ''), text })
+      : '',
     industries: (analysis.industries || []).slice(0, 5),
     subs: (analysis.subs || []).slice(0, 8),
     // 城市要清洗：LLM 会把县名或「未知」当成城市
@@ -2075,6 +2085,18 @@ export function queryListings(params = {}) {
     if (category) list = list.filter((l) => l.category === category);
     if (type) list = list.filter((l) => l.type === type);
   }
+  /*
+   * 招投标阶段过滤（2026-12，用户要求）：
+   *   只要「招标 / 采购」阶段的公告，不要「中标 / 结果」阶段的。
+   *   中标公告发出来时已经定标，用户看一眼什么也做不了；
+   *   招标公告才是能去投标、能对接的。
+   * bidStage 在采集入库时写入；老数据没这个字段就现场判一次。
+   * params.includeAwardBid=true 可跳过（后台查历史时用）。
+   */
+  if (category === 'bidding' && params.includeAwardBid !== true) {
+    list = list.filter((l) => (l.bidStage || bidStage(l)) !== 'award');
+  }
+
   // 贸易筛选：现货 / 期货。老数据没这个字段，按现货算
   if (tradeMode === 'spot') list = list.filter((l) => (l.trade?.tradeMode || 'spot') === 'spot');
   else if (tradeMode === 'futures') list = list.filter((l) => l.trade?.tradeMode === 'futures');

@@ -102,6 +102,8 @@ export default function registerListingRoutes(app) {
       pageSize: q.pageSize,
       followedBy: String(q.followedBy || (q.mine === 'followed' && viewer ? viewer.id : '')),
       tradeMode: String(q.tradeMode || ''),
+      // 招投标默认排除中标/结果阶段；管理员查历史时带 ?includeAwardBid=1 可看全部
+      includeAwardBid: String(q.includeAwardBid || '') === '1',
     });
     return data(res, result);
   });
