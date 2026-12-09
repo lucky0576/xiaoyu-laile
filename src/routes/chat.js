@@ -3,7 +3,7 @@
  */
 import fs from 'node:fs';
 import { httpError } from '../http/app.js';
-import { data, fail, num, bool, list, str, baseUrl, authUser, mustAuth } from './_util.js';
+import { data, fail, num, bool, list, str, baseUrl, authUser, mustAuth, watchAnomaly, guardRate } from './_util.js';
 import chatSvc from '../services/chat.js';
 import hub from '../services/hub.js';
 import db from '../store/db.js';
@@ -30,6 +30,13 @@ export default function registerChatRoutes(app) {
 
   app.post('/api/chat/rooms', (req, res) => {
     const user = mustAuth(req);
+    /*
+     * 异常行为监测（公安安全评估第 4 项「社会动员功能失控风险」）：
+     * 建群是规模化动员的起点 —— 一个人一天建几十个群去拉人，
+     * 单次看不违规，合起来就是动员行为。硬限 + 软告警双管。
+     */
+    guardRate(`createroom:${user.id}`, 10, 86400_000, '今天建群数量已达上限，请明天再试');
+    watchAnomaly('group_user', req, user.id, { user });
     const type = ['group', 'project', 'direct', 'event'].includes(req.body?.type) ? req.body.type : 'group';
     /*
      * 建群需实名（公安安全评估第 4 项）：
@@ -67,9 +74,15 @@ export default function registerChatRoutes(app) {
     return data(res, { room: chatSvc.roomPublic(room, user.id) });
   });
 
-  /** 群简介（非成员可看，用于扫码后的加入引导） */
+  /**
+   * 群预览（扫码后的加入引导）。
+   * 只下发加入所必需的最小信息：群名、类型、人数、是否需要加入码。
+   * **群简介与群公告仅群成员可见** —— 否则等于给了未入群者一个
+   * 「不需要进群就能向外展示内容」的出口（公安安全评估第 4 项）。
+   * 这里把当前登录态传下去，由 roomPreview 按成员身份决定下发范围。
+   */
   app.get('/api/chat/rooms/:id/preview', (req, res) => {
-    return data(res, chatSvc.roomPreview(req.params.id));
+    return data(res, chatSvc.roomPreview(req.params.id, authUser(req)));
   });
 
   /** 加入群聊（扫邀请码进来的人走这里） */

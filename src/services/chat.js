@@ -212,20 +212,32 @@ export function joinRoom(roomId, user, { invite = '' } = {}) {
 }
 
 /** 非成员能看到的群简介（用于「加入群聊」引导页） */
-export function roomPreview(roomId) {
+export function roomPreview(roomId, viewer) {
   const room = rooms().get(roomId);
   if (!room) throw httpError(404, '群聊不存在');
   const owner = room.ownerId ? db.collection('users').get(room.ownerId) : null;
-  return {
+  /*
+   * 收紧对非成员的下发（公安安全评估第 4 项「防范违法有害信息传播扩展」）。
+   *
+   * 原来无论是不是成员都下发群简介与群公告 —— 群公告是群主可写的自由文本，
+   * 对未入群的人可见，等于开了一个「不需要进群就能向外展示内容」的出口。
+   * 现在只给加入所必需的最小信息；简介与公告仅成员可见。
+   */
+  const isMember = Boolean(viewer && memberOf(room, viewer.id)) || Boolean(viewer && viewer.isAdmin);
+  const base = {
     id: room.id,
     name: room.name || '群聊',
     type: room.type || 'group',
     memberCount: (room.members || []).length,
     ownerName: owner ? owner.nickname || '' : '',
-    desc: String(room.desc || room.description || '').slice(0, 200),
-    announcement: room.announcement?.text ? String(room.announcement.text).slice(0, 300) : '',
     needPassword: Boolean(String(room.joinPassword || '').trim()),
   };
+  // 简介与公告仅群成员（含管理员）可见
+  if (isMember) {
+    base.desc = String(room.desc || room.description || '').slice(0, 200);
+    base.announcement = room.announcement?.text ? String(room.announcement.text).slice(0, 300) : '';
+  }
+  return base;
 }
 
 export function ensureRoom({ type = 'group', name, ownerId, listingId = '', targetId = '', memberIds = [], meta = {} }) {

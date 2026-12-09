@@ -1455,6 +1455,20 @@ ${u.isAdmin ? '<a class="item" href="#/admin-covers"><div class="avatar">🖼</d
     </div>
 
     <button class="btn btn-block mt16" id="btn-logout" style="color:var(--danger)">退出登录</button>
+
+    <!--
+      注销账号（公安安全评估第 4 项「个人信息保护」—— 用户的删除权）
+      原来只能通过客服申请，这里补自助入口。
+      刻意弱视觉（放最底部、无强调色），避免误触。
+    -->
+    <div class="mt24" style="border-top:1px solid var(--line);padding-top:16px">
+      <div class="small muted">注销账号</div>
+      <div class="tiny dim mt4">
+        注销后手机号、邮箱、微信绑定、真实姓名、身份证号、简介、头像等个人信息将被清除，
+        已发布内容将停止公开。此操作不可恢复；历史业务记录的关联会保留用于合规追溯。
+      </div>
+      <button class="btn btn-block mt12" id="btn-close-account" style="color:var(--danger)">注销账号</button>
+    </div>
     <div class="center tiny dim mt12">${ui.esc(ctx.state.site?.name || '')} · ${ui.esc(ctx.state.site?.slogan || '')}</div>
   </div>`;
 
@@ -1464,6 +1478,35 @@ ${u.isAdmin ? '<a class="item" href="#/admin-covers"><div class="avatar">🖼</d
     activeTab: 'me',
     showBack: false,
     async mount(root) {
+      /*
+       * 注销账号：要求用户手动输入「注销」二字确认 —— 比弹窗确认更难误触，
+       * 也正是后端接口要求的二次确认（confirm 字段）。
+       */
+      root.querySelector('#btn-close-account')?.addEventListener('click', async () => {
+        const ok = await ui.confirmDialog({
+          title: '注销账号',
+          message: '将清除你的手机号、邮箱、微信绑定、真实姓名、身份证号、简介、头像等个人信息，已发布内容停止公开。此操作不可恢复。确定继续吗？',
+        });
+        if (!ok) return;
+        const typed = window.prompt('请输入「注销」二字以最终确认：');
+        if (String(typed || '').trim() !== '注销') {
+          ui.toast('未输入「注销」，已取消', 'err');
+          return;
+        }
+        try {
+          const r = await service.closeAccount({ confirm: '注销' });
+          ui.toast(`账号已注销${r && r.hiddenListings ? `，${r.hiddenListings} 条内容已停止公开` : ''}`, 'ok');
+          await service.logout().catch(() => {});
+          store.clear();
+          ctx.state.user = null;
+          ctx.state.unread = 0;
+          location.hash = '#/home';
+          location.reload();
+        } catch (err) {
+          ui.toast((err && err.message) || '注销失败，请稍后重试', 'err');
+        }
+      });
+
       root.querySelector('#btn-logout').addEventListener('click', async () => {
         const ok = await ui.confirmDialog({ title: '退出登录', message: '确定要退出当前账号吗？' });
         if (!ok) return;

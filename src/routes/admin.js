@@ -11,6 +11,7 @@ import settingsSvc from '../services/settings.js';
 import { httpError } from '../http/app.js';
 import auditLogSvc from '../services/audit-log.js';
 import contentGuardSvc from '../services/content-guard.js';
+import anomalyMonitorSvc from '../services/anomaly-monitor.js';
 
 const users = () => db.collection('users');
 const listings = () => db.collection('listings');
@@ -307,6 +308,20 @@ export default function registerAdminRoutes(app) {
   });
 
   /* 词库自检：拿一段文本试跑，确认过滤器对当前词库有效 */
+  /*
+   * 异常行为台账（公安安全评估第 4 项「社会动员功能失控风险」）。
+   * 记录规模化行为的特征：谁、什么类型、窗口内多少次、阈值多少。
+   */
+  app.get('/api/admin/anomaly-alerts', (req, res) => {
+    requireAdmin(req);
+    const q = queryOf(req);
+    const r = anomalyMonitorSvc.listAlerts({
+      limit: Math.min(num(q.limit, 200), 1000),
+      kind: str(q.kind, 40),
+    });
+    return data(res, { ...r, thresholds: anomalyMonitorSvc.THRESHOLDS });
+  });
+
   app.post('/api/admin/content-check', (req, res) => {
     requireAdmin(req);
     const text = String(req.body?.text || '');

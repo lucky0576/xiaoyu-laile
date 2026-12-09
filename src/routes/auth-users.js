@@ -7,11 +7,12 @@ import { httpError } from '../http/app.js';
 import {
   data, fail, num, bool, list, str, baseUrl, authUser, mustAuth,
   setAuthCookie, clearAuthCookie, rateLimit, clientIp, queryOf,
+  watchAnomaly, guardRate,
 } from './_util.js';
 import {
   createUser, findByPhone, findByEmail, findByWechat, findByDouyin, findByPhone as byPhone,
   hashPassword, verifyPassword, issueOtp, verifyOtp, touchLogin, selfUser, publicUser,
-  normalizePhone, ensureNicknameUnique, signToken, currentUser,
+  normalizePhone, ensureNicknameUnique, signToken, currentUser, closeAccount,
 } from '../services/auth.js';
 import { saveUploads, filePublic } from '../services/files.js';
 import contentGuard from '../services/content-guard.js';
@@ -206,6 +207,7 @@ export default function registerAuthUserRoutes(app) {
 
   /** 手机号注册：手机号 + 密码 + 图形验证码 */
   app.post('/api/auth/phone/register', (req, res) => {
+    watchAnomaly('register_ip', req, clientIp(req), { });
     const phone = normalizePhone(req.body?.phone);
     const password = String(req.body?.password || '');
     const captchaId = String(req.body?.captchaId || '');
@@ -938,6 +940,36 @@ export default function registerAuthUserRoutes(app) {
     });
   });
 
+  /*
+   * 注销账号（公安安全评估第 4 项「个人信息保护」）。
+   * 要求前端传 confirm="注销" 二次确认，避免误触。
+   */
+  app.post('/api/users/me/close', (req, res) => {
+    const user = mustAuth(req);
+    const confirm = String(req.body?.confirm || '').trim();
+    if (confirm !== '注销') {
+      return fail(res, '请回复「注销」二字以确认', 400, 'confirm_required');
+    }
+    const r = closeAccount(user, { reason: str(req.body?.reason, 200) });
+    // 停用该用户已发布的内容，避免注销后内容继续对外传播
+    let hidden = 0;
+    try {
+      for (const l of db.collection('listings').all()) {
+        if (l.ownerId === user.id && l.status === 'published') {
+          db.collection('listings').update(l.id, { status: 'hidden', hiddenAt: new Date().toISOString() });
+          hidden += 1;
+        }
+      }
+    } catch (err) {
+      console.warn('[close-account] 隐藏内容失败:', err.message);
+    }
+    return data(res, {
+      closed: true,
+      hiddenListings: hidden,
+      note: '账号已注销，个人身份信息已清除，已发布内容已停止公开。',
+    });
+  });
+
   app.put('/api/users/me', (req, res) => {
     const user = mustAuth(req);
     const b = req.body || {};
@@ -1444,13 +1476,18 @@ export default function registerAuthUserRoutes(app) {
 
   app.post('/api/contacts/:id/invite', (req, res) => {
     const user = mustAuth(req);
+    // 拉人频次：软监测（硬限在 inviteContact 里按「每日新增私聊对象」计）
+    watchAnomaly('invite_user', req, user.id, { user });
     const result = chatSvc.inviteContact(user.id, req.params.id, { message: str(req.body?.message, 300) });
     return data(res, result);
   });
 
   app.post('/api/contacts/invite-batch', (req, res) => {
     const user = mustAuth(req);
-    const ids = list(req.body?.ids);
+    // 批量拉人是规模化动员的高危动作：一小时最多 3 次批量
+    guardRate(`invbatch:${user.id}`, 3, 3600_000, '批量邀请过于频繁，请稍后再试');
+    watchAnomaly('invite_user', req, user.id, { user });
+    const ids = list(req.body?.ids).slice(0, 50);
     const results = [];
     for (const id of ids) {
       try {

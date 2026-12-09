@@ -439,6 +439,8 @@ export const service = {
   unbind: (type) => api.post(`/api/users/me/bind/${encodeURIComponent(type)}/unbind`, {}),
 
   logout: () => api.post('/api/auth/logout', {}),
+  // 注销账号（公安安全评估第 4 项「删除权」）：需传 confirm: '注销' 二次确认
+  closeAccount: (body) => api.post('/api/users/me/close', body || { confirm: '注销' }),
 
   listings: (query) => api.get('/api/listings', query),
   listing: (id) => api.get(`/api/listings/${id}`),

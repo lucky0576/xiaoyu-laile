@@ -151,6 +151,79 @@ export function publicUser(user) {
   return out;
 }
 
+/**
+ * 注销账号（公安安全评估第 4 项「个人信息保护」—— 用户的删除权）。
+ *
+ * 处理原则（对齐《个人信息保护法》）：
+ *   · 个人身份信息**擦除**：手机号、邮箱、微信标识、真实姓名、身份证号、
+ *     头像、简介、名片 logo、公司等可识别到人的字段一律清空
+ *   · 账号本身**保留壳**：id 要留着，否则历史业务数据（订单、
+ *     对接记录、举报记录）会失去关联，监管追溯就断了
+ *   · 内容**停止公开**：该用户已发布的信息置为隐藏，不再对外展示
+ *   · 认证材料**清除**：身份证照片等证件文件的引用一并清掉
+ *
+ * 这里不做物理删除，而是「擦除 + 停用 + 保留壳」，是合规与可追溯之间的平衡点。
+ * 若监管明确要求物理删除，可在 closeAccount 之后另跑一次清理任务。
+ */
+export function closeAccount(user, { reason = '' } = {}) {
+  if (!user) throw httpError(401, '请先登录', 'unauthorized');
+  if (user.status === 'closed') return { user, changed: false };
+
+  const anon = `已注销用户${String(user.id || '').slice(-4)}`;
+  const patch = {
+    status: 'closed',
+    closedAt: new Date().toISOString(),
+    closedReason: String(reason || '').slice(0, 200),
+
+    // 可识别到人的字段：一律清空
+    phone: '',
+    phoneDigits: '',
+    email: '',
+    wechatOpenId: '',
+    wechatUnionId: '',
+    wechatNickname: '',
+    realName: '',
+    bio: '',
+    avatar: '',
+    logo: '',
+    website: '',
+    company: '',
+    profession: '',
+    industry: '',
+    city: '',
+    address: '',
+    idNumber: '',
+
+    nickname: anon,
+    // 认证材料与审核记录里的证件信息也要清
+    verification: {
+      type: '',
+      status: 'none',
+      realName: '',
+      idNumber: '',
+      idFrontFileId: '',
+      idBackFileId: '',
+      companyName: '',
+      creditCode: '',
+      legalPerson: '',
+      licenseFileId: '',
+      extra: '',
+      aiReview: null,
+      realNameCheck: null,
+      submittedAt: null,
+      reviewedAt: null,
+      reviewerNote: '账号已注销，认证材料已清除',
+    },
+    verified: false,
+    qualification: null,
+    // 登录凭证失效
+    passwordHash: '',
+    token: '',
+  };
+  const updated = users().update(user.id, patch);
+  return { user: updated, changed: true };
+}
+
 export function selfUser(user) {
   if (!user) return null;
   const { passwordHash, ...rest } = user;

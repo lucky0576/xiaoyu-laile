@@ -1,6 +1,7 @@
 /**
  * 路由公共工具
  */
+import anomalyMonitor from '../services/anomaly-monitor.js';
 import { config } from '../config.js';
 import { signToken, currentUser, requireAuth } from '../services/auth.js';
 import { serializeCookie } from '../http/app.js';
@@ -108,4 +109,41 @@ export function clientIp(req) {
   const fwd = req.headers['x-forwarded-for'];
   if (fwd) return String(fwd).split(',')[0].trim();
   return req.socket?.remoteAddress || 'unknown';
+}
+
+/*
+ * 异常行为监测统一入口（公安安全评估第 4 项「社会动员功能失控风险」）。
+ *
+ * 记一次行为；超软阈值时写告警台账（不阻断）。
+ * 用法：watchAnomaly('group_user', req, user.id, { user, refId })
+ * 返回 { count, alert, limit, label }，需要硬限时由调用方自行 throw。
+ */
+export function watchAnomaly(kind, req, who, { user = null, refId = '' } = {}) {
+  const r = anomalyMonitor.note(kind, String(who || ''));
+  if (r.alert) {
+    anomalyMonitor.alert({
+      kind,
+      label: r.label,
+      who: String(who || ''),
+      userId: (user && user.id) || '',
+      userNickname: (user && user.nickname) || '',
+      count: r.count,
+      limit: r.limit,
+      ip: clientIp(req),
+      refId,
+    });
+  }
+  return r;
+}
+
+/** 硬限：超阈值直接抛 429 */
+export function guardRate(key, limit, windowMs, message) {
+  const rl = rateLimit(key, limit, windowMs);
+  if (!rl.ok) {
+    const err = new Error(message || `操作过于频繁，请 ${rl.retryAfter} 秒后再试`);
+    err.status = 429;
+    err.code = 'rate_limited';
+    throw err;
+  }
+  return rl;
 }

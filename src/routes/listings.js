@@ -5,6 +5,7 @@ import { httpError } from '../http/app.js';
 import {
   data, fail, num, bool, list, str, baseUrl, authUser, mustAuth, queryOf,
   rateLimit, clientIp,
+  watchAnomaly, guardRate,
 } from './_util.js';
 import listingsSvc, { CATEGORY_IDS } from '../services/listings.js';
 import { saveUploads, filePublic, getFile, waitForParsing } from '../services/files.js';
@@ -441,6 +442,12 @@ export default function registerListingRoutes(app) {
   /* ---------------------------------------------------------------- */
   app.post('/api/listings', async (req, res) => {
     const user = mustAuth(req);
+    /*
+     * 异常行为监测（公安安全评估第 4 项）：
+     * 硬限挡住明显滥用，软监测记录规模化行为供人工研判。
+     */
+    guardRate(`rel:${user.id}`, 30, 3600_000, '发布过于频繁，请稍后再试');
+    watchAnomaly('listing_user', req, user.id, { user });
     const body = req.body || {};
 
     // 链接先校验，别等 createListing 落库了才抛错（会留下孤儿记录）

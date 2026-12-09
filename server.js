@@ -20,6 +20,7 @@ import chunksSvc from './src/services/chunks.js';
 import fileCleanupSvc from './src/services/file-cleanup.js';
 import backupSvc from './src/services/backup.js';
 import auditLogSvc from './src/services/audit-log.js';
+import anomalyMonitorSvc from './src/services/anomaly-monitor.js';
 import bidReminders from './src/services/bid-reminders.js';
 import biddingZj from './src/services/bidding-zj.js';
 import hzCrawl from './src/services/hz-crawl.js';
@@ -306,6 +307,15 @@ function startJobs() {
     const n = auditLogSvc.pruneLogs();
     return n ? { removed: n, keepDays: auditLogSvc.KEEP_DAYS } : {};
   }, 24 * 60 * 60_000);
+
+  /*
+   * 异常监测的内存桶清理：每 30 分钟一次。
+   * 滑动窗口的计数存在内存里，不清会随用户数无限增长。
+   */
+  run('anomaly-sweep', () => {
+    const n = anomalyMonitorSvc.sweep();
+    return n ? { swept: n } : {};
+  }, 30 * 60_000);
 }
 
 /* ------------------------------------------------------------------ */
