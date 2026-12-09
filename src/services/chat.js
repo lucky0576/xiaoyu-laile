@@ -125,14 +125,74 @@ export function joinTopicRoom(roomId, user) {
  *   · 群里设了加入密码 → 校验 invite
  *   · 否则加入并返回房间
  */
+/* ------------------------------------------------------------------ */
+/* 群聊风控（2026-12，公安安全评估第 4 项）                             */
+/*                                                                     */
+/* 评估要求「防范违法有害信息传播扩展、社会动员功能失控风险」。         */
+/* 群聊是违法信息传播的主要入口，原来的实现有三处敞口：                 */
+/*   1. joinRoom 只在设了 joinPassword 时才校验 —— 没设密码的群，       */
+/*     拿到 roomId 就能进（等于公开群）                                 */
+/*   2. 群成员没有上限，可以无限拉人                                    */
+/*   3. 任意登录用户可建群，未实名也能拉群                              */
+/* 这里逐条收口。                                                       */
+/*                                                                    */
+/* topic（话题群）是产品有意设计的公开群，任何人打开即加入，不适用；    */
+/* direct（私聊）是 1:1 会话，不设加入码与人数上限，但限制发起频次。    */
+/* ------------------------------------------------------------------ */
+
+/** 单个群的人数上限 */
+export const MAX_GROUP_MEMBERS = 200;
+
+/** 需要加入码才能进的类型（topic / direct 除外） */
+export const JOIN_CODE_TYPES = ['group', 'project', 'event'];
+
+/** 每人每天最多新增多少个私聊对象（防批量骚扰与批量拉人） */
+export const DIRECT_INVITE_PER_DAY = 20;
+
+/** 生成 6 位加入码（加密随机，非 Math.random） */
+function genJoinCode() {
+  return String(crypto.randomInt(100000, 999999));
+}
+
+/** 该类型的群是否需要加入码 */
+export function needsJoinCode(type) {
+  return JOIN_CODE_TYPES.includes(String(type || ''));
+}
+
+/**
+ * 取（必要时补）群的加入码。
+ * 老群没有 joinPassword —— 历史上是「无码可进」，现在要立刻收口，
+ * 所以首次访问时惰性生成一个并落库，而不是留给调用方一个空值。
+ */
+function ensureJoinCode(room) {
+  if (!needsJoinCode(room.type)) return '';
+  const cur = String(room.joinPassword || '').trim();
+  if (cur) return cur;
+  const code = genJoinCode();
+  rooms().update(room.id, { joinPassword: code, joinPasswordAt: new Date().toISOString() });
+  return code;
+}
+
 export function joinRoom(roomId, user, { invite = '' } = {}) {
   const room = rooms().get(roomId);
   if (!room) throw httpError(404, '群聊不存在');
   if (memberOf(room, user.id)) return room;
 
-  const pwd = String(room.joinPassword || '').trim();
-  if (pwd && String(invite || '').trim() !== pwd) {
-    throw httpError(403, '这个群需要加入码', 'need_password');
+  /*
+   * 加入码：老群没设密码时惰性补一个，然后**一律校验**。
+   * 原来只在「设了密码」时才校验，等于给未设密码的群开了后门。
+   */
+  if (needsJoinCode(room.type)) {
+    const code = ensureJoinCode(room);
+    if (String(invite || '').trim() !== code) {
+      throw httpError(403, '这个群需要加入码', 'need_password');
+    }
+  }
+
+  // 人数上限：满员拒绝，防无限拉人
+  const limit = Number(room.memberLimit) || MAX_GROUP_MEMBERS;
+  if (needsJoinCode(room.type) && (room.members || []).length >= limit) {
+    throw httpError(403, `群成员已达上限（${limit} 人）`, 'room_full');
   }
 
   const now = new Date().toISOString();
@@ -189,6 +249,12 @@ export function ensureRoom({ type = 'group', name, ownerId, listingId = '', targ
   push(ownerId, 'owner');
   for (const uid of memberIds) push(uid, 'member');
 
+  /*
+   * 建群即生成加入码：不再出现「没设密码 = 谁都能进」的群。
+   * topic（话题群）是产品有意设计的公开群、direct（私聊）是 1:1 会话，
+   * 这两类不需要加入码，也不设人数上限。
+   */
+  const joinPassword = needsJoinCode(type) ? genJoinCode() : '';
   return rooms().insert({
     id: newId('room'),
     type,
@@ -198,6 +264,9 @@ export function ensureRoom({ type = 'group', name, ownerId, listingId = '', targ
     targetId,
     members: memberList,
     meta,
+    joinPassword,
+    joinPasswordAt: joinPassword ? new Date().toISOString() : '',
+    memberLimit: needsJoinCode(type) ? MAX_GROUP_MEMBERS : 0,
     messageCount: 0,
     lastMessage: null,
     createdAt: new Date().toISOString(),
@@ -211,11 +280,19 @@ export function getRoom(id) {
 export function roomPublic(room, viewerId) {
   if (!room) return null;
   const me = memberOf(room, viewerId);
+  /*
+   * 加入码只通过「邀请接口」发给群成员，不在群对象里明文下发 ——
+   * roomPublic 会被列表、详情等多处调用，跟着 ...room 一起扩散没必要。
+   * 这里只保留「是否需要加入码」这个布尔值，供前端展示提示。
+   */
+  const { joinPassword, ...rest } = room;
   return {
-    ...room,
+    ...rest,
+    needPassword: Boolean(String(joinPassword || '').trim()),
     isMember: Boolean(me),
     unread: countUnread(room, viewerId),
     memberCount: (room.members || []).length,
+    memberLimit: Number(room.memberLimit) || 0,
     members: (room.members || []).map((m) => ({ ...m, online: false })),
   };
 }
@@ -760,11 +837,18 @@ export function roomInvite(roomId, baseUrl, actor) {
   if (!room) throw httpError(404, '群聊不存在');
   if (!memberOf(room, actor.id) && !actor.isAdmin) throw httpError(403, '您不在该群聊中');
   const url = `${baseUrl}/#/chat/${room.id}`;
+  /*
+   * 邀请接口是成员把群分享出去的唯一出口，所以加入码在这里下发。
+   * 调用方已校验过「必须是群成员」，不会外泄给陌生人。
+   */
+  const joinCode = needsJoinCode(room.type) ? ensureJoinCode(room) : '';
   return {
     kind: 'group',
     roomId: room.id,
     name: room.name,
     memberCount: (room.members || []).length,
+    memberLimit: Number(room.memberLimit) || MAX_GROUP_MEMBERS,
+    joinCode,
     url,
     qr: qrUrl(baseUrl, url, 360),
     modes: [
@@ -1112,9 +1196,40 @@ export function listContacts(userId, { q = '' } = {}) {
   return list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN'));
 }
 
+/**
+ * 今天该用户新建了多少个 direct 会话。
+ * 每个新私聊对象 = 一个新的 direct 会话（targetId 相同会复用已有会话），
+ * 所以直接数今天创建的会话即可 —— 不依赖内存计数，服务重启也不会丢。
+ */
+function countTodayDirect(userId, day) {
+  return rooms().find(
+    (r) => r.type === 'direct' && r.ownerId === userId
+      && String(r.createdAt || '').slice(0, 10) === day,
+  ).length;
+}
+
 export function inviteContact(userId, contactId, { message = '' } = {}) {
   const c = db.collection('contacts').get(contactId);
   if (!c || c.ownerId !== userId) throw httpError(404, '联系人不存在');
+
+  /*
+   * 私聊发起频次限制（公安安全评估第 4 项）：
+   * 邀请好友会创建 direct 会话 —— 这是「一对一触达陌生人」的通道，
+   * 不限频就能批量骚扰、批量拉人。按「当天新增多少个私聊对象」计。
+   * 已存在会话的重复邀请会被 ensureRoom 复用，不计入新增，正常往来不受影响。
+   */
+  const today = new Date().toISOString().slice(0, 10);
+  const existing = c.registeredUserId
+    ? rooms().findOne((r) => r.type === 'direct'
+        && r.targetId === [userId, c.registeredUserId].sort().join(':'))
+    : null;
+  if (!existing && countTodayDirect(userId, today) >= DIRECT_INVITE_PER_DAY) {
+    throw httpError(
+      429,
+      `今天可新增的私聊对象已达上限（${DIRECT_INVITE_PER_DAY} 人），请明天再试`,
+      'direct_rate_limited',
+    );
+  }
   const inviter = users().get(userId);
   const link = `${config.publicBaseUrl || ''}/#/register?invite=${userId}`;
 

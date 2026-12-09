@@ -14,7 +14,11 @@ cd "$APP_DIR"
 
 if [ -d "$APP_DIR/.git" ]; then
   echo "  已存在仓库，拉取更新"
-  git fetch origin && git reset --hard origin/main
+  # ⚠️ 不要写成 `git fetch origin && git reset --hard origin/main`：
+  #    `git fetch origin <分支>` 只写 FETCH_HEAD，不一定更新 origin/main，
+  #    于是 reset 还指向旧提交 —— 部署"成功"但代码没变（2026-12-09 踩过）。
+  git fetch origin main
+  git reset --hard FETCH_HEAD
 else
   echo "  克隆仓库"
   git clone "$REPO" "$APP_DIR"

@@ -31,7 +31,16 @@ export default function registerChatRoutes(app) {
   app.post('/api/chat/rooms', (req, res) => {
     const user = mustAuth(req);
     const type = ['group', 'project', 'direct', 'event'].includes(req.body?.type) ? req.body.type : 'group';
-    const memberIds = list(req.body?.memberIds).slice(0, 200);
+    /*
+     * 建群需实名（公安安全评估第 4 项）：
+     * 群聊是违法信息传播与社会动员的主要载体，匿名/未实名用户不应能建群拉人。
+     * project / event 是平台为具体信息生成的会话，不受此限。
+     */
+    if (type === 'group' && !user.verified && !user.isAdmin) {
+      throw httpError(403, '建群需先完成实名认证', 'verified_required');
+    }
+    // 成员上限与群上限一致，避免建群时一次性塞爆
+    const memberIds = list(req.body?.memberIds).slice(0, chatSvc.MAX_GROUP_MEMBERS);
     const room = chatSvc.ensureRoom({
       type,
       name: str(req.body?.name, 80) || '新群聊',
