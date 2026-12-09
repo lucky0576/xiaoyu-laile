@@ -12,6 +12,7 @@ import { httpError } from '../http/app.js';
 import auditLogSvc from '../services/audit-log.js';
 import contentGuardSvc from '../services/content-guard.js';
 import anomalyMonitorSvc from '../services/anomaly-monitor.js';
+import regulatorSvc from '../services/regulator.js';
 
 const users = () => db.collection('users');
 const listings = () => db.collection('listings');
@@ -332,6 +333,106 @@ export default function registerAdminRoutes(app) {
       masked: r.masked,
       stats: contentGuardSvc.termStats(),
     });
+  });
+
+  /* ================================================================ */
+  /* 监管部门协查支持（公安安全评估第 6 项）                            */
+  /*                                                                  */
+  /* 三个出口：                                                        */
+  /*   · 按用户调取全部关联数据（监管最常要的）                          */
+  /*   · 按时间范围批量导出 CSV                                        */
+  /*   · 协查台账（谁在什么时候因为什么事调了什么）                      */
+  /* 全部只读；下架 / 封禁走各自接口并留痕。                            */
+  /* ================================================================ */
+
+  /** 平台可提供的能力清单（申报材料直接引用） */
+  app.get('/api/admin/regulator/capabilities', (req, res) => {
+    requireAdmin(req);
+    return data(res, regulatorSvc.capabilities());
+  });
+
+  /**
+   * 按用户调取全部关联数据。
+   * 必填 authority / caseNo / reason —— 协查是法定行为，必须写明来源与事由，
+   * 这样台账才有意义（不能变成「谁都能随便查」的后门）。
+   */
+  app.get('/api/admin/regulator/user/:id', (req, res) => {
+    const admin = requireAdmin(req);
+    const q = queryOf(req);
+    const authority = str(q.authority, 100);
+    const caseNo = str(q.caseNo, 100);
+    const reason = str(q.reason, 500);
+    if (!authority || !reason) {
+      return fail(res, '必须填写提出单位(authority)与事由(reason)', 400, 'authority_required');
+    }
+    const dossier = regulatorSvc.userDossier(req.params.id, {
+      messageLimit: Math.min(num(q.messageLimit, 500), 3000),
+    });
+    if (!dossier) throw httpError(404, '用户不存在');
+    regulatorSvc.logLedger({
+      type: 'user-dossier',
+      target: req.params.id,
+      authority, caseNo, reason,
+      operator: (admin && (admin.nickname || admin.id)) || '',
+      result: `提供资料包：信息 ${dossier.stats.listings} 条 / 留言 ${dossier.stats.comments} 条 / 消息 ${dossier.stats.messages} 条`,
+    });
+    return data(res, dossier);
+  });
+
+  /** 按时间范围批量导出（CSV） */
+  app.get('/api/admin/regulator/export', (req, res) => {
+    const admin = requireAdmin(req);
+    const q = queryOf(req);
+    const authority = str(q.authority, 100);
+    const reason = str(q.reason, 500);
+    if (!authority || !reason) {
+      return fail(res, '必须填写提出单位(authority)与事由(reason)', 400, 'authority_required');
+    }
+    const r = regulatorSvc.exportRange({
+      from: str(q.from, 40),
+      to: str(q.to, 40),
+      kind: str(q.kind, 30) || 'listings',
+      limit: Math.min(num(q.limit, 5000), 20000),
+    });
+    regulatorSvc.logLedger({
+      type: 'export',
+      target: `${r.kind} ${r.from || '(不限)'}~${r.to || '(不限)'}`,
+      authority, caseNo: str(q.caseNo, 100), reason,
+      operator: (admin && (admin.nickname || admin.id)) || '',
+      result: `导出 ${r.count} 条`,
+    });
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition',
+      `attachment; filename="regulator-${r.kind}-${Date.now()}.csv"`);
+    res.end(r.csv);
+  });
+
+  /** 协查台账查询 */
+  app.get('/api/admin/regulator/ledger', (req, res) => {
+    requireAdmin(req);
+    const q = queryOf(req);
+    const r = regulatorSvc.listLedger({
+      limit: Math.min(num(q.limit, 200), 1000),
+      type: str(q.type, 40),
+    });
+    return data(res, r);
+  });
+
+  /** 手工补记一次协查（线下协查事后登记用） */
+  app.post('/api/admin/regulator/ledger', (req, res) => {
+    const admin = requireAdmin(req);
+    const b = req.body || {};
+    const rec = regulatorSvc.logLedger({
+      type: str(b.type, 40) || 'other',
+      target: str(b.target, 200),
+      authority: str(b.authority, 100),
+      caseNo: str(b.caseNo, 100),
+      reason: str(b.reason, 500),
+      operator: str(b.operator, 60) || (admin && (admin.nickname || admin.id)) || '',
+      result: str(b.result, 500),
+      status: str(b.status, 40) || '已提供',
+    });
+    return data(res, { item: rec }, 201);
   });
 
   /*
