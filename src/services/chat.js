@@ -895,8 +895,19 @@ export function setAnnouncement(roomId, actor, text) {
   const room = getRoom(roomId);
   if (!room) throw httpError(404, '群聊不存在');
   if (room.ownerId !== actor.id && !actor.isAdmin) throw httpError(403, '只有群主可以发布群公告');
+  // 内容安全：群公告（评估第 3 项点名通讯群组内的发布功能）
+  const annText = String(text || '').slice(0, 1000);
+  try {
+    contentGuard.assertClean(annText, '群公告');
+  } catch (err) {
+    contentGuard.logViolation({
+      scene: 'group-announcement', action: 'blocked', hits: err.hits || [],
+      text: annText, actor, refId: roomId,
+    }).catch(() => {});
+    throw err;
+  }
   const announcement = {
-    text: String(text || '').slice(0, 1000),
+    text: annText,
     by: actor.nickname,
     at: new Date().toISOString(),
   };

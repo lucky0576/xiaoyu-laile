@@ -659,6 +659,8 @@ export async function createListing({ user, body = {}, files = [] }) {
       标题: String(body.title || titles.title || ''),
       副标题: String(body.subtitle || titles.subtitle || ''),
       正文: text,
+      // 标签也是公开标识，纳入同一次送检
+      标签: (Array.isArray(body.tags) ? body.tags : []).join(' '),
     });
   } catch (err) {
     contentGuard.logViolation({

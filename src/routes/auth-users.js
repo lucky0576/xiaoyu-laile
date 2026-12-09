@@ -14,6 +14,7 @@ import {
   normalizePhone, ensureNicknameUnique, signToken, currentUser,
 } from '../services/auth.js';
 import { saveUploads, filePublic } from '../services/files.js';
+import contentGuard from '../services/content-guard.js';
 import notifySvc from '../services/notify.js';
 import chatSvc from '../services/chat.js';
 import wechat from '../services/wechat.js';
@@ -942,6 +943,25 @@ export default function registerAuthUserRoutes(app) {
     const b = req.body || {};
     const patch = {};
     const textFields = ['nickname', 'company', 'profession', 'industry', 'city', 'bio', 'website', 'wechatId', 'realName'];
+    /*
+     * 内容安全：用户账号的昵称与简介（公安安全评估第 3 项点名字段）。
+     * 昵称是公开标识，简介可写 2000 字，都是违法信息的常见载体。
+     */
+    try {
+      contentGuard.assertCleanFields({
+        昵称: String(b.nickname || ''),
+        简介: String(b.bio || ''),
+        企业: String(b.company || ''),
+        职业: String(b.profession || ''),
+      });
+    } catch (err) {
+      contentGuard.logViolation({
+        scene: 'profile', action: 'blocked', hits: err.hits || [],
+        text: `${b.nickname || ''} ${b.bio || ''}`.slice(0, 200),
+        actor: user, ip: clientIp(req),
+      }).catch(() => {});
+      throw err;
+    }
     for (const f of textFields) if (b[f] !== undefined) patch[f] = str(b[f], f === 'bio' ? 2000 : 200);
     if (b.phone !== undefined) {
       const p = normalizePhone(b.phone);
@@ -1363,6 +1383,22 @@ export default function registerAuthUserRoutes(app) {
     const nickname = str(b.nickname, 60);
     const name = str(b.name, 60) || nickname;
     if (!name) return fail(res, '请填写姓名或网名（中英文都可以）', 400, 'name_required');
+    /*
+     * 内容安全：联系人姓名与备注（评估第 3 项点名「备注」）。
+     */
+    try {
+      contentGuard.assertCleanFields({
+        联系人姓名: name,
+        备注: str(b.note, 200),
+      });
+    } catch (err) {
+      contentGuard.logViolation({
+        scene: 'contact', action: 'blocked', hits: err.hits || [],
+        text: `${name} ${str(b.note, 200)}`.slice(0, 200),
+        actor: user, ip: clientIp(req),
+      }).catch(() => {});
+      throw err;
+    }
     const one = {
       name,
       nickname,
