@@ -901,12 +901,6 @@ export async function renderHome(ctx, query) {
 
     <div class="hero-ai-search">${aiBarHtml}</div>
 
-    <div class="hero-ai-stats">
-      <div class="hero-ai-stat"><b>${stats.published || 0}</b><i>在线信息</i></div>
-      <div class="hero-ai-stat"><b>${stats.users || 0}</b><i>注册用户</i></div>
-      <div class="hero-ai-stat"><b>${stats.suppliers || 7}</b><i>服务机构</i></div>
-    </div>
-
     <div class="hero-ai-signup">
       <a class="hs-btn" href="#/provider">注册成为服务商 <span>→</span></a>
     </div>
@@ -2407,7 +2401,9 @@ export async function renderDetail(ctx, params) {
     listing.category === 'bidding' && bd && Object.values(bd).some(Boolean)
       ? `<div class="card card-pad">
           <div class="row between mb8">
-            <div class="strong">🏛️ 招投标信息</div>
+            <div class="strong">
+              🏛️ 招投标信息${listing.reposted ? ' <span class="badge" style="background:#fff3d6;color:#8a6100;border:1px solid #f0d79a">转载</span>' : ''}
+            </div>
             ${listing.typeName ? `<span class="badge">${ui.esc(listing.typeName)}</span>` : ''}
           </div>
           <div class="small muted" style="line-height:1.9">
@@ -2431,8 +2427,8 @@ export async function renderDetail(ctx, params) {
               ? `<button class="btn btn-sm btn-primary mt10" id="bid-remind" type="button">📧 邮箱提醒（截止前 3 天）</button>`
               : ''
           }
-          <div class="tiny dim mt8" style="line-height:1.7">
-            ${listing.sourceName ? `来源：${ui.esc(listing.sourceName)}<br>` : ''}
+          <div class="tiny dim mt8" style="line-height:1.75">
+            ${listing.reposted ? `<b style="color:#8a6100">本文为转载</b>，来源：${ui.esc(listing.sourceName || '政府公开渠道')}` : listing.sourceName ? `来源：${ui.esc(listing.sourceName)}` : ''}${(listing.reposted || listing.sourceName) ? '<br>' : ''}${listing.link ? `<a href="${ui.esc(ui.safeUrl(listing.link))}" target="_blank" rel="noopener nofollow">查看原文 ›</a><br>` : ''}
             本页整理自政府公开公告，仅供检索参考；一切以政府网站原文为准，如与原文不一致以原文为准。
           </div>
         </div>`

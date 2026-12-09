@@ -78,9 +78,15 @@ export function listingPublic(l, viewer = null, opts = {}) {
 
   const contact = l.contact || {};
 
-  // 规则 1：分享出去的链接，访客必须先登录注册才能查看正文与操作。
-  //        未登录只给一段摘要做预览，正文、附件、商务条件、资质要求一律不下发。
-  const gated = !signedIn;
+  /*
+   * 规则 1：分享出去的链接，访客必须先登录注册才能查看正文与操作。
+   *        未登录只给一段摘要做预览，正文、附件、商务条件、资质要求一律不下发。
+   *
+   * 例外（2026-12 调整）：招投标。这类公告来自政府采购网 / 公共资源交易平台，
+   * 本身就是政府公开信息，我们只是转载整理。要求登录才能读，既挡价值也没道理。
+   * 所以 bidding 不设登录墙，正文直接可见，页面标注来源与「转载」。
+   */
+  const gated = !signedIn && l.category !== 'bidding';
 
   // 规则 2：AI 解析默认是发布方的内部参考。
   //        其他人需要发布方授权（l.aiGrants 记录已授权用户），未授权时只给主副标题。
@@ -184,9 +190,22 @@ export function listingPublic(l, viewer = null, opts = {}) {
     fileCount: (l.files || []).length,
 
     // 未登录只下发摘要级别的正文
-    text: mask(signedIn ? l.text : summary.slice(0, 80)),
+    /*
+     * 访客门槛（2026-12 调整）：
+     *   招投标公告来自政府采购/公共资源交易网，本身是**政府公开信息**，
+     *   要求登录才能读反而挡住了价值，也违背「转载公开信息」的初衷。
+     *   所以 bidding 这一类对未登录访客直接放全文，并在页面标注来源与「转载」。
+     *   其余类别仍按原规则：未登录只看 80 字摘要，引导注册后再看正文。
+     */
+    text: mask(
+      signedIn || l.category === 'bidding'
+        ? l.text
+        : summary.slice(0, 80),
+    ),
     gated,
     loginRequired: gated,
+    // 采集/导入来的公开公告，前端据此显示「转载」标记
+    reposted: l.origin === 'web',
 
     // 商务条件与资质要求属于「对接后才展开」的信息
     project: l.project
