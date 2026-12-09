@@ -18,6 +18,7 @@ import db, { newId } from '../store/db.js';
 import { httpError } from '../http/app.js';
 import ai from './ai.js';
 import { config } from '../config.js';
+import { verifyRealName, realNameVerifyEnabled, realNameVerifyNote } from './identity-verify.js';
 
 const users = () => db.collection('users');
 
@@ -451,6 +452,46 @@ export async function submitVerification(user, { type, data = {}, files = {} } =
       idBackFileId: files.idBack || prev.idBackFileId || '',
     };
     const review = reviewPersonal(payload);
+
+    /*
+     * 真实身份核验（公安安全评估第 1 项）。
+     *
+     * 原来只做格式与校验位核对，代码里如实写着「未对接公安实名核验接口」。
+     * 这里在有配置时补上实名比对，四种结果分别处理：
+     *   格式不过            → 直接拒绝（格式都不对，没必要花钱去核）
+     *   格式过 + 核验一致    → 通过
+     *   格式过 + 核验不一致  → 拒绝，并记下比对结果
+     *   格式过 + 接口失败    → **转人工**：既不自动放行也不直接拒绝
+     *                        （网络抖动/余额不足不该把用户挡在门外，
+     *                         也不能因此放过一个没核验过的人）
+     */
+    let realName = null;
+    if (review.ok && realNameVerifyEnabled()) {
+      realName = await verifyRealName({
+        realName: payload.realName,
+        idNumber: payload.idNumber,
+        phone: String(data.phone || user.phoneDigits || user.phone || '').trim(),
+      });
+    }
+
+    let status;
+    let reviewerNote = '';
+    if (!review.ok) {
+      status = 'rejected';
+      reviewerNote = review.summary;
+    } else if (realName && realName.ok && realName.verified) {
+      status = 'approved';
+    } else if (realName && !realName.ok) {
+      status = 'pending';
+      reviewerNote = `${realName.message}（已转人工复核）`;
+    } else if (realName && realName.ok && !realName.verified) {
+      status = 'rejected';
+      reviewerNote = realName.message || '实名核验未通过';
+    } else {
+      // 未启用实名核验：退回原来的格式校验行为，但把状态写清楚
+      status = 'approved';
+    }
+
     const next = {
       ...base,
       ...payload,
@@ -458,14 +499,17 @@ export async function submitVerification(user, { type, data = {}, files = {} } =
       creditCode: '',
       licenseFileId: '',
       aiReview: review,
-      status: review.ok ? 'approved' : 'rejected',
-      reviewedAt: review.ok ? new Date().toISOString() : null,
-      reviewerNote: review.ok ? '' : review.summary,
+      realNameCheck: realName,
+      realNameNote: realNameVerifyNote(),
+      status,
+      reviewedAt: status === 'approved' ? new Date().toISOString() : null,
+      reviewerNote,
     };
     const updated = users().update(user.id, {
       verification: next,
       accountType: 'personal',
-      verified: review.ok,
+      // 只有真正通过（含实名核验）才算 verified
+      verified: status === 'approved',
       realName: payload.realName,
     });
     return { user: updated, verification: next, review };
