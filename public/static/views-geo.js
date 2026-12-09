@@ -499,7 +499,7 @@ export async function renderGeo(ctx) {
           .join('')}
       </div>
       <div class="geo-media-total">
-        可触达 <b>${ui.esc(media.total || '')}</b> 权威媒体 · ${ui.esc(media.totalNote || '')}
+        分发通过 <b>${ui.esc(media.total || '')}</b> 执行 · ${ui.esc(media.totalNote || '')}
       </div>
 
       ${
