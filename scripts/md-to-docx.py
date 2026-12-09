@@ -1,218 +1,278 @@
 # -*- coding: utf-8 -*-
 """
-把项目里的 Markdown 转成 Word（.docx）
+Markdown → Word（用于打印盖章的正式版）
 
-为什么自己写：项目是零依赖的，不想为了导出一份大赛材料引入一堆构建工具；
-python-docx 已经是运行环境自带的，够了。
-
-支持的 Markdown 子集（够用就行）：
-    # / ## / ### 标题
-    | 表格 |（含表头分隔行）
-    - 无序列表 / 1. 有序列表
-    > 引用（渲染为浅色提示段）
-    **加粗** 行内
-    --- 分隔线（忽略）
-    普通段落
-
-用法：
-    python scripts/md-to-docx.py growth/杭州创业大赛-申报材料.md
-    python scripts/md-to-docx.py growth/杭州创业大赛-申报材料.md growth/输出.docx
+针对本项目文档的实际写法做处理：
+  · 标题 H1–H4 → Word 标题样式
+  · Markdown 表格 → Word 表格（带表头底纹）
+  · 无序/有序列表
+  · 围栏代码块 → 等宽字体段落（不解析内部 Markdown）
+  · 引用块 > → 缩进段落
+  · 行内 **粗体** 与 `代码`
+  · 中文字体必须显式设置 w:eastAsia，否则 Word 会用默认西文字体渲染中文
 """
-
+import io
 import os
 import re
 import sys
 
 from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Pt, Cm, RGBColor
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
-from docx.shared import Cm, Pt, RGBColor
+from docx.oxml import OxmlElement
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CJK_FONT = "微软雅黑"
-MONO_FONT = "Consolas"
+SRC = sys.argv[1] if len(sys.argv) > 1 else 'docs/互联网安全评估报告-完整版.md'
+DST = sys.argv[2] if len(sys.argv) > 2 else 'docs/互联网安全评估报告-完整版.docx'
 
-
-def set_font(run, size=None, bold=None, color=None):
-    if size:
-        run.font.size = Pt(size)
-    if bold is not None:
-        run.font.bold = bold
-    if color:
-        run.font.color.rgb = RGBColor(*color)
-    run.font.name = CJK_FONT
-    rpr = run._element.get_or_add_rPr()
-    rfonts = rpr.find(qn("w:rFonts"))
-    if rfonts is None:
-        rfonts = rpr.makeelement(qn("w:rFonts"), {})
-        rpr.append(rfonts)
-    rfonts.set(qn("w:eastAsia"), CJK_FONT)
+CN_FONT = '微软雅黑'
+EN_FONT = 'Calibri'
+MONO_FONT = 'Consolas'
 
 
-def add_runs(par, text, size=10.5, base_bold=False, color=None):
-    """处理 **加粗** 与 `代码` 行内标记"""
-    tokens = re.split(r"(\*\*[^*]+\*\*|`[^`]+`)", text)
-    for tok in tokens:
-        if not tok:
+def set_cn(run, font=CN_FONT):
+    """中文字体必须同时设置 ascii/hAnsi 与 eastAsia，否则中文会落到默认字体。"""
+    run.font.name = font
+    rPr = run._element.get_or_add_rPr()
+    rFonts = rPr.find(qn('w:rFonts'))
+    if rFonts is None:
+        rFonts = OxmlElement('w:rFonts')
+        rPr.append(rFonts)
+    rFonts.set(qn('w:ascii'), font if font != CN_FONT else EN_FONT)
+    rFonts.set(qn('w:hAnsi'), font if font != CN_FONT else EN_FONT)
+    rFonts.set(qn('w:eastAsia'), font)
+
+
+def shade(cell, color='F2F4F7'):
+    tcPr = cell._tc.get_or_add_tcPr()
+    el = OxmlElement('w:shd')
+    el.set(qn('w:val'), 'clear')
+    el.set(qn('w:color'), 'auto')
+    el.set(qn('w:fill'), color)
+    tcPr.append(el)
+
+
+# 顺序很重要：**代码段必须排在粗体前面**。
+# 反例：`service@xiaoyulaile.**online**` —— 若先匹配粗体，
+# 会把 **online** 当成粗体，反引号被拆散、原文被改写。
+INLINE = re.compile(r'(`[^`]+`|\*\*.+?\*\*|\[[^\]]+\]\([^)]+\))')
+
+
+def add_runs(par, text, base_size=None):
+    """处理行内 **粗体**、`代码`、[文字](链接)。"""
+    # 先去掉锚点式链接语法，保留文字
+    text = re.sub(r'\[([^\]]+)\]\(#[^)]*\)', r'\1', text)
+    for part in INLINE.split(text):
+        if not part:
             continue
-        if tok.startswith("**") and tok.endswith("**") and len(tok) > 4:
-            run = par.add_run(tok[2:-2])
-            set_font(run, size=size, bold=True, color=color)
-        elif tok.startswith("`") and tok.endswith("`") and len(tok) > 2:
-            run = par.add_run(tok[1:-1])
-            set_font(run, size=size - 0.5, bold=base_bold, color=(0x9A, 0x34, 0x12))
-            run.font.name = MONO_FONT
+        if part.startswith('**') and part.endswith('**') and len(part) > 4:
+            r = par.add_run(part[2:-2])
+            r.bold = True
+            set_cn(r)
+        elif part.startswith('`') and part.endswith('`') and len(part) > 2:
+            r = par.add_run(part[1:-1])
+            r.font.name = MONO_FONT
+            r.font.size = Pt(9)
+            rPr = r._element.get_or_add_rPr()
+            rFonts = rPr.find(qn('w:rFonts'))
+            if rFonts is None:
+                rFonts = OxmlElement('w:rFonts')
+                rPr.append(rFonts)
+            rFonts.set(qn('w:eastAsia'), MONO_FONT)
+        elif part.startswith('[') and '](' in part:
+            label = part[1:part.index('](')]
+            r = par.add_run(label)
+            r.font.color.rgb = RGBColor(0x0B, 0x74, 0xFF)
+            set_cn(r)
         else:
-            run = par.add_run(tok)
-            set_font(run, size=size, bold=base_bold, color=color)
+            r = par.add_run(part)
+            set_cn(r)
+        if base_size:
+            r.font.size = Pt(base_size)
 
 
-def is_table_line(line):
-    s = line.strip()
-    return s.startswith("|") and s.endswith("|")
-
-
-def parse_table(lines, start):
-    """返回 (rows, next_index)"""
-    rows = []
-    i = start
-    while i < len(lines) and is_table_line(lines[i]):
-        cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
-        # 跳过表格对齐行 |---|---|
-        if not all(re.fullmatch(r":?-{2,}:?", c or "--") for c in cells):
-            rows.append(cells)
-        i += 1
-    return rows, i
-
-
-def add_table(doc, rows):
-    if not rows:
-        return
-    cols = max(len(r) for r in rows)
-    table = doc.add_table(rows=len(rows), cols=cols)
-    table.style = "Table Grid"
-    table.autofit = True
-    for r_idx, row in enumerate(rows):
-        for c_idx in range(cols):
-            cell = table.cell(r_idx, c_idx)
-            cell.text = ""
-            par = cell.paragraphs[0]
-            par.paragraph_format.space_before = Pt(2)
-            par.paragraph_format.space_after = Pt(2)
-            text = row[c_idx] if c_idx < len(row) else ""
-            add_runs(par, text, size=9.5, base_bold=(r_idx == 0))
-    doc.add_paragraph()
-
-
-def convert(md_path, out_path=None):
-    with open(md_path, encoding="utf-8") as f:
-        lines = f.read().split("\n")
-
-    if out_path is None:
-        out_path = os.path.splitext(md_path)[0] + ".docx"
+def main():
+    md = io.open(SRC, encoding='utf-8').read().split('\n')
 
     doc = Document()
-    # 页面与默认样式
-    for section in doc.sections:
-        section.top_margin = Cm(2.2)
-        section.bottom_margin = Cm(2.2)
-        section.left_margin = Cm(2.4)
-        section.right_margin = Cm(2.4)
-    style = doc.styles["Normal"]
-    style.font.name = CJK_FONT
+
+    # 页面设置：A4，页边距适中
+    sec = doc.sections[0]
+    sec.page_width = Cm(21)
+    sec.page_height = Cm(29.7)
+    sec.left_margin = Cm(2.5)
+    sec.right_margin = Cm(2.5)
+    sec.top_margin = Cm(2.5)
+    sec.bottom_margin = Cm(2.5)
+
+    # 正文默认字体
+    style = doc.styles['Normal']
+    style.font.name = EN_FONT
     style.font.size = Pt(10.5)
-    style.element.rPr.rFonts.set(qn("w:eastAsia"), CJK_FONT)
+    style.element.rPr.rFonts.set(qn('w:eastAsia'), CN_FONT)
     style.paragraph_format.line_spacing = 1.5
     style.paragraph_format.space_after = Pt(6)
 
-    i = 0
-    n = len(lines)
-    while i < n:
-        raw = lines[i]
-        line = raw.rstrip()
-        s = line.strip()
+    for lv in range(1, 5):
+        hs = doc.styles[f'Heading {lv}']
+        hs.font.name = CN_FONT
+        hs.element.rPr.rFonts.set(qn('w:eastAsia'), CN_FONT)
+        hs.font.color.rgb = RGBColor(0x1A, 0x1A, 0x1A)
+        if lv == 1:
+            hs.font.size = Pt(20)
 
-        if not s or s == "---":
+    i = 0
+    in_fence = False
+    fence_buf = []
+    first_h1 = True
+
+    while i < len(md):
+        raw = md[i]
+        line = raw.rstrip()
+
+        # 代码围栏
+        if line.lstrip().startswith('```'):
+            if not in_fence:
+                in_fence = True
+                fence_buf = []
+            else:
+                in_fence = False
+                p = doc.add_paragraph()
+                p.paragraph_format.left_indent = Cm(0.5)
+                p.paragraph_format.line_spacing = 1.15
+                r = p.add_run('\n'.join(fence_buf))
+                r.font.name = MONO_FONT
+                r.font.size = Pt(9)
+                rPr = r._element.get_or_add_rPr()
+                rf = OxmlElement('w:rFonts')
+                rf.set(qn('w:ascii'), MONO_FONT)
+                rf.set(qn('w:hAnsi'), MONO_FONT)
+                rf.set(qn('w:eastAsia'), MONO_FONT)
+                rPr.append(rf)
+            i += 1
+            continue
+        if in_fence:
+            fence_buf.append(line)
+            i += 1
+            continue
+
+        # 分隔线 → 分页（一级标题前更好看；这里只跳过）
+        if re.match(r'^-{3,}$', line.strip()):
             i += 1
             continue
 
         # 表格
-        if is_table_line(s):
-            rows, nxt = parse_table(lines, i)
-            add_table(doc, rows)
-            i = nxt
+        if line.startswith('|') and i + 1 < len(md) and re.match(r'^\|[\s:|-]+\|$', md[i + 1].strip()):
+            rows = []
+            while i < len(md) and md[i].lstrip().startswith('|'):
+                cells = [c.strip() for c in md[i].strip().strip('|').split('|')]
+                if not re.match(r'^[\s:|-]+$', '|'.join(cells)):
+                    rows.append(cells)
+                i += 1
+            if rows:
+                ncol = max(len(r) for r in rows)
+                for r in rows:
+                    while len(r) < ncol:
+                        r.append('')
+                t = doc.add_table(rows=len(rows), cols=ncol)
+                t.style = 'Table Grid'
+                t.alignment = WD_TABLE_ALIGNMENT.CENTER
+                for ri, row in enumerate(rows):
+                    for ci, val in enumerate(row):
+                        cell = t.cell(ri, ci)
+                        cell.text = ''
+                        par = cell.paragraphs[0]
+                        par.paragraph_format.line_spacing = 1.15
+                        par.paragraph_format.space_after = Pt(2)
+                        add_runs(par, val, base_size=9)
+                        if ri == 0:
+                            for rr in par.runs:
+                                rr.bold = True
+                            shade(cell)
+                doc.add_paragraph()
             continue
 
         # 标题
-        m = re.match(r"^(#{1,4})\s+(.*)$", s)
+        m = re.match(r'^(#{1,6})\s+(.*)$', line)
         if m:
-            level = len(m.group(1))
+            lv = min(len(m.group(1)), 4)
             text = m.group(2).strip()
-            if level == 1:
-                par = doc.add_paragraph()
-                par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                add_runs(par, text, size=20, base_bold=True, color=(0x0B, 0x2A, 0x4A))
-                par.paragraph_format.space_after = Pt(14)
-            else:
-                size = {2: 15, 3: 12.5, 4: 11.5}.get(level, 11)
-                par = doc.add_paragraph()
-                add_runs(par, text, size=size, base_bold=True, color=(0x0B, 0x5F, 0xD6) if level == 2 else (0x1D, 0x1D, 0x1F))
-                par.paragraph_format.space_before = Pt(10 if level == 2 else 8)
-                par.paragraph_format.space_after = Pt(4)
+            if lv == 1 and not first_h1:
+                doc.add_page_break()
+            if lv == 1:
+                first_h1 = False
+            h = doc.add_heading(level=lv)
+            add_runs(h, text)
+            for r in h.runs:
+                if lv == 1:
+                    r.font.size = Pt(20)
+                elif lv == 2:
+                    r.font.size = Pt(15)
+                elif lv == 3:
+                    r.font.size = Pt(12.5)
+                else:
+                    r.font.size = Pt(11)
             i += 1
             continue
 
         # 引用
-        if s.startswith(">"):
-            text = s.lstrip(">").strip()
+        if line.startswith('>'):
+            text = line.lstrip('> ').strip()
             if text:
-                par = doc.add_paragraph()
-                par.paragraph_format.left_indent = Cm(0.4)
-                par.paragraph_format.space_before = Pt(4)
-                add_runs(par, text, size=9.5, color=(0x6B, 0x76, 0x86))
+                p = doc.add_paragraph()
+                p.paragraph_format.left_indent = Cm(0.8)
+                p.paragraph_format.space_before = Pt(4)
+                add_runs(p, text, base_size=10)
+                for r in p.runs:
+                    r.font.color.rgb = RGBColor(0x44, 0x4A, 0x55)
             i += 1
             continue
 
         # 列表
-        m = re.match(r"^[-*]\s+(.*)$", s)
+        m = re.match(r'^\s*[-*]\s+(.*)$', line)
         if m:
-            par = doc.add_paragraph(style="List Bullet")
-            add_runs(par, m.group(1), size=10.5)
-            par.paragraph_format.space_after = Pt(2)
+            p = doc.add_paragraph(style='List Bullet')
+            add_runs(p, m.group(1))
             i += 1
             continue
-        m = re.match(r"^(\d+)[.)]\s+(.*)$", s)
+        m = re.match(r'^\s*(\d+)[.、]\s+(.*)$', line)
         if m:
-            par = doc.add_paragraph(style="List Number")
-            add_runs(par, m.group(2), size=10.5)
-            par.paragraph_format.space_after = Pt(2)
+            p = doc.add_paragraph(style='List Number')
+            add_runs(p, m.group(2))
+            i += 1
+            continue
+
+        # 空行
+        if not line.strip():
             i += 1
             continue
 
         # 普通段落
-        par = doc.add_paragraph()
-        add_runs(par, s, size=10.5)
+        # 处理跨行的粗体：** 个数为奇数说明这个粗体还没闭合，
+        # 把后续行接上来直到闭合为止（源文档里长句断行会这样）
+        buf = line
+        while buf.count('**') % 2 == 1 and i + 1 < len(md):
+            nxt = md[i + 1].strip()
+            if not nxt or nxt.startswith(('|', '#', '>', '```', '-', '*')):
+                break
+            i += 1
+            buf = buf.rstrip() + nxt
+        p = doc.add_paragraph()
+        add_runs(p, buf)
         i += 1
 
-    doc.save(out_path)
-    return out_path
+    doc.save(DST)
+
+    # 校验
+    d2 = Document(DST)
+    npar = len(d2.paragraphs)
+    ntab = len(d2.tables)
+    h1 = sum(1 for p in d2.paragraphs if p.style.name == 'Heading 1')
+    h2 = sum(1 for p in d2.paragraphs if p.style.name == 'Heading 2')
+    print(f'  ✅ 已生成 {DST}')
+    print(f'     段落 {npar} / 表格 {ntab} / H1 {h1} / H2 {h2}')
+    print(f'     文件大小 {os.path.getsize(DST) // 1024} KB')
 
 
-def main():
-    if len(sys.argv) < 2:
-        print("用法: python scripts/md-to-docx.py <input.md> [output.docx]")
-        return 1
-    src = sys.argv[1]
-    if not os.path.isabs(src):
-        src = os.path.join(ROOT, src)
-    dst = sys.argv[2] if len(sys.argv) > 2 else None
-    if dst and not os.path.isabs(dst):
-        dst = os.path.join(ROOT, dst)
-    out = convert(src, dst)
-    print("已生成:", out)
-    print("大小:", round(os.path.getsize(out) / 1024, 1), "KB")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+main()
