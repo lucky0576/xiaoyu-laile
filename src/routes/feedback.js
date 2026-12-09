@@ -16,8 +16,9 @@
  */
 
 import feedbackSvc from '../services/feedback.js';
+import contentGuard from '../services/content-guard.js';
 import { httpError } from '../http/app.js';
-import { data, fail, str, mustAuth, authUser, queryOf } from './_util.js';
+import { data, fail, str, mustAuth, authUser, queryOf, clientIp } from './_util.js';
 
 function requireAdmin(req) {
   const u = authUser(req);
@@ -36,6 +37,16 @@ export default function registerFeedbackRoutes(app) {
 
   app.post('/api/feedback', (req, res) => {
     const user = mustAuth(req);
+    // 内容安全：反馈/举报正文也送检 —— 不然这个通道本身就成了违规内容的发布口
+    try {
+      contentGuard.assertClean(str(req.body?.text, 2000), '反馈内容');
+    } catch (err) {
+      contentGuard.logViolation({
+        scene: 'feedback', action: 'blocked', hits: err.hits || [],
+        text: str(req.body?.text, 2000), actor: user, ip: clientIp(req),
+      }).catch(() => {});
+      throw err;
+    }
     const item = feedbackSvc.submit(user, {
       text: str(req.body?.text, 2000),
       contact: str(req.body?.contact, 60),
@@ -46,6 +57,48 @@ export default function registerFeedbackRoutes(app) {
       toName: str(req.body?.toName, 60),
     });
     return data(res, { item }, 201);
+  });
+
+  /*
+   * 匿名举报（公安安全评估第 5 项「投诉举报机制」）。
+   *
+   * 为什么不复用 /api/feedback：那个接口要求登录。
+   * 违法有害信息的举报人往往怕被报复，强迫注册等于劝退；
+   * 而《网络安全法》第 47 条要求平台「及时处置」违法信息，
+   * 举报口子越顺，处置越及时。所以单独开一个不需登录的通道。
+   *
+   * 后台仍能拿到：来源 IP、时间、被举报对象的 ID 与链接。
+   */
+  app.post('/api/report', (req, res) => {
+    const user = authUser(req); // 登录了就跟上身份，没登录就匿名
+    const text = str(req.body?.text, 2000);
+    if (!text || text.trim().length < 2) {
+      return fail(res, '请描述被举报的内容或问题', 400, 'text_required');
+    }
+    // 举报正文也过内容安全（防止有人拿举报口发违规内容）
+    try {
+      contentGuard.assertClean(text, '举报内容');
+    } catch (err) {
+      contentGuard.logViolation({
+        scene: 'report', action: 'blocked', hits: err.hits || [],
+        text, actor: user, ip: clientIp(req),
+      }).catch(() => {});
+      throw err;
+    }
+    // 举报类分类固定带上，前端也可再选具体类型
+    const picked = (Array.isArray(req.body?.topics) ? req.body.topics : [])
+      .filter((t) => feedbackSvc.REPORT_TOPIC_IDS.includes(t));
+    const topics = picked.length ? picked : ['report_illegal'];
+    const item = feedbackSvc.submit(user, {
+      text,
+      contact: str(req.body?.contact, 60),
+      page: str(req.body?.page, 120),
+      feedId: str(req.body?.feedId, 60),
+      toUserId: str(req.body?.toUserId, 60),
+      toName: str(req.body?.toName, 60),
+      topics,
+    });
+    return data(res, { item, anonymous: !user }, 201);
   });
 
   app.get('/api/feedback/mine', (req, res) => {

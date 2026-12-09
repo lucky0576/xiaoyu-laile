@@ -29,7 +29,20 @@ export const CONTACT_TOPICS = [
   { id: 'agency', name: '代理合作商' },
   { id: 'ad', name: '广告' },
   { id: 'promo', name: '宣传(全国行)' },
+
+  /*
+   * 举报类分类（公安安全评估第 5 项「投诉举报机制」）。
+   * 与上面的业务咨询分开，一是让举报有独立入口与台账口径，
+   * 二是后台统计「举报处理量」时不会混进业务咨询。
+   */
+  { id: 'report_illegal', name: '举报违法有害信息' },
+  { id: 'report_fraud', name: '举报诈骗或虚假信息' },
+  { id: 'report_infringe', name: '举报侵权内容' },
+  { id: 'report_other', name: '其他违规举报' },
 ];
+
+/** 哪些分类属于「举报」（后台统计与优先级用） */
+export const REPORT_TOPIC_IDS = ['report_illegal', 'report_fraud', 'report_infringe', 'report_other'];
 const TOPIC_BY_ID = Object.fromEntries(CONTACT_TOPICS.map((t) => [t.id, t]));
 
 function clean(v, n = MAX_LEN) {
@@ -91,11 +104,17 @@ export function submit(user, { text = '', contact = '', page = '', feedId = '', 
   if (!body) throw httpError(400, '请先写下你的问题');
   if (body.length < 2) throw httpError(400, '问题太短了，多写几个字吧');
 
+  /*
+   * 支持匿名提交（user 为 null）—— 违法有害信息举报不应强迫注册：
+   * 越是怕被报复的举报人，越不该被平台要求先留身份。
+   * 匿名件 userId 留空，后台仍能看到来源 IP 与时间，可追溯。
+   */
+  const u = user || {};
   const item = col().insert({
     id: newId('fb'),
-    userId: user.id,
-    userName: user.nickname || '',
-    userAvatar: user.avatar || '',
+    userId: u.id || '',
+    userName: u.nickname || (user ? '' : '匿名用户'),
+    userAvatar: u.avatar || '',
     contact: clean(contact, 60),
     page: clean(page, 120),
     topics: (Array.isArray(topics) ? topics : []).filter((t) => TOPIC_BY_ID[t]).slice(0, 8),
@@ -111,8 +130,8 @@ export function submit(user, { text = '', contact = '', page = '', feedId = '', 
     updatedAt: new Date().toISOString(),
   });
 
-  notifyAdmins(item, user);
-  notifyTarget(item, user);
+  notifyAdmins(item, u);
+  if (user) notifyTarget(item, user);
   return item;
 }
 
