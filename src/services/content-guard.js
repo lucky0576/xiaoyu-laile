@@ -26,6 +26,7 @@
  */
 
 import crypto from 'node:crypto';
+import { callTencent } from '../lib/tencent-cloud.js';
 
 /* ------------------------------------------------------------------ */
 /* 词库                                                                */
@@ -267,4 +268,147 @@ export function termStats() {
   };
 }
 
-export default { checkText, assertClean, assertCleanFields, logViolation, listViolations, termStats, normalize };
+// 默认导出放在文件末尾（第二层的函数在后面定义）
+
+/* ------------------------------------------------------------------ */
+/* 第二层：腾讯云内容安全（TMS）                                        */
+/*                                                                     */
+/* 本地词库能处理直接违规与常见绕过（全角、分隔符、零宽字符），           */
+/* 但同形字、拼音、语义化表达需要专业服务，本地做不到。                  */
+/* 这一层是增强，不是替代 —— 配置了才生效，没配置自动跳过，业务不受影响。 */
+/*                                                                     */
+/* 配置（.env）：                                                       */
+/*   TMS_ENABLED=1                  显式开启                            */
+/*   TMS_SECRET_ID / TMS_SECRET_KEY 腾讯云密钥（不填则复用 COS 的）      */
+/*   TMS_REGION=ap-guangzhou        地域                                */
+/*   TMS_BIZ_TYPE=                  可选，内容安全控制台配置的策略名    */
+/* ------------------------------------------------------------------ */
+
+function envOf(k, d = '') {
+  const v = process.env[k];
+  return v === undefined || v === null ? d : String(v).trim();
+}
+
+export const TMS_SECRET_ID = envOf('TMS_SECRET_ID') || envOf('COS_SECRET_ID');
+export const TMS_SECRET_KEY = envOf('TMS_SECRET_KEY') || envOf('COS_SECRET_KEY');
+export const TMS_REGION = envOf('TMS_REGION', 'ap-guangzhou');
+
+/** 是否启用云端内容安全 */
+export function tmsEnabled() {
+  const flag = envOf('TMS_ENABLED', '');
+  if (flag === '0' || flag.toLowerCase() === 'false') return false;
+  // 显式开了、且密钥在，才算启用
+  return Boolean(flag && TMS_SECRET_ID && TMS_SECRET_KEY);
+}
+
+/** 给审核结论用的说明 */
+export function tmsNote() {
+  if (!tmsEnabled()) {
+    return '云端内容安全未启用（未配置 TMS_ENABLED），当前仅本地词库过滤。';
+  }
+  return '已启用腾讯云内容安全，与本地词库双层过滤。';
+}
+
+/**
+ * 调一次云端内容安全。
+ * @param {string} text
+ * @returns {Promise<{ok:boolean, level:'pass'|'review'|'block'|'unknown', label?:string, keywords?:string[], message?:string}>}
+ */
+export async function checkTextCloud(text) {
+  if (!tmsEnabled()) return { ok: false, level: 'unknown', message: 'not-enabled' };
+
+  const content = Buffer.from(String(text || ''), 'utf8').toString('base64');
+  const payload = { Content: content };
+  const biz = envOf('TMS_BIZ_TYPE');
+  if (biz) payload.BizType = biz;
+
+  const r = await callTencent({
+    host: 'tms.tencentcloudapi.com',
+    service: 'tms',
+    action: 'TextModeration',
+    version: '2020-12-29',
+    region: TMS_REGION,
+    payload,
+    secretId: TMS_SECRET_ID,
+    secretKey: TMS_SECRET_KEY,
+  });
+
+  if (!r.ok) {
+    // 接口失败不当成违规，也不当成干净 —— 返回 unknown，调用方按本地结论走
+    return { ok: false, level: 'unknown', message: `${r.code}: ${r.message}` };
+  }
+  const d = r.data || {};
+  const sug = String(d.Suggestion || '').toLowerCase();
+  const level = sug === 'block' ? 'block' : sug === 'review' ? 'review' : 'pass';
+  let keywords = [];
+  try {
+    const kws = typeof d.Keywords === 'string' ? JSON.parse(d.Keywords) : d.Keywords;
+    if (Array.isArray(kws)) keywords = kws.slice(0, 10);
+  } catch { /* 忽略 */ }
+  return { ok: true, level, label: d.Label || '', keywords, requestId: r.requestId };
+}
+
+/**
+ * 深度检测：本地 + 云端，取更严格的结果。
+ *
+ * 语义：两层的结论合并，**任一判定拦截就拦截**（从严）；
+ * 云端接口失败时退回本地结论，不因为外部服务抖动而放行或误拦。
+ *
+ * @param {string} text
+ * @returns {Promise<{level:'pass'|'review'|'block', hits:string[], local:object, cloud:object|null}>}
+ */
+export async function checkTextDeep(text) {
+  const local = checkText(text);
+  if (local.level === 'block') {
+    // 本地已判拦截，不必再花钱调云端
+    return { level: 'block', hits: local.hits, local, cloud: null };
+  }
+  if (!tmsEnabled()) {
+    return { level: local.level, hits: local.hits, local, cloud: null };
+  }
+  const cloud = await checkTextCloud(text);
+  if (!cloud.ok || cloud.level === 'unknown') {
+    return { level: local.level, hits: local.hits, local, cloud };
+  }
+  const rank = { pass: 0, review: 1, block: 2 };
+  const level = rank[cloud.level] > rank[local.level] ? cloud.level : local.level;
+  const hits = [...new Set([...local.hits, ...(cloud.keywords || [])])];
+  return { level, hits, local, cloud };
+}
+
+/**
+ * 深度断言：本地 + 云端，命中拦截即抛错。
+ * 异步版本，供 async 写入路径使用。
+ */
+export async function assertCleanDeep(text, field = '内容') {
+  const r = await checkTextDeep(text);
+  if (r.level === 'block') {
+    const err = new Error(`${field}含违法有害信息${r.hits.length ? `（${r.hits.join('、')}）` : ''}，已拒绝提交`);
+    err.status = 400;
+    err.code = 'content_blocked';
+    err.hits = r.hits;
+    throw err;
+  }
+  return { level: r.level, hits: r.hits };
+}
+
+/*
+ * 默认导出：把所有对外能力汇总在一处。
+ * 注意要放在文件末尾 —— 第二层的函数定义在这之前，放前面会引用不到。
+ */
+export default {
+  // 第一层：本地词库
+  checkText,
+  assertClean,
+  assertCleanFields,
+  logViolation,
+  listViolations,
+  termStats,
+  normalize,
+  // 第二层：腾讯云 TMS
+  tmsEnabled,
+  tmsNote,
+  checkTextCloud,
+  checkTextDeep,
+  assertCleanDeep,
+};

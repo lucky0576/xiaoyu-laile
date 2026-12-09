@@ -757,6 +757,8 @@ export const service = {
   toggleFavorite: (id) => api.post(`/api/feeds/${id}/favorite`, {}),
   favorites: (query) => api.get('/api/favorites', query),
   feedbackSubmit: (body) => api.post('/api/feedback', body),
+  // 匿名举报（公安安全评估第 5 项）：无需登录，未登录访客也能提交违法信息举报
+  report: (body) => api.post('/api/report', body),
   feedbackTopics: () => api.get('/api/feedback/topics'),
   feedbackMine: () => api.get('/api/feedback/mine'),
   feedbackAppend: (id, text) => api.post(`/api/feedback/${id}/messages`, { text }),

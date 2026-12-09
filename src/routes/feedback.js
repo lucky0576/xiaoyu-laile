@@ -35,11 +35,11 @@ export default function registerFeedbackRoutes(app) {
     return data(res, { topics: feedbackSvc.CONTACT_TOPICS });
   });
 
-  app.post('/api/feedback', (req, res) => {
+  app.post('/api/feedback', async (req, res) => {
     const user = mustAuth(req);
     // 内容安全：反馈/举报正文也送检 —— 不然这个通道本身就成了违规内容的发布口
     try {
-      contentGuard.assertClean(str(req.body?.text, 2000), '反馈内容');
+      await contentGuard.assertCleanDeep(str(req.body?.text, 2000), '反馈内容');
     } catch (err) {
       contentGuard.logViolation({
         scene: 'feedback', action: 'blocked', hits: err.hits || [],
@@ -69,7 +69,7 @@ export default function registerFeedbackRoutes(app) {
    *
    * 后台仍能拿到：来源 IP、时间、被举报对象的 ID 与链接。
    */
-  app.post('/api/report', (req, res) => {
+  app.post('/api/report', async (req, res) => {
     const user = authUser(req); // 登录了就跟上身份，没登录就匿名
     const text = str(req.body?.text, 2000);
     if (!text || text.trim().length < 2) {
@@ -77,7 +77,7 @@ export default function registerFeedbackRoutes(app) {
     }
     // 举报正文也过内容安全（防止有人拿举报口发违规内容）
     try {
-      contentGuard.assertClean(text, '举报内容');
+      await contentGuard.assertCleanDeep(text, '举报内容');
     } catch (err) {
       contentGuard.logViolation({
         scene: 'report', action: 'blocked', hits: err.hits || [],

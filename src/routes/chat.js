@@ -110,7 +110,7 @@ export default function registerChatRoutes(app) {
   app.post('/api/chat/rooms/:id/messages', async (req, res) => {
     const user = mustAuth(req);
     const files = await saveUploads(req, { ownerId: user.id, listingId: '', role: 'chat' });
-    const msg = chatSvc.sendMessage(req.params.id, user, {
+    const msg = await chatSvc.sendMessage(req.params.id, user, {
       text: str(req.body?.text || req.body?.content, 4000),
       fileIds: files.map((f) => f.id),
       type: files.length ? 'file' : 'text',

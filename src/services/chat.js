@@ -393,7 +393,7 @@ export function listMessages(roomId, { since = '', limit = 100, before = '' } = 
   return list.map((m) => ({ ...m, fileList: (m.files || []).map((fid) => filePublic(db.collection('files').get(fid))).filter(Boolean) }));
 }
 
-export function sendMessage(roomId, user, { text = '', fileIds = [], type = 'text', silent = false } = {}) {
+export async function sendMessage(roomId, user, { text = '', fileIds = [], type = 'text', silent = false } = {}) {
   const room = rooms().get(roomId);
   if (!room) throw httpError(404, '群聊不存在');
   if (!memberOf(room, user.id) && !user.isAdmin) throw httpError(403, '您不在该群聊中');
@@ -407,7 +407,7 @@ export function sendMessage(roomId, user, { text = '', fileIds = [], type = 'tex
    */
   if (content) {
     try {
-      contentGuard.assertClean(content, '消息');
+      await contentGuard.assertCleanDeep(content, '消息');
     } catch (err) {
       contentGuard.logViolation({
         scene: room.type === 'direct' ? 'chat-direct' : 'chat-group',
@@ -903,14 +903,14 @@ export function roomInvite(roomId, baseUrl, actor) {
 }
 
 /** 群公告 */
-export function setAnnouncement(roomId, actor, text) {
+export async function setAnnouncement(roomId, actor, text) {
   const room = getRoom(roomId);
   if (!room) throw httpError(404, '群聊不存在');
   if (room.ownerId !== actor.id && !actor.isAdmin) throw httpError(403, '只有群主可以发布群公告');
   // 内容安全：群公告（评估第 3 项点名通讯群组内的发布功能）
   const annText = String(text || '').slice(0, 1000);
   try {
-    contentGuard.assertClean(annText, '群公告');
+    await contentGuard.assertCleanDeep(annText, '群公告');
   } catch (err) {
     contentGuard.logViolation({
       scene: 'group-announcement', action: 'blocked', hits: err.hits || [],

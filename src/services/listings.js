@@ -655,13 +655,21 @@ export async function createListing({ user, body = {}, files = [] }) {
    */
   let guardFlag = null;
   try {
-    guardFlag = contentGuard.assertCleanFields({
+    // 本地 + 云端双层：本地先拦，本地放行才花钱调云端
+    const fields = {
       标题: String(body.title || titles.title || ''),
       副标题: String(body.subtitle || titles.subtitle || ''),
       正文: text,
       // 标签也是公开标识，纳入同一次送检
       标签: (Array.isArray(body.tags) ? body.tags : []).join(' '),
-    });
+    };
+    const flagged = [];
+    for (const [k, v] of Object.entries(fields)) {
+      if (typeof v !== 'string' || !v.trim()) continue;
+      const r = await contentGuard.assertCleanDeep(v, k);
+      if (r.level === 'review') flagged.push({ field: k, hits: r.hits });
+    }
+    guardFlag = { flagged };
   } catch (err) {
     contentGuard.logViolation({
       scene: 'listing', action: 'blocked', hits: err.hits || [],

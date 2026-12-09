@@ -1128,7 +1128,7 @@ export default function registerListingRoutes(app) {
      * 命中明确违法词拒绝；命中需复核词放行打标。
      */
     try {
-      contentGuard.assertClean(commentText, '留言');
+      await contentGuard.assertCleanDeep(commentText, '留言');
     } catch (err) {
       await contentGuard.logViolation({
         scene: 'comment', action: 'blocked', hits: err.hits || [],

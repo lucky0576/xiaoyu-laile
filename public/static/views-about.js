@@ -167,6 +167,29 @@ export function renderAbout(ctx, query) {
       </div>
     </div>
 
+    <!--
+      网络安全责任人与响应时限公示
+      （公安安全评估第 5、6 项：责任人任命与公示、响应时限承诺）
+      放在「联系我们」之后、页脚之前 —— 是需要被看到的位置，但不抢主内容注意力。
+    -->
+    <div class="card card-pad mt12" id="security-commitment">
+      <div class="strong mb8">🛡 网络安全与举报</div>
+      <div class="small muted" style="line-height:1.9">
+        <div><b>网络安全负责人</b>：卢云</div>
+        <div>联系电话 / 微信：<a href="tel:13456693544" style="font-weight:600">13456693544</a>（7×24 可达）</div>
+        <div>举报邮箱：<a href="mailto:service@xiaoyulaile.icu">service@xiaoyulaile.icu</a></div>
+        <div>在线举报：<a href="#/contact-us">点此提交</a>（<b>可匿名</b>，无需注册）</div>
+      </div>
+      <div class="small muted mt12" style="line-height:1.9;border-top:1px solid var(--line);padding-top:12px">
+        <div class="strong" style="margin-bottom:6px">响应时限承诺</div>
+        <div>· 违法有害信息处置：接到通知后 <b>2 小时内</b>先行处置，<b>24 小时内</b>书面反馈</div>
+        <div>· 数据调取：<b>24 小时内</b>提供（紧急情况 <b>4 小时内</b>）</div>
+        <div>· 账号协查：<b>12 小时内</b>提供注册信息与关联数据</div>
+        <div>· 举报工单：<b>24 小时内</b>首次响应，<b>7 个自然日内</b>办结</div>
+        <div>· 协查台账：每次调取当日登记，保存 <b>不少于 3 年</b>，不得删改</div>
+      </div>
+    </div>
+
     <div class="center tiny dim mt16" style="padding-bottom:24px">
       <div class="legal-links mt16">
         <a href="#/privacy">隐私政策</a>·<a href="#/terms">用户协议</a>·<a href="#/disclaimer">免责声明</a>
