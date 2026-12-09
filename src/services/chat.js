@@ -17,6 +17,7 @@ import db, { newId } from '../store/db.js';
 import { httpError } from '../http/app.js';
 import hub from './hub.js';
 import notifySvc from './notify.js';
+import contentGuard from './content-guard.js';
 import ai from './ai.js';
 import { config } from '../config.js';
 import { filePublic } from './files.js';
@@ -232,6 +233,9 @@ export function ensureRoom({ type = 'group', name, ownerId, listingId = '', targ
     const found = rooms().findOne((r) => r.type === type && r.targetId === targetId);
     if (found) return found;
   }
+  // 群名也要过内容安全（评估第 3 项点名了「通讯群组名称」）
+  if (name) contentGuard.assertClean(String(name), '群名称');
+
   const owner = users().get(ownerId);
   const memberList = [];
   const push = (uid, role) => {
@@ -383,6 +387,24 @@ export function sendMessage(roomId, user, { text = '', fileIds = [], type = 'tex
   if (!memberOf(room, user.id) && !user.isAdmin) throw httpError(403, '您不在该群聊中');
   const content = String(text || '').trim();
   if (!content && !fileIds.length) throw httpError(400, '消息不能为空');
+
+  /*
+   * 内容安全：群聊与私聊消息都要过（公安安全评估第 3 项）。
+   * 这两条通道原来完全不审 —— 消息直接入库。
+   * sendMessage 是同步函数，台账用 fire-and-forget，不阻塞发消息。
+   */
+  if (content) {
+    try {
+      contentGuard.assertClean(content, '消息');
+    } catch (err) {
+      contentGuard.logViolation({
+        scene: room.type === 'direct' ? 'chat-direct' : 'chat-group',
+        action: 'blocked', hits: err.hits || [], text: content,
+        actor: user, refId: roomId,
+      }).catch(() => {});
+      throw err;
+    }
+  }
 
   const msg = messages().insert({
     id: newId('msg'),

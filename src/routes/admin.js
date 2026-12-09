@@ -10,6 +10,7 @@ import hub from '../services/hub.js';
 import settingsSvc from '../services/settings.js';
 import { httpError } from '../http/app.js';
 import auditLogSvc from '../services/audit-log.js';
+import contentGuardSvc from '../services/content-guard.js';
 
 const users = () => db.collection('users');
 const listings = () => db.collection('listings');
@@ -289,6 +290,33 @@ export default function registerAdminRoutes(app) {
     if (!rl.ok) return fail(res, `测试过于频繁，请 ${rl.retryAfter} 秒后再试`, 429, 'rate_limited');
     const b = req.body || {};
     return data(res, await settingsSvc.testAsrConnection({ baseUrl: b.baseUrl, model: b.model, apiKey: b.apiKey }));
+  });
+
+  /*
+   * 违规内容台账（公安安全评估第 3 项「有关记录保存措施」）。
+   * 记录「谁、何时、在哪、什么内容、怎么处理」，是处置留痕的唯一出口。
+   */
+  app.get('/api/admin/content-violations', async (req, res) => {
+    requireAdmin(req);
+    const q = queryOf(req);
+    const r = await contentGuardSvc.listViolations({
+      limit: Math.min(num(q.limit, 200), 1000),
+      scene: str(q.scene, 40),
+    });
+    return data(res, { ...r, termStats: contentGuardSvc.termStats() });
+  });
+
+  /* 词库自检：拿一段文本试跑，确认过滤器对当前词库有效 */
+  app.post('/api/admin/content-check', (req, res) => {
+    requireAdmin(req);
+    const text = String(req.body?.text || '');
+    const r = contentGuardSvc.checkText(text);
+    return data(res, {
+      level: r.level,
+      hits: r.hits,
+      masked: r.masked,
+      stats: contentGuardSvc.termStats(),
+    });
   });
 
   /*

@@ -13,6 +13,7 @@ import { normalizeFileSecret, fileSecretPublic } from './filesecure.js';
 import { CATEGORIES, CITIES, PIPELINE_STAGES, PROJECT_TYPES, BOUNTY_TYPES, TRADE_TYPES, EVENT_TYPES, BIDDING_TYPES, BUSINESS_TERM_FIELDS } from '../data/taxonomy.js';
 import { maskContacts } from '../lib/contact-mask.js';
 import { bidStage } from './bid-stage.js';
+import contentGuard from './content-guard.js';
 
 const listings = () => db.collection('listings');
 const comments = () => db.collection('comments');
@@ -647,6 +648,34 @@ export async function createListing({ user, body = {}, files = [] }) {
 
   const warnings = [];
   const clean = (v) => (typeof v === 'string' ? v.replace(/[<>]/g, '').slice(0, 4000) : v);
+
+  /*
+   * 内容安全：标题、副标题、正文送检（公安安全评估第 3 项）。
+   * 命中明确违法词直接拒绝；命中需复核词放行但打标，转人工。
+   */
+  let guardFlag = null;
+  try {
+    guardFlag = contentGuard.assertCleanFields({
+      标题: String(body.title || titles.title || ''),
+      副标题: String(body.subtitle || titles.subtitle || ''),
+      正文: text,
+    });
+  } catch (err) {
+    contentGuard.logViolation({
+      scene: 'listing', action: 'blocked', hits: err.hits || [],
+      text: `${body.title || ''} ${text}`.slice(0, 200),
+      actor: user, ip: '',
+    }).catch(() => {});
+    throw err;
+  }
+  if (guardFlag && guardFlag.flagged.length) {
+    contentGuard.logViolation({
+      scene: 'listing', action: 'flagged',
+      hits: guardFlag.flagged.flatMap((f) => f.hits),
+      text: `${body.title || ''} ${text}`.slice(0, 200),
+      actor: user, ip: '',
+    }).catch(() => {});
+  }
 
   const doc = {
     id: newId('l'),

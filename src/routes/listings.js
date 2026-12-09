@@ -15,6 +15,7 @@ import { extractDocCover, canExtractFrom } from '../services/doc-images.js';
 import { generateAutoInfo } from '../services/auto-info.js';
 import notifySvc from '../services/notify.js';
 import ai from '../services/ai.js';
+import contentGuard from '../services/content-guard.js';
 import biddingCollect from '../services/bidding-collect.js';
 import biddingZj from '../services/bidding-zj.js';
 import db from '../store/db.js';
@@ -1113,10 +1114,26 @@ export default function registerListingRoutes(app) {
     }
 
     const wantReply = req.body?.aiReply === undefined ? true : bool(req.body.aiReply);
+    const commentText = str(req.body?.content, 2000);
+
+    /*
+     * 内容安全：留言送检（公安安全评估第 3 项）。
+     * 命中明确违法词拒绝；命中需复核词放行打标。
+     */
+    try {
+      contentGuard.assertClean(commentText, '留言');
+    } catch (err) {
+      await contentGuard.logViolation({
+        scene: 'comment', action: 'blocked', hits: err.hits || [],
+        text: commentText, actor: user, ip: clientIp(req), refId: req.params.id,
+      });
+      throw err;
+    }
+
     const { comment, aiComment } = await listingsSvc.addComment(
       req.params.id,
       user,
-      str(req.body?.content, 2000),
+      commentText,
       { parentId: str(req.body?.parentId, 60), files, aiReply: wantReply },
     );
 
