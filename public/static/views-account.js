@@ -66,6 +66,12 @@ export async function renderLogin(ctx, query) {
 
   const wx = ctx.state.site?.wechat || {};
   /*
+   * 在微信里打开时默认选中「微信登录」并隐藏手机号面板。
+   * 微信内用户本来就有微信身份，让他先看手机号输入框、再自己去找第三个 tab，
+   * 纯属多此一举 —— 这也是「微信登录入口不明显」的根因。
+   */
+  const inWx = isWechatBrowser();
+  /*
    * 推荐码：优先用 URL 里的；没有就取 /r/CODE 存下来的那张。
    * 这样用户从邀请短链进主页、逛一会儿再自己点注册，也仍然算邀请。
    */
@@ -92,9 +98,9 @@ export async function renderLogin(ctx, query) {
 
     <div class="card card-pad">
       <div class="chips mb12" id="login-tabs">
-        <a class="chip active" data-tab="phone">手机登录</a>
+        <a class="chip${inWx ? '' : ' active'}" data-tab="phone">手机登录</a>
         <a class="chip" data-tab="email">邮箱登录</a>
-        <a class="chip" data-tab="wechat">微信登录</a>
+        <a class="chip${inWx ? ' active' : ''}" data-tab="wechat">微信登录</a>
         <a class="chip" data-tab="douyin">抖音登录</a>
       </div>
 
@@ -109,7 +115,7 @@ export async function renderLogin(ctx, query) {
         <div class="hint">输错一次后需要验证码，点图片可换一张</div>
       </div>
 
-      <div id="pane-phone">
+      <div id="pane-phone"${inWx ? ' class="hide"' : ''}>
         <div class="chips mb12" id="lg-mode">
           <a class="chip active" data-mode="code">验证码登录（免密）</a>
           <a class="chip" data-mode="pw">密码登录</a>
@@ -177,7 +183,7 @@ export async function renderLogin(ctx, query) {
         </div>
       </div>
 
-      <div id="pane-wechat" class="hide">
+      <div id="pane-wechat"${inWx ? '' : ' class="hide"'}>
         ${wx.mp
           ? `<button class="btn btn-primary btn-block" id="lg-wx">微信授权登录</button>
              <div class="tiny dim mt8 center">已配置微信公众号，微信内打开将直接授权</div>`
@@ -372,7 +378,11 @@ export async function renderLogin(ctx, query) {
         const chip = e.target.closest('[data-tab]');
         if (!chip) return;
         root.querySelectorAll('#login-tabs .chip').forEach((el) => el.classList.toggle('active', el === chip));
-        ['phone', 'email', 'wechat'].forEach((t) => root.querySelector(`#pane-${t}`).classList.toggle('hide', t !== chip.dataset.tab));
+        // 原来只切 phone/email/wechat，漏了 douyin —— 点抖音 tab 会看到空白页
+        ['phone', 'email', 'wechat', 'douyin'].forEach((t) => {
+          const pane = root.querySelector(`#pane-${t}`);
+          if (pane) pane.classList.toggle('hide', t !== chip.dataset.tab);
+        });
       });
 
       const done = async (res, msg, account) => {
