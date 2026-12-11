@@ -139,7 +139,65 @@ function oauthBase(req) {
   if (forced) {
     return forced.startsWith('http') ? forced.replace(/\/+$/, '') : `https://${forced.replace(/\/+$/, '')}`;
   }
+
+  /*
+   * 微信「网页授权域名」是**精确匹配**：
+   *   www.xiaoyulaile.icu 与 xiaoyulaile.icu 是两个完全不同的域，
+   *   后台配了前者却把后者塞进 redirect_uri，就直接报 10003。
+   *
+   * 所以 redirect_uri 必须跟着「用户当前实际访问的主机」走，
+   * 不能像 baseUrl() 那样无脑用 PUBLIC_BASE_URL —— 那是错误 10003 的根因。
+   *
+   * 只接受本域及其子域，防止被构造成开放重定向。
+   */
+  const proto = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase() || 'https';
+  const host = String(req.headers['x-forwarded-host'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+    || String(req.headers.host || '').trim().toLowerCase();
+
+  if (host && isOwnHost(host)) {
+    // 微信只接受 https 的 redirect_uri
+    return `${proto === 'http' ? 'https' : proto}://${host}`;
+  }
   return baseUrl(req);
+}
+
+/**
+ * 判断 host 是否属于本站（含子域）。
+ * 允许：真正的站点主域、PUBLIC_BASE_URL 的域，以及它们的任意子域。
+ * 这样无论用户在 xiaoyulaile.icu 还是 www.xiaoyulaile.icu，
+ * redirect_uri 都会跟着他当前的主机走，与微信白名单精确对齐。
+ */
+function isOwnHost(host) {
+  const bare = String(host || '').split(':')[0];
+  if (!bare) return false;
+
+  const bases = new Set();
+  const push = (v) => {
+    const t = String(v || '')
+      .replace(/^https?:\/\//, '')
+      .replace(/\/+$/, '')
+      .split('/')[0]
+      .split(':')[0]
+      .toLowerCase();
+    // 去掉 www. 前缀，得到根域
+    if (t) bases.add(t.startsWith('www.') ? t.slice(4) : t);
+  };
+  push(config.siteDomain);
+  push(config.publicBaseUrl);
+  // 迁移期的旧域名也放行，避免切域名途中登录整体挂掉
+  push('xiaoyulaile.online');
+
+  for (const base of bases) {
+    if (!base) continue;
+    if (bare === base || bare === `www.${base}` || bare.endsWith(`.${base}`)) return true;
+  }
+  return false;
 }
 
 export default function registerAuthUserRoutes(app) {
@@ -403,7 +461,8 @@ export default function registerAuthUserRoutes(app) {
   app.get('/api/auth/wechat/url', async (req, res) => {
     const mode = String(req.query.mode || 'mp');
     const redirect = String(req.query.redirect || `${oauthBase(req)}/api/wechat/callback`);
-    const state = String(req.query.state || Math.random().toString(36).slice(2));
+    // 用带 HMAC 签名的 state，回调时校验，防登录 CSRF
+    const state = String(req.query.state || wechat.makeOAuthState());
     const url = mode === 'open' ? wechat.qrConnectUrl(redirect, state) : wechat.mpOAuthUrl(redirect, state);
 
     /*

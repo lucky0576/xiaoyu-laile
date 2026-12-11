@@ -548,6 +548,14 @@ export default function registerCoreRoutes(app) {
       return handleQrLoginCallback(req, res, code, ticket);
     }
 
+    /*
+     * 校验 OAuth state 签名（防登录 CSRF）。
+     * 攻击者构造 authorize 链接、想把受害者登进自己账号时，签名对不上。
+     */
+    if (!wechat.verifyOAuthState(st).ok) {
+      return res.redirect('/#/login?wechat=bad_state');
+    }
+
     return res.redirect(`/#/login?wechat_code=${encodeURIComponent(code)}&state=${encodeURIComponent(st)}`);
   });
 

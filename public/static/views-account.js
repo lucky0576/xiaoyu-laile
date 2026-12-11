@@ -11,6 +11,19 @@ import { isWechatBrowser } from './share.js';
 /* 登录                                                                */
 /* ================================================================== */
 export async function renderLogin(ctx, query) {
+  /*
+   * OAuth state 校验失败（防登录 CSRF）。
+   * 后端验签不过会带 wechat=bad_state 回来，必须明确告知用户，
+   * 否则用户只看到「回到登录页」却不知道发生了什么。
+   */
+  if (query.wechat === 'bad_state') {
+    ui.toast('登录校验未通过（state 不匹配），请重新点击微信登录', 'err');
+  } else if (query.wechat === 'missing_code') {
+    ui.toast('微信未返回授权码，请重试', 'err');
+  } else if (query.wechat === 'qr_expired') {
+    ui.toast('二维码已过期，请重新获取', 'err');
+  }
+
   // 微信 OAuth 回跳
   if (query.wechat_code) {
     try {

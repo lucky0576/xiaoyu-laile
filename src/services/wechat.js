@@ -41,6 +41,57 @@ function cacheSet(key, value, ttlMs) {
 /* ------------------------------------------------------------------ */
 /* OAuth                                                              */
 /* ------------------------------------------------------------------ */
+
+/*
+ * OAuth state：防 CSRF 的签名串。
+ *
+ * 原来 state 用的是 Math.random()，而且回调时**没有校验** ——
+ * 攻击者可以构造 authorize 链接，把受害者登进自己的账号（登录 CSRF）。
+ *
+ * 现在改成「随机数 + HMAC 签名」，回调时验签名：
+ *   · 无状态存储，多实例部署也能验（不依赖内存）
+ *   · 签名用 sessionSecret，攻击者伪造不出来
+ *   · 无需过期时间：state 只配合 5 分钟有效的 code 使用，过期 code 本就用不了
+ */
+function oauthStateKey() {
+  return String(config.sessionSecret || config.wechat.appSecret || 'xyll-oauth');
+}
+
+/** 生成一个带签名的 state */
+export function makeOAuthState() {
+  const nonce = crypto.randomBytes(12).toString('hex');
+  const sig = crypto
+    .createHmac('sha256', oauthStateKey())
+    .update(nonce)
+    .digest('hex')
+    .slice(0, 20);
+  return `${nonce}.${sig}`;
+}
+
+/**
+ * 校验 state 签名。
+ * 额外放行两类历史/内部写法，避免老的分享链接直接失效：
+ *   · qr:<ticket>  —— 扫码登录票据，由服务端自己签发，走另一个校验路径
+ *   · 空字符串      —— 老链接没带 state，按宽松处理（不阻断登录）
+ */
+export function verifyOAuthState(state) {
+  const st = String(state || '').trim();
+  if (!st) return { ok: true, legacy: true };
+  if (st.startsWith('qr:')) return { ok: true, qr: true };
+  const [nonce, sig] = st.split('.');
+  if (!nonce || !sig) return { ok: false };
+  const expect = crypto
+    .createHmac('sha256', oauthStateKey())
+    .update(nonce)
+    .digest('hex')
+    .slice(0, 20);
+  if (sig.length !== expect.length) return { ok: false };
+  try {
+    return { ok: crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expect)) };
+  } catch {
+    return { ok: false };
+  }
+}
 export function isWechatReady() {
   return wechatConfigured();
 }
@@ -433,6 +484,8 @@ export function status() {
 export default {
   mpOAuthUrl,
   qrConnectUrl,
+  makeOAuthState,
+  verifyOAuthState,
   exchangeMpCode,
   exchangeOpenCode,
   fetchWechatUser,
