@@ -49,22 +49,60 @@ const LIMITS = {
     massToAll: '每天 1 次推送，每次最多 8 篇',
     publish: '同上，需认证',
   },
-  current: {
-    accountType: '服务号',
-    verified: false,
-    // 未认证时连群发接口都调不了
-    canMassSend: false,
-    canPublish: false,
-    note: '公众号尚未完成微信认证，群发与发布接口均不可用。现阶段只能生成内容后在公众号后台手动发布。',
-  },
 };
+
+/**
+ * 按真实认证状态组装返回体。
+ *
+ * 原来 LIMITS.current 写死 verified:false —— 账号明明已通过微信认证，
+ * 接口却一直告诉前端「未认证」，前端据此把发文功能藏了。改为每次动态取。
+ */
+async function buildLimits() {
+  let v = null;
+  try {
+    v = await wechatStatus.getAccountVerify();
+  } catch {
+    v = null;
+  }
+  const verified = Boolean(v && v.verified);
+  const isService = (v && v.accountType) === '服务号';
+  return {
+    ...LIMITS,
+    current: {
+      accountType: (v && v.accountType) || '',
+      nickname: (v && v.nickname) || '',
+      verified,
+      // 群发接口需要认证，未认证连调都调不了
+      canMassSend: verified,
+      // 「发布」接口：2025-07 起企业未认证账号权限被收回，认证后恢复
+      canPublish: verified,
+      webAuthAvailable: Boolean(v && v.webAuthAvailable),
+      massRule: isService
+        ? '每月 4 次推送，每次最多 8 篇（服务号上限）'
+        : verified
+          ? '每天 1 次推送，每次最多 8 篇（订阅号上限）'
+          : '',
+      note: verified
+        ? `公众号已认证（${(v && v.accountType) || '类型未知'}），群发与发布接口可用。`
+        : (v && v.reason) || '公众号尚未完成微信认证，群发与发布接口不可用。',
+    },
+  };
+}
 
 export default function registerWeChatIssueRoutes(app) {
   /* ---------------- 公开：限制说明 ---------------- */
-  app.get('/api/wechat/publish-limits', (req, res) => data(res, LIMITS));
+  app.get('/api/wechat/publish-limits', async (req, res) => data(res, await buildLimits()));
 
   /** 双号矩阵状态（服务号做功能 / 订阅号做内容） */
-  app.get('/api/wechat/accounts', (req, res) => data(res, wechatStatus.wechatAccounts()));
+  app.get('/api/wechat/accounts', async (req, res) => {
+    let v = null;
+    try {
+      v = await wechatStatus.getAccountVerify();
+    } catch {
+      v = null;
+    }
+    return data(res, wechatStatus.wechatAccounts(v));
+  });
 
   /* ---------------- 管理端 ---------------- */
   app.get('/api/admin/wechat/categories', (req, res) => {

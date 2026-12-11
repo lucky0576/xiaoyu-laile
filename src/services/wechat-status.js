@@ -68,7 +68,15 @@ export default { wechatStatus, wechatAccounts, getAccountVerify };
  *   服务号：做功能（网页授权登录、自定义分享）—— 群发每月 4 次
  *   订阅号：做内容（每天 1 次 × 8 篇）
  */
-export function wechatAccounts() {
+/**
+ * 双号矩阵状态。
+ *
+ * @param {object|null} verify getAccountVerify() 的结果；传入时用真实认证状态，
+ *                            不传则 verified 为 false（兼容旧调用）。
+ *   —— 原来这里写死 verified: false，导致接口一直告诉前端「未认证」，
+ *      而实际账号早已通过微信认证，前端因此把发文功能藏了。
+ */
+export function wechatAccounts(verify = null) {
   const svc = config.wechat;
   const mask = (v) => {
     const t = String(v || '');
@@ -95,8 +103,15 @@ export function wechatAccounts() {
       maxPerMonth: 240,
       ...one(svc.subAppId, svc.subAppSecret, svc.subToken),
     },
-    verified: false,
-    note: '两个号都需要完成微信认证，群发/发布接口才可用。未认证期间只能生成内容后手动发布。',
+    verified: Boolean(verify && verify.verified),
+    accountType: (verify && verify.accountType) || '',
+    nickname: (verify && verify.nickname) || '',
+    // 未认证时连群发接口都调不了；已认证服务号可群发、可用网页授权
+    canMassSend: Boolean(verify && verify.verified),
+    webAuthAvailable: Boolean(verify && verify.webAuthAvailable),
+    note: verify && verify.verified
+      ? '服务号已完成微信认证，网页授权登录与群发接口均可用。'
+      : (verify && verify.reason) || '需要完成微信认证，群发/发布接口才可用。',
   };
 }
 
