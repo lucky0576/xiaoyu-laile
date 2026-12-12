@@ -4267,6 +4267,20 @@ const removedFileIds = new Set();
           urlBtn.textContent = '抓取中…';
           say('正在抓取网页并解析正文…');
           if (box) box.innerHTML = '';
+          /*
+           * 纯 JS 渲染的页面要回退到浏览器渲染，一次 10–20 秒。
+           * 这期间界面完全不动，用户会以为没反应而反复点 —— 给个进度提示。
+           */
+          let waited = 0;
+          const tick = setInterval(() => {
+            waited += 1;
+            if (waited === 3) {
+              say('页面可能需要浏览器渲染，通常 10–20 秒，请不要关闭页面…');
+              urlBtn.textContent = '渲染中…';
+            } else if (waited >= 6) {
+              say(`正在渲染，已等待 ${waited} 秒，请稍候…`);
+            }
+          }, 1000);
           try {
             const r = await service.aiFetchUrl(url);
             if (!r || !r.ok) {
@@ -4352,6 +4366,7 @@ const removedFileIds = new Set();
           } catch (err) {
             say(err.message || '抓取失败', '#c0392b');
           } finally {
+            clearInterval(tick);
             urlBtn.disabled = false;
             urlBtn.textContent = '导入';
           }

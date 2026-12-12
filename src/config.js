@@ -145,6 +145,22 @@ export const config = {
   /* 视觉理解：智谱 GLM-4V-Flash（完全免费）                              */
   /*   用于短视频抽帧识别画面内容                                        */
   /* ---------------------------------------------------------------- */
+  /*
+   * 浏览器渲染服务（可选）。
+   *
+   * 有些页面是纯前端渲染的：服务端直接 fetch 只能拿到空壳 HTML，
+   * 正文要等 JS 跑完才出现。这类页面靠正则和文本抽取永远抓不到。
+   *
+   * 这里接一个独立的渲染服务（headless Chromium），
+   * 服务端抓取失败且判定为 SPA 时回退调用它。
+   * 未配置 RENDER_SERVICE_URL 时该回退自动关闭，行为与以前完全一致。
+   */
+  render: {
+    serviceUrl: env('RENDER_SERVICE_URL', '').replace(/\/+$/, ''),
+    token: env('RENDER_TOKEN', ''),
+    timeoutMs: num('RENDER_TIMEOUT_MS', 45000),
+  },
+
   vision: {
     baseUrl: env('VISION_BASE_URL', 'https://open.bigmodel.cn/api/paas/v4').replace(/\/+$/, ''),
     apiKey: env('ZHIPU_API_KEY', ''),

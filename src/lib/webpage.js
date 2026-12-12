@@ -11,6 +11,8 @@
  *   · 限制重定向次数、响应体积与总耗时
  */
 
+import { config } from '../config.js';
+
 const MAX_BYTES = 3 * 1024 * 1024;
 
 /*
@@ -762,6 +764,55 @@ function diagnoseEmptyPage(html = '', text = '', pageUrl = '') {
   };
 }
 
+/**
+ * 调用浏览器渲染服务，把 JS 渲染后的页面变成正文。
+ *
+ * 只在「服务端抓取失败 + 判定为 SPA」时兜底 —— 因为渲染要起一个 headless
+ * Chromium，一次 2 秒上下，比直接 fetch 贵得多，不能当常规路径用。
+ *
+ * 未配置 RENDER_SERVICE_URL 时直接返回 null，调用方按原逻辑处理。
+ */
+async function renderViaService(url) {
+  const base = String(config.render?.serviceUrl || '').trim();
+  if (!base) return null;
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), Number(config.render?.timeoutMs) || 45000);
+  try {
+    const res = await fetch(`${base}/render`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(config.render?.token ? { 'X-Render-Token': config.render.token } : {}),
+      },
+      body: JSON.stringify({ url }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) return null;
+    const d = await res.json();
+    if (!d || !d.ok || !d.text || String(d.text).trim().length < 40) return null;
+    return {
+      ok: true,
+      title: String(d.title || '').slice(0, 200),
+      text: String(d.text),
+      chars: String(d.text).length,
+      url: String(d.url || url),
+      host: (() => {
+        try {
+          return new URL(d.url || url).hostname;
+        } catch {
+          return '';
+        }
+      })(),
+      rendered: true,
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function fetchWebpage(rawUrl, opts = {}) {
   let u;
   try {
@@ -905,6 +956,17 @@ export async function fetchWebpage(rawUrl, opts = {}) {
         };
       }
       const diag = diagnoseEmptyPage(originalHtml, text, u.toString());
+
+      /*
+       * 判定为 SPA（纯前端渲染）时，回退到浏览器渲染服务再试一次。
+       * 这类页面服务端永远只能拿到空壳，用 Chromium 渲染是唯一解。
+       * 未配置渲染服务时 renderViaService 返回 null，行为和以前一致。
+       */
+      if (diag.reason === 'spa') {
+        const rendered = await renderViaService(u.toString());
+        if (rendered) return rendered;
+      }
+
       return {
         ok: false,
         title,
