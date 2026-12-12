@@ -11,6 +11,30 @@ import { applyAutoCover } from './cover.js';
 const ACCEPT = '.png,.jpg,.jpeg,.gif,.webp,.bmp,.svg,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.md,.dwg,.dxf,.zip,.rar,.7z,.tar,.gz,.mp4,.mov,.avi,.mkv,.webm,.mp3,.wav,.m4a';
 
 /* ------------------------------------------------------------------ */
+/* 浏览器插件导入通道                                                   */
+/* ------------------------------------------------------------------ */
+/*
+ * 插件的「内容脚本」跑在隔离世界里，拿不到页面上的 window.__xyllExtImport，
+ * 但 DOM 事件能跨世界传递 —— 所以用自定义事件把数据送进来。
+ *
+ * 这个监听器只在模块加载时注册一次；真正的落笔由发布页 mount 时挂上的
+ * window.__xyllExtImport 完成，避免每次进发布页都叠加一个监听器。
+ */
+if (typeof document !== 'undefined' && !globalThis.__xyllExtListenerBound) {
+  globalThis.__xyllExtListenerBound = true;
+  document.addEventListener('xyll-ext-import', (ev) => {
+    const fn = globalThis.__xyllExtImport;
+    if (typeof fn === 'function' && ev && ev.detail) {
+      try {
+        fn(ev.detail);
+      } catch {
+        /* 插件数据有问题不该影响页面 */
+      }
+    }
+  });
+}
+
+/* ------------------------------------------------------------------ */
 /* 导入：拖拽 / 文件夹                                                  */
 /* ------------------------------------------------------------------ */
 
@@ -1879,6 +1903,49 @@ export async function renderPublish(ctx, params) {
     noTab: false,
     activeTab: 'publish',
     async mount(root) {
+      /*
+       * 浏览器插件导入入口。
+       *
+       * 有些页面服务端抓不到：纯前端渲染的（天翼AI 控制台这类）、
+       * 需要登录才出内容的、或有限制反爬的。
+       * 但用户自己的浏览器是「已登录 + 已渲染」的，插件在那里取正文最可靠。
+       *
+       * 插件抓完会打开本页并调用 window.__xyllExtImport(payload)。
+       * 这里只负责填进去，绝不自动发布 —— 必须用户自己确认后点「立即发布」。
+       */
+      window.__xyllExtImport = (payload = {}) => {
+        try {
+          const p = payload || {};
+          const setVal = (sel, val) => {
+            if (!val) return false;
+            const el = document.querySelector(sel);
+            if (!el) return false;
+            el.value = val;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            return true;
+          };
+          const title = String(p.title || '').slice(0, 120);
+          const text = String(p.text || '').slice(0, 40000);
+          const filledTitle = setVal('#pub-title', title);
+          const filledText = setVal('#pub-text', text);
+          if (p.url) setVal('#pub-link', String(p.url).slice(0, 800));
+          if (p.subtitle) setVal('#pub-subtitle', String(p.subtitle).slice(0, 200));
+          if (filledText) {
+            document.querySelector('#pub-text')?.scrollIntoView({ block: 'center' });
+          }
+          const chars = text.length;
+          ui.toast(
+            filledText
+              ? `已从浏览器抓取 ${chars} 字，确认无误后点「立即发布」`
+              : '插件没有抓到正文，可以手动粘贴或改用截图导入',
+            filledText ? 'ok' : 'err',
+          );
+          return { ok: true, filledTitle, filledText, chars };
+        } catch (err) {
+          return { ok: false, error: String((err && err.message) || err) };
+        }
+      };
+
       /* ---------------- 状态 ---------------- */
       let uploaded = (editing?.fileList || []).map((f) => ({ ...f }));
 /*
