@@ -791,11 +791,20 @@ async function renderViaService(url) {
     if (!res.ok) return null;
     const d = await res.json();
     if (!d || !d.ok || !d.text || String(d.text).trim().length < 40) return null;
+    /*
+     * 把渲染页面里的图片地址一并带回去。
+     * 路由层靠 imageUrls 下载图片并存成附件 —— 漏了这个字段，
+     * 走渲染回退的页面就「只有文字没有图」。
+     */
+    const imageUrls = (Array.isArray(d.imageUrls) ? d.imageUrls : [])
+      .filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u))
+      .slice(0, 20);
     return {
       ok: true,
       title: String(d.title || '').slice(0, 200),
       text: String(d.text),
       chars: String(d.text).length,
+      rawChars: String(d.text).length,
       url: String(d.url || url),
       host: (() => {
         try {
@@ -804,6 +813,7 @@ async function renderViaService(url) {
           return '';
         }
       })(),
+      imageUrls,
       rendered: true,
     };
   } catch {

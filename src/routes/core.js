@@ -798,6 +798,32 @@ export default function registerCoreRoutes(app) {
     const r = await webMod.fetchWebpage(url, { keepAll: true });
     if (!r.ok) return data(res, r);
 
+    /*
+     * 自动屏蔽正文里的联系方式。
+     *
+     * keepAll 保留了原文（不滤广告、不丢短行），但联系方式是另一回事：
+     * 转载别人的公告时把对方手机号 / 微信 / 邮箱原样搬过来，既不合规也不体面。
+     *
+     * 这里单独跑一次 maskContacts —— 只替换联系方式，其余正文一字不动。
+     * 命中处数回传给前端，让用户知道「动过哪里」，而不是被默默改掉。
+     */
+    let contactMasked = 0;
+    let contactKinds = [];
+    try {
+      const maskMod = await import('../lib/contact-mask.js');
+      const masked = maskMod.maskContacts(r.text);
+      if (masked.count > 0) {
+        r.text = masked.text;
+        r.chars = masked.text.length;
+        contactMasked = masked.count;
+        contactKinds = masked.kinds || [];
+      }
+    } catch {
+      /* 屏蔽失败不影响导入，宁可保留原文也不要整条失败 */
+    }
+    r.contactMasked = contactMasked;
+    r.contactKinds = contactKinds;
+
     // 把页面里的图片下载下来，注册成普通附件，
     // 前端拿到 fileIds 直接当作「已上传的图片」用
     const fsMod = await import('node:fs');

@@ -4230,6 +4230,8 @@ const removedFileIds = new Set();
 
       /* ---------------- 从链接导入正文 ---------------- */
       let importedText = '';
+      /* 本次导入自动加进来的图片 id —— 「全部移除」用它精确撤回，不误删用户自己传的图 */
+      let lastImportedImageIds = [];
       /*
        * 在「导入」框里粘好链接后，顺手把「原文链接」也填上，
        * 省得同一个地址要粘两次。
@@ -4333,8 +4335,14 @@ const removedFileIds = new Set();
               filledBody = true;
             }
 
-            // 网页里的图片自动变成附件
+            /*
+             * 网页里的图片自动变成附件。
+             *
+             * 「抓过来」和「要不要」是两件事：先把图收进附件，让人看得见；
+             * 要不要留由用户决定 —— 逐张点 ✕，或下面那个「全部移除」一键清掉。
+             */
             let addedImgs = 0;
+            const addedIds = [];
             if (Array.isArray(r.files) && r.files.length) {
               const have = new Set(uploaded.map((f) => f.id));
               const add = r.files.filter((f) => f && f.id && !have.has(f.id));
@@ -4342,8 +4350,11 @@ const removedFileIds = new Set();
                 uploaded = [...uploaded, ...add];
                 renderFiles();
                 addedImgs = add.length;
+                add.forEach((f) => addedIds.push(f.id));
               }
             }
+            // 记下这批自动导入的图片，供「全部移除」一键撤回
+            lastImportedImageIds = addedIds;
 
             // 顺手把「相关链接」也填上（用户没填的话）
             const linkEl = $('#pub-link');
@@ -4351,13 +4362,45 @@ const removedFileIds = new Set();
               linkEl.value = r.url || url;
               linkEl.dispatchEvent(new Event('input', { bubbles: true }));
             }
-            const imgTip = addedImgs ? `，并导入 ${addedImgs} 张图片` : '';
-            say(
-              filledBody
-                ? `✅ 已抓取 ${r.chars} 字${imgTip}，正文已填入（可直接修改），也可点「第一步：AI 汇总资料」继续加工`
-                : `✅ 已解析 ${r.chars} 字${imgTip}，正文已有内容未被覆盖；点下面「第一步：AI 汇总资料」会把抓到的正文一并汇总`,
-              '#0e8f5f',
-            );
+            /*
+             * 结果要让人一眼看清「抓到了什么、动过什么」：
+             *   · 图片：自动加进附件，不想要的点 ✕ 就能删（用户自己决定留不留）
+             *   · 联系方式：后端已自动屏蔽，这里必须说明屏蔽了几处，
+             *     不能悄悄改原文
+             */
+            const imgTip = addedImgs
+              ? `，并导入 ${addedImgs} 张图片（不想要的点 ✕，或 `
+                + '<a href="javascript:;" id="pub-url-drop-imgs" style="color:var(--brand,#0b74ff)">全部移除</a>）'
+              : '';
+            const maskTip = r.contactMasked
+              ? `；已自动屏蔽 ${r.contactMasked} 处联系方式`
+              : '';
+            // 这里带「全部移除」链接，所以用 innerHTML 而不是 textContent
+            if (tip) {
+              tip.innerHTML =
+                (filledBody
+                  ? `✅ 已抓取 ${r.chars} 字${imgTip}${maskTip}`
+                  : `✅ 已解析 ${r.chars} 字${imgTip}${maskTip}，正文已有内容未被覆盖`);
+              tip.style.color = '#0e8f5f';
+              tip.querySelector('#pub-url-drop-imgs')?.addEventListener('click', () => {
+                const ids = new Set(lastImportedImageIds);
+                if (!ids.size) return;
+                uploaded = uploaded.filter((f) => !ids.has(f.id));
+                ids.forEach((id) => removedFileIds.add(id));
+                lastImportedImageIds = [];
+                renderFiles();
+                ui.toast(`已移除 ${ids.size} 张导入的图片`, 'ok');
+                tip.innerHTML = `✅ 已抓取 ${r.chars} 字${maskTip}`;
+              });
+            }
+            // 在结果卡片里也列出屏蔽详情，方便用户核对
+            if (box && r.contactMasked) {
+              const kinds = (r.contactKinds || []).join('、');
+              box.insertAdjacentHTML(
+                'beforeend',
+                `<div class="tiny dim mt6">🔒 正文中的${kinds ? kinds + '等' : ''}联系方式已替换为「【联系方式已隐藏】」，共 ${r.contactMasked} 处；需要展示可自行补充。</div>`,
+              );
+            }
             if (box) {
               box.innerHTML = `<div class="url-import-result">
                 <div class="uir-head">📄 ${ui.esc(r.title || '已导入')}</div>
