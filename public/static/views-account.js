@@ -164,6 +164,13 @@ export async function renderLogin(ctx, query) {
           </div>
         </div>
 
+        <div class="field">
+          <label>接收邮箱 <span class="dim">（选填）</span></label>
+          <input class="input" id="lg-notify-email" type="email" inputmode="email"
+            autocomplete="email" placeholder="填了能收到新项目与政策提醒">
+          <div class="hint">不填也能正常登录；填了之后新项目、关注动态会同时发到邮箱</div>
+        </div>
+
         <label class="remember-row">
           <input type="checkbox" id="lg-remember" checked>
           <span>记住登录状态，下次直接进入</span>
@@ -263,6 +270,9 @@ export async function renderLogin(ctx, query) {
         if (phoneEl && last.type !== 'email') phoneEl.value = last.account;
         if (emailEl && last.type === 'email') emailEl.value = last.account;
       }
+      // 接收邮箱：这台设备上次填过就自动带出来
+      const notifyEl = root.querySelector('#lg-notify-email');
+      if (notifyEl && last && last.notifyEmail) notifyEl.value = last.notifyEmail;
 
       /*
        * 如果本地还留着没失效的登录态，就别让用户再输一遍密码 ——
@@ -410,6 +420,36 @@ export async function renderLogin(ctx, query) {
             at: Date.now(),
           });
         }
+
+        /*
+         * 登录页填的「接收邮箱」（选填）。
+         *   · 先在本机记住，下次自动带出来（这就是「已填自动显示」）
+         *   · 只在账号还没有邮箱时写进账号；已绑过的不覆盖，
+         *     避免把用户已验证的邮箱悄悄换掉
+         *   · 全程不阻断登录 —— 邮箱只是通知渠道，填错不该导致登不进来
+         */
+        const notifyEmail = String(root.querySelector('#lg-notify-email')?.value || '')
+          .trim()
+          .toLowerCase();
+        if (notifyEmail) {
+          try {
+            writeLast({ ...(readLast() || {}), notifyEmail });
+          } catch {
+            /* ignore */
+          }
+          const current = String(res.user?.email || '').trim().toLowerCase();
+          if (!current) {
+            try {
+              const r = await service.updateProfile({ email: notifyEmail });
+              if (r?.user) store.user = r.user;
+            } catch {
+              /* 格式错/被占用都不拦登录 */
+            }
+          } else if (current !== notifyEmail) {
+            ui.toast('账号已绑定其他接收邮箱，可在「资料与设置」中更换', 'info');
+          }
+        }
+
         await ctx.refreshMe();
         ui.toast(msg, 'ok');
         const redirect = query.redirect || '#/home';
