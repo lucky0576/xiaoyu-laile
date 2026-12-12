@@ -716,6 +716,52 @@ export async function downloadImage(url, referer = '') {
  *   · 短行阈值放到 1，不丢任何一行
  *   · 页面图片最多取 30 张（正文配图多）
  */
+/**
+ * 诊断「为什么没抓到正文」。
+ *
+ * 以前只回一句「可能需要登录，或是纯 JS 渲染的页面」—— 等于把猜测丢给用户。
+ * 现在按真实特征分三类，每类都给出可操作的去路。
+ *
+ * 判定依据全在原始 HTML 上，不依赖运行时：
+ *   · spa   —— 可见文字极少但有多个 <script> / #root / #app / <noscript>，
+ *              典型是前端框架空壳，正文由 JS 拉接口再渲染
+ *   · login —— 可见文字含「请先登录」等，或 URL 落在登录路径上
+ *   · empty —— 页面能打开但确实没有正文（列表页 / 需交互 / 只放附件）
+ */
+function diagnoseEmptyPage(html = '', text = '', pageUrl = '') {
+  const h = String(html || '');
+  const visible = String(text || '').trim();
+  const scriptCount = (h.match(/<script\b/gi) || []).length;
+  const hasRootMount = /id=["'](root|app|__next|__nuxt)["']/i.test(h);
+  const hasNoscript = /<noscript/i.test(h);
+  const looksLikeShell = scriptCount >= 2 || hasRootMount || hasNoscript;
+
+  if (visible.length < 40 && looksLikeShell) {
+    return {
+      reason: 'spa',
+      hint: '这个页面是纯前端渲染（内容由 JS 动态生成），服务端只能拿到空壳。'
+        + '建议改用「📷 截图/长图导入」：在浏览器里打开该页，截一张长图粘进来，会自动识别文字。',
+    };
+  }
+
+  if (
+    /请先登录|请登录|登录后查看|未登录|无权限|访问受限/.test(visible)
+    || /\/(login|signin|passport|sso)\b/i.test(String(pageUrl || ''))
+  ) {
+    return {
+      reason: 'login',
+      hint: '这个页面需要登录才能看到内容。'
+        + '建议先用你的账号登录，把内容复制粘贴进来；或用「📷 截图/长图导入」识别图片文字。',
+    };
+  }
+
+  return {
+    reason: 'empty',
+    hint: '页面能打开，但里面没有可提取的正文（可能是列表页、需要交互才显示，或只放了附件）。'
+      + '可以直接把要用的文字粘进正文框，或用「📷 截图/长图导入」。',
+  };
+}
+
 export async function fetchWebpage(rawUrl, opts = {}) {
   let u;
   try {
@@ -799,6 +845,13 @@ export async function fetchWebpage(rawUrl, opts = {}) {
     }
 
     let html = decodeBody(buf, ct);
+    /*
+     * 留一份清洗前的原始 HTML。
+     * 下面会把 <script>/<style>/<noscript> 整段删掉（正文抽取不需要），
+     * 但「为什么没抓到正文」的诊断恰恰要靠这些痕迹判断是不是纯 JS 渲染的空壳页 ——
+     * 拿清洗后的 html 去诊断，scriptCount 恒为 0，SPA 永远判不出来。
+     */
+    const originalHtml = html;
 
     /*
      * 抽正文前先把 <script> / <style> 整段去掉：
@@ -851,10 +904,13 @@ export async function fetchWebpage(rawUrl, opts = {}) {
           note: `这篇是图片型文章，已抓到 ${imageUrls.length} 张配图，正文文字很少，发布前可以自己补两句说明`,
         };
       }
+      const diag = diagnoseEmptyPage(originalHtml, text, u.toString());
       return {
         ok: false,
         title,
-        note: '这个页面没解析出正文（可能需要登录，或是纯 JS 渲染的页面）',
+        note: diag.hint,
+        reason: diag.reason,
+        hint: diag.hint,
       };
     }
 

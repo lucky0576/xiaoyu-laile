@@ -4203,7 +4203,25 @@ const removedFileIds = new Set();
           try {
             const r = await service.aiFetchUrl(url);
             if (!r || !r.ok) {
-              say(r?.note || '解析失败', '#c0392b');
+              /*
+               * 抓不到正文时别只丢一句「失败」。
+               * 后端会带回 reason（spa / login / empty）和可直接照做的 hint，
+               * 这里把它显示出来，并给一个「改用截图导入」的入口 ——
+               * 纯 JS 渲染或有登录墙的页面，截图 OCR 是唯一可行的路。
+               */
+              const hint = r?.note || r?.hint || '解析失败';
+              const reason = r?.reason || '';
+              if (tip) {
+                const canOcr = reason === 'spa' || reason === 'login' || reason === 'empty';
+                tip.innerHTML = ui.esc(hint)
+                  + (canOcr
+                    ? ' <a href="javascript:;" id="pub-url-to-ocr" style="color:var(--brand,#0b74ff);white-space:nowrap">改用截图导入 ›</a>'
+                    : '');
+                tip.style.color = '#c0392b';
+                tip.querySelector('#pub-url-to-ocr')?.addEventListener('click', () => {
+                  $('#pub-image-ocr')?.click();
+                });
+              }
               return;
             }
             importedText = r.text || '';
