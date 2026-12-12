@@ -4269,16 +4269,19 @@ const removedFileIds = new Set();
           if (box) box.innerHTML = '';
           /*
            * 纯 JS 渲染的页面要回退到浏览器渲染，一次 10–20 秒。
-           * 这期间界面完全不动，用户会以为没反应而反复点 —— 给个进度提示。
+           * 这段等待里界面几乎不动，用户很容易以为没反应就反复点或直接关掉。
+           *
+           * 所以第 1 秒就先给一句「可能要等」，之后每秒更新已等待秒数 ——
+           * 让人知道它还在跑，而不是卡死了。
            */
           let waited = 0;
           const tick = setInterval(() => {
             waited += 1;
-            if (waited === 3) {
-              say('页面可能需要浏览器渲染，通常 10–20 秒，请不要关闭页面…');
-              urlBtn.textContent = '渲染中…';
-            } else if (waited >= 6) {
-              say(`正在渲染，已等待 ${waited} 秒，请稍候…`);
+            if (waited === 1) {
+              say('正在抓取；若页面是纯前端渲染，会自动改用浏览器渲染，最长约 20 秒，请稍候…');
+            } else if (waited >= 3) {
+              say(`正在渲染，已等待 ${waited} 秒（最长约 20 秒）…`);
+              urlBtn.textContent = `渲染中 ${waited}s`;
             }
           }, 1000);
           try {
