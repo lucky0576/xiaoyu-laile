@@ -4,6 +4,8 @@
 
 const $ = (s) => document.querySelector(s);
 
+const RESULT_KEY = 'lastResult';
+
 /*
  * 提取当前页面正文。
  *
@@ -23,7 +25,6 @@ function extractPage() {
     if (!el) return '';
     const clone = el.cloneNode(true);
     clone.querySelectorAll(NOISE).forEach((n) => n.remove());
-    // <br> 与块级元素转成换行，保住段落
     clone.querySelectorAll('br').forEach((n) => n.replaceWith('\n'));
     clone
       .querySelectorAll('p,div,li,tr,h1,h2,h3,h4,h5,h6,section,article,blockquote,pre,td')
@@ -38,8 +39,8 @@ function extractPage() {
   };
 
   const SELECTORS = [
-    '#js_content', '.rich_media_content', '.rich_media_area_primary', // 公众号
-    '.TRS_Editor', '.Custom_UnionStyle', '#zoom', '.vF_detail_content', // 政府站常见
+    '#js_content', '.rich_media_content', '.rich_media_area_primary',
+    '.TRS_Editor', '.Custom_UnionStyle', '#zoom', '.vF_detail_content',
     'article', 'main', '[role="main"]', '.article-content', '.article_body',
     '.post-content', '.entry-content', '.detail-content', '.news-content',
     '.content-detail', '.article', '.detail', '.content', '#content',
@@ -63,7 +64,6 @@ function extractPage() {
     }
   }
 
-  // 候选都太短（<200 字）就退回整个 body
   if (bestText.length < 200) {
     const bodyText = toText(document.body);
     if (bodyText.length > bestText.length) {
@@ -72,19 +72,11 @@ function extractPage() {
     }
   }
 
-  // 标题：h1 → og:title → <title>
   const h1 = document.querySelector('h1');
   const og = document.querySelector('meta[property="og:title"]');
   const rawTitle =
-    (h1 && h1.textContent) ||
-    (og && og.getAttribute('content')) ||
-    document.title ||
-    '';
+    (h1 && h1.textContent) || (og && og.getAttribute('content')) || document.title || '';
   const title = String(rawTitle).replace(/\s+/g, ' ').trim().slice(0, 120);
-
-  // 顺带取一张主图地址（供平台参考，不自动上传）
-  const imgEl = bestEl && bestEl.querySelector ? bestEl.querySelector('img[src]') : null;
-  const firstImage = imgEl ? imgEl.src : '';
 
   return {
     title,
@@ -92,7 +84,6 @@ function extractPage() {
     url: location.href,
     chars: Math.min(bestText.length, 40000),
     pageTitle: document.title || '',
-    firstImage: firstImage || '',
   };
 }
 
@@ -101,6 +92,24 @@ function setStatus(msg, cls) {
   if (!el) return;
   el.textContent = msg;
   el.className = 'status ' + (cls || '');
+}
+
+/** 把失败原因翻译成人能照着做的话 */
+function explain(r) {
+  const reason = (r && r.reason) || '';
+  if (reason === 'need-login') {
+    return '发布页跳到了登录页。先在这个浏览器里登录小鱼来了，再点一次抓取。';
+  }
+  if (reason === 'not-delivered') {
+    return '发布页已打开但没接收成功。请把发布页刷新一下，再点一次抓取。';
+  }
+  if (reason === 'inject-failed') {
+    return '无法写入发布页（可能是扩展刚更新）。刷新发布页后重试。';
+  }
+  if (reason === 'exception') {
+    return '出错了：' + ((r && r.error) || '未知原因');
+  }
+  return '没有成功送到发布页。确认发布页已打开且已登录，然后重试。';
 }
 
 async function capture() {
@@ -114,10 +123,10 @@ async function capture() {
 
     const url = String(tab.url || '');
     if (!/^https?:/i.test(url)) {
-      throw new Error('这个页面不能抓（只支持 http/https 网页）');
+      throw new Error('这个页面不能抓（只支持 http/https 网页，chrome:// 之类不行）');
     }
     if (/^https:\/\/xiaoyulaile\.icu/i.test(url)) {
-      throw new Error('当前就是小鱼来了站点，请在要抓的网页上使用');
+      throw new Error('当前就是小鱼来了站点，请到要抓的网页上使用');
     }
 
     const [res] = await chrome.scripting.executeScript({
@@ -126,33 +135,73 @@ async function capture() {
     });
     const data = (res && res.result) || null;
     if (!data || !data.text) {
-      throw new Error('没抓到正文（页面可能需要滚动加载，或内容在弹层里）');
+      throw new Error('没抓到正文。如果页面是滚动加载的，先滚到底再点。');
     }
     if (data.chars < 40) {
-      throw new Error(`只抓到 ${data.chars} 字，内容太少，可能不是文章页`);
+      throw new Error(`只抓到 ${data.chars} 字，太少，可能不是文章页。改用「截图/长图导入」更合适。`);
     }
 
-    setStatus(`抓到 ${data.chars} 字，正在打开发布页…`, 'busy');
-    const r = await chrome.runtime.sendMessage({ type: 'xyll:capture', payload: data });
-    if (!r || !r.ok) throw new Error((r && r.error) || '打开发布页失败');
+    setStatus(`抓到 ${data.chars} 字，正在送到发布页…`, 'busy');
 
-    setStatus(`已发送 ${data.chars} 字。发布页里确认后点「立即发布」。`, 'ok');
-    setTimeout(() => window.close(), 800);
+    // popup 会因切换标签而关闭，所以成功与否都写进 storage，下次打开能看到
+    let r = null;
+    try {
+      r = await chrome.runtime.sendMessage({ type: 'xyll:capture', payload: data });
+    } catch (e) {
+      // 面板被关掉时 sendMessage 可能抛错，属正常
+      r = null;
+    }
+
+    if (r && r.ok) {
+      await chrome.storage.session.set({
+        [RESULT_KEY]: { ok: true, chars: data.chars, at: Date.now() },
+      });
+      setStatus(`已送到发布页（${data.chars} 字）。确认后点「立即发布」。`, 'ok');
+      setTimeout(() => window.close(), 700);
+      return;
+    }
+
+    const msg = r ? explain(r) : `已发送（${data.chars} 字）。切到发布页看看，没填上的话刷新后再试。`;
+    await chrome.storage.session.set({
+      [RESULT_KEY]: { ok: Boolean(r && r.ok), chars: data.chars, msg, at: Date.now() },
+    });
+    setStatus(msg, r && r.ok ? 'ok' : 'err');
   } catch (err) {
-    setStatus(String((err && err.message) || err), 'err');
+    const msg = String((err && err.message) || err);
+    setStatus(msg, 'err');
   } finally {
     btn.disabled = false;
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  $('#go').addEventListener('click', capture);
-  chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
-    const url = String((tab && tab.url) || '');
-    $('#page').textContent = url || '（未知页面）';
-    if (/^https:\/\/xiaoyulaile\.icu/i.test(url)) {
-      setStatus('请在要抓的网页上点这个按钮', 'err');
-      $('#go').disabled = true;
+/** 打开面板时：显示上一次的结果（2 分钟内有效） */
+async function showLastResult() {
+  try {
+    const got = await chrome.storage.session.get(RESULT_KEY);
+    const last = got && got[RESULT_KEY];
+    if (!last) return;
+    if (Date.now() - (last.at || 0) > 120000) return;
+    if (last.ok) {
+      setStatus(`上次已送到发布页（${last.chars} 字）。`, 'ok');
+    } else {
+      setStatus(last.msg || '上次没成功送到发布页。', 'err');
     }
-  });
+  } catch {
+    /* ignore */
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  $('#go').addEventListener('click', capture);
+
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const url = String((tab && tab.url) || '');
+  $('#page').textContent = url || '（未知页面）';
+
+  if (/^https:\/\/xiaoyulaile\.icu/i.test(url)) {
+    setStatus('当前是小鱼来了站点，请到要抓的网页上使用。', 'err');
+    $('#go').disabled = true;
+    return;
+  }
+  await showLastResult();
 });

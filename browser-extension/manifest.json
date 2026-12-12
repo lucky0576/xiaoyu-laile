@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "小鱼来了 · 网页抓取",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "在你自己已登录的浏览器里抓取网页正文，一键送到小鱼来了发布页。适合纯 JS 渲染、需要登录才能看到内容的页面。",
   "minimum_chrome_version": "102",
   "permissions": ["activeTab", "scripting", "storage", "tabs"],
@@ -13,13 +13,6 @@
     "default_popup": "popup.html",
     "default_title": "抓取本页到小鱼来了"
   },
-  "content_scripts": [
-    {
-      "matches": ["https://xiaoyulaile.icu/*"],
-      "js": ["content-target.js"],
-      "run_at": "document_idle"
-    }
-  ],
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
