@@ -1558,9 +1558,6 @@ export async function renderPublish(ctx, params) {
     <div class="card card-pad mt12">
       <div class="strong mb8">2. 输入内容 或 导入文件</div>
 
-      <!-- 相关链接输入框已去掉；保留隐藏值，编辑旧信息时不会把原链接清空 -->
-      <input type="hidden" id="pub-link" value="${ui.esc(editing?.link || '')}">
-
       <div class="url-import mb12">
         <div class="row between mb6">
           <div class="strong" style="font-size:13px">🔗 从链接导入正文</div>
@@ -1572,6 +1569,19 @@ export async function renderPublish(ctx, params) {
         </div>
         <div class="tiny dim mt6" id="pub-url-tip">抓取后会解析出正文，并自动过滤广告、联系方式与二维码；接着点「第一步：AI 汇总资料」即可</div>
         <div id="pub-url-result" class="mt8"></div>
+
+        <!--
+          原文链接：只记录来源，不抓取正文（抓正文用上面的「从链接导入」）。
+          之前把它整个去掉了，导致用户没法手动填写原文地址；
+          这里保留可见输入框 + 实时格式校验，并明确和「导入」区分开。
+        -->
+        <div class="field mt12">
+          <label>原文链接 <span class="dim">（选填）</span></label>
+          <input class="input" id="pub-link" type="url" inputmode="url" maxlength="800"
+            autocomplete="url" placeholder="https://… 政府公告或新闻原文地址"
+            value="${ui.esc(editing?.link || '')}">
+          <div class="hint" id="pub-link-hint">以 http:// 或 https:// 开头，发布后显示成「查看原文」</div>
+        </div>
       </div>
       <div class="row between mb6">
         <div class="strong" style="font-size:13px">📝 项目情况</div>
@@ -3074,27 +3084,69 @@ const removedFileIds = new Set();
         ui.toast('示例已填入，改成你的实际情况', 'ok');
       });
 
-      /* 链接实时校验提示 */
+      /*
+       * 原文链接：实时校验 + 自动识别。
+       *
+       * 两个用户真实会踩的坑：
+       *   ① 粘贴「www.xxx.com」或「xxx.com/a」这种不带协议的地址 → 判格式错。
+       *      这里自动补 https://，而不是让用户自己去改。
+       *   ② 填了链接但正文还空着 → 给一个「顺手抓取正文」入口，
+       *      不用再上去重粘一遍。
+       */
       const linkEl = $('#pub-link');
       if (linkEl) {
-        const checkLink = () => {
+        const looksLikeBareDomain = (v) =>
+          /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/[^\s]*)?$/i.test(v);
+
+        const checkLink = ({ autoFix = false } = {}) => {
           const hint = $('#pub-link-hint');
           if (!hint) return;
-          const v = linkEl.value.trim();
+          let v = linkEl.value.trim();
+
+          // 自动补协议：只在明显是裸域名时补，不碰用户已写的完整地址
+          if (v && autoFix && looksLikeBareDomain(v)) {
+            linkEl.value = `https://${v}`;
+            v = linkEl.value.trim();
+          }
+
           if (!v) {
-            hint.textContent = '以 http:// 或 https:// 开头，发布后会显示成可点击的链接';
+            hint.textContent = '以 http:// 或 https:// 开头，发布后显示成「查看原文」';
             hint.style.color = '';
             return;
           }
-          if (/^https?:\/\/[^\s]+$/i.test(v)) {
+
+          if (!/^https?:\/\/[^\s]+$/i.test(v)) {
+            hint.textContent = '⚠️ 需要以 http:// 或 https:// 开头（直接粘域名会自动补全）';
+            hint.style.color = '#c0392b';
+            return;
+          }
+
+          // 格式正确：正文还空着时，给一个直接抓取的入口
+          const bodyEmpty = !String($('#pub-text')?.value || '').trim();
+          if (bodyEmpty) {
+            hint.innerHTML =
+              '✅ 链接格式正确 · 正文还空着，'
+              + '<a href="javascript:;" id="pub-link-fetch" style="color:var(--brand,#0b74ff)">顺手抓取正文</a>';
+            hint.style.color = '#0e8f5f';
+            hint.querySelector('#pub-link-fetch')?.addEventListener('click', () => {
+              const src = $('#pub-url-src');
+              if (src) {
+                src.value = linkEl.value.trim();
+                src.scrollIntoView({ block: 'center' });
+              }
+              $('#pub-url-import')?.click();
+            });
+          } else {
             hint.textContent = '✅ 链接格式正确';
             hint.style.color = '#0e8f5f';
-          } else {
-            hint.textContent = '⚠️ 需要以 http:// 或 https:// 开头';
-            hint.style.color = '#c0392b';
           }
         };
-        linkEl.addEventListener('input', checkLink);
+
+        linkEl.addEventListener('input', () => checkLink());
+        // 失焦时再补一次协议：输入过程中不打断用户
+        linkEl.addEventListener('blur', () => checkLink({ autoFix: true }));
+        // 粘贴的内容通常已经完整，粘完立刻识别
+        linkEl.addEventListener('paste', () => setTimeout(() => checkLink({ autoFix: true }), 0));
         checkLink();
       }
       checkContacts();
