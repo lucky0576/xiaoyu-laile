@@ -1648,7 +1648,7 @@ export async function renderMyRegistrations(ctx) {
 /* ================================================================== */
 /* 资料与设置                                                          */
 /* ================================================================== */
-export async function renderProfile(ctx) {
+export async function renderProfile(ctx, query = {}) {
   if (!isLoggedIn()) {
     ctx.nav('#/login?redirect=%23/profile');
     return { title: '资料设置', content: '<div class="page"></div>' };
@@ -1735,6 +1735,39 @@ export async function renderProfile(ctx) {
     </div>
 
     <div class="card card-pad mt12">
+      <div class="strong mb8">📧 接收邮箱（选填）</div>
+      <div class="tiny dim mb12">填了之后，新项目、关注动态和留言会同时发到这个邮箱。不填也能正常用，只是收不到邮件通知。</div>
+      <div id="email-box">
+        ${
+          u.email && !query.change
+            ? `<div class="row between">
+                 <span class="row gap8"><b>${ui.esc(u.email)}</b>${u.emailVerified ? '<span class="badge ok">已验证</span>' : '<span class="badge warn">未验证</span>'}</span>
+               </div>
+               <div class="tiny dim mt8">已用于接收最新信息通知${u.emailVerifiedAt ? `，验证于 ${ui.esc(ui.fmtDate(u.emailVerifiedAt, true))}` : ''}。</div>
+               <div class="row gap8 mt12">
+                 <button class="btn btn-sm btn-outline" id="email-change" type="button">更换邮箱</button>
+                 <button class="btn btn-sm btn-ghost" id="email-unbind" type="button">解除</button>
+               </div>`
+            : `<div class="field">
+                 <label>邮箱地址</label>
+                 <div class="row gap8">
+                   <input class="input grow" id="email-input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
+                   <button class="btn btn-sm btn-outline" id="email-send-code" type="button">发送验证码</button>
+                 </div>
+               </div>
+               <div class="field hide" id="email-code-wrap">
+                 <label>验证码</label>
+                 <div class="row gap8">
+                   <input class="input grow" id="email-code" inputmode="numeric" maxlength="6" placeholder="6 位数字">
+                   <button class="btn btn-sm btn-primary" id="email-bind" type="button">确认绑定</button>
+                 </div>
+                 <div class="hint" id="email-code-hint"></div>
+               </div>`
+        }
+      </div>
+    </div>
+
+    <div class="card card-pad mt12">
       <div class="strong mb12">通知偏好</div>
       ${[
         ['notifyNewProjects', '平台有新项目上线时通知我'],
@@ -1744,6 +1777,7 @@ export async function renderProfile(ctx) {
         ['emailNotify', '同时发送邮件通知'],
       ].map(([k, label]) => `<div class="row between mb12"><span class="small">${label}</span>
         <label class="switch"><input type="checkbox" data-setting="${k}" ${u.settings?.[k] !== false ? 'checked' : ''}><span class="slider"></span></label></div>`).join('')}
+      ${u.email ? '' : '<div class="tiny dim mt8">💡 你还没有填接收邮箱 —— 「同时发送邮件通知」即使打开也收不到邮件，先在上面填一个吧。</div>'}
     </div>
 
     <button class="btn btn-primary btn-block mt16" id="pf-save">保存资料</button>
@@ -1757,6 +1791,94 @@ export async function renderProfile(ctx) {
     activeTab: 'me',
     async mount(root) {
       const $ = (s) => root.querySelector(s);
+
+      /* ---------------- 接收邮箱（选填） ---------------- */
+      /*
+       * 邮箱是可选的通知渠道：填了就显示、并用于接收新项目/动态邮件；
+       * 没填就只显示输入框。绑定要验证码，避免把别人的邮箱填进来。
+       */
+      const reloadProfile = () => ctx.nav('#/profile', { replace: true });
+
+      const sendEmailCode = async () => {
+        const input = $('#email-input');
+        const email = (input?.value || '').trim().toLowerCase();
+        if (!email) return ui.toast('请先填写邮箱地址', 'err');
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ui.toast('邮箱格式不对', 'err');
+        const btn = $('#email-send-code');
+        if (btn) {
+          if (btn.disabled) return;
+          btn.disabled = true;
+          btn.textContent = '发送中…';
+        }
+        try {
+          const r = await service.emailBindSendCode(email);
+          $('#email-code-wrap')?.classList.remove('hide');
+          const hint = $('#email-code-hint');
+          if (r.demoCode) {
+            // 未配 SMTP 时后端直接把验证码带回来，方便自测
+            if (hint) hint.textContent = `当前未配置邮件服务，验证码直接填好了`;
+            const c = $('#email-code');
+            if (c) c.value = r.demoCode;
+          } else if (hint) {
+            hint.textContent = `验证码已发送到 ${email}，5 分钟内有效`;
+          }
+          ui.toast(r.demoCode ? '验证码已填入' : '验证码已发送，请查收邮件', 'ok');
+        } catch (err) {
+          ui.toast(err.message || '发送失败', 'err');
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '重新发送';
+          }
+        }
+      };
+
+      $('#email-send-code')?.addEventListener('click', sendEmailCode);
+
+      $('#email-bind')?.addEventListener('click', async () => {
+        const email = ($('#email-input')?.value || '').trim().toLowerCase();
+        const code = ($('#email-code')?.value || '').trim();
+        if (!email) return ui.toast('请先填写邮箱地址', 'err');
+        if (!code) return ui.toast('请输入验证码', 'err');
+        const btn = $('#email-bind');
+        if (btn) {
+          if (btn.disabled) return;
+          btn.disabled = true;
+          btn.textContent = '绑定中…';
+        }
+        try {
+          await service.emailBind({ email, code });
+          ui.toast('邮箱绑定成功，之后会收到最新信息', 'ok');
+          reloadProfile();
+        } catch (err) {
+          ui.toast(err.message || '绑定失败', 'err');
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '确认绑定';
+          }
+        }
+      });
+
+      $('#email-change')?.addEventListener('click', () => {
+        ctx.nav('#/profile?change=1', { replace: true });
+      });
+
+      $('#email-unbind')?.addEventListener('click', async () => {
+        const ok = await ui.confirmDialog({
+          title: '解除邮箱绑定？',
+          message: '解除后不再接收邮件通知，但仍可用手机号 / 微信登录。',
+          okText: '确认解除',
+          cancelText: '取消',
+        });
+        if (!ok) return;
+        try {
+          await service.emailUnbind();
+          ui.toast('已解除邮箱绑定', 'ok');
+          reloadProfile();
+        } catch (err) {
+          ui.toast(err.message || '解除失败', 'err');
+        }
+      });
 
       /* ---------------- 微信绑定 ---------------- */
       const renderWechatBind = async () => {
