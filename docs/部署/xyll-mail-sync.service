@@ -1,0 +1,17 @@
+[Unit]
+Description=Mail sync: service@xiaoyulaile.icu -> QQ mail (IMAP poll + SMTP forward)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt
+EnvironmentFile=/etc/xyll-mail-sync/env
+ExecStart=/usr/bin/python3 /opt/mail-sync.py
+Restart=always
+RestartSec=30
+StandardOutput=append:/var/log/mail-sync.log
+StandardError=append:/var/log/mail-sync.log
+
+[Install]
+WantedBy=multi-user.target
