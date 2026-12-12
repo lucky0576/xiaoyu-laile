@@ -3258,6 +3258,34 @@ const removedFileIds = new Set();
 
       let noteImporting = false;
       const importWechatNote = async ({ html = '', text = '', files = [] }) => {
+        /*
+         * 先判断「剪贴板里其实只是一条链接」。
+         *
+         * 用户从浏览器复制一个公告地址、再点「微信笔记导入」时，
+         * 早先会把它当笔记正文塞进去，提示「微信笔记已导入」，
+         * 但用户真正想要的是把介绍抓下来 —— 这正是「链接用不了」的另一个来源。
+         * 这里直接改成走抓取流程。
+         */
+        const onlyText = String(text || '').trim();
+        const hasRealHtml = /<img|<p|<div|<h\d/i.test(String(html || ''));
+        if (
+          !files.length
+          && !hasRealHtml
+          && /^https?:\/\/[^\s<>"']+$/i.test(onlyText)
+          && onlyText.length <= 800
+        ) {
+          ui.toast('识别到链接，正在抓取原文…', 'ok');
+          const srcEl = $('#pub-url-src');
+          if (srcEl) srcEl.value = onlyText;
+          const linkInput = $('#pub-link');
+          if (linkInput && !linkInput.value.trim()) {
+            linkInput.value = onlyText;
+            linkInput.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+          $('#pub-url-import')?.click();
+          return;
+        }
+
         const htmlText = htmlToPlainText(html);
         // 微信复制笔记时 text/plain 常把图片变成 [图片] 占位符；HTML 里文字更干净
         let plain = (htmlText || String(text || '')).trim();
@@ -3600,11 +3628,28 @@ const removedFileIds = new Set();
       });
 
       /* 粘贴：发布页任意位置 Ctrl/⌘+V */
+      /*
+       * 粘贴接管（把微信笔记 / 网页内容拆成正文 + 附件）。
+       *
+       * ⚠️ 这里的边界必须划清楚，否则会吃掉输入框里的粘贴：
+       * 从网页或微信复制一个链接，剪贴板里**一定带 text/html**，
+       * 早先只要看到 html 就 preventDefault + 走微信笔记导入，
+       * 结果在「原文链接」「导入」输入框里粘链接时内容进不去输入框，
+       * 反而弹出「微信笔记已导入」。
+       *
+       * 现在的规则：
+       *   · 单行输入框（INPUT/SELECT）/ 可编辑区 → 一律放行，交还浏览器
+       *   · 正文 TEXTAREA → 才接管（这才是粘贴微信笔记的真实意图）
+       *   · 不在输入框里 → 接管（页面空白处粘内容进正文）
+       */
       root.addEventListener('paste', async (e) => {
         const cd = e.clipboardData;
         if (!cd) return;
         const active = document.activeElement;
-        const inField = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
+        const tag = active && active.tagName;
+        if (tag === 'INPUT' || tag === 'SELECT') return;
+        if (active && active.isContentEditable) return;
+        const inField = tag === 'TEXTAREA';
         const html = cd.getData('text/html') || '';
         const text = cd.getData('text/plain') || '';
         const files = [];
@@ -4118,6 +4163,24 @@ const removedFileIds = new Set();
 
       /* ---------------- 从链接导入正文 ---------------- */
       let importedText = '';
+      /*
+       * 在「导入」框里粘好链接后，顺手把「原文链接」也填上，
+       * 省得同一个地址要粘两次。
+       */
+      const urlSrcEl = $('#pub-url-src');
+      if (urlSrcEl) {
+        const mirrorToLink = () => {
+          const v = String(urlSrcEl.value || '').trim();
+          const linkInput = $('#pub-link');
+          if (linkInput && !linkInput.value.trim() && /^https?:\/\//i.test(v)) {
+            linkInput.value = v;
+            linkInput.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        };
+        urlSrcEl.addEventListener('paste', () => setTimeout(mirrorToLink, 0));
+        urlSrcEl.addEventListener('blur', mirrorToLink);
+      }
+
       const urlBtn = $('#pub-url-import');
       if (urlBtn) {
         const tip = $('#pub-url-tip');
@@ -4145,6 +4208,29 @@ const removedFileIds = new Set();
             }
             importedText = r.text || '';
 
+            /*
+             * 抓到的正文要让人「看得见」。
+             *
+             * 原来只把它存进 importedText，等点「第一步：AI 汇总资料」时才追加，
+             * 于是用户导入完看到的是：「✅ 已解析 1131 字」但正文框仍然空的，
+             * 主观感受就是「链接没用」。
+             *
+             * 现在的规则：
+             *   · 正文是空的 → 直接把抓到的内容填进去，并清掉 importedText，
+             *     避免后面 AI 汇总时重复追加一遍
+             *   · 正文已有内容 → 保持原样不动，仍走「追加」逻辑，
+             *     不能覆盖用户自己写的东西
+             */
+            const bodyEl = $('#pub-text');
+            const bodyEmpty = !String(bodyEl?.value || '').trim();
+            let filledBody = false;
+            if (bodyEl && bodyEmpty && importedText) {
+              bodyEl.value = importedText;
+              bodyEl.dispatchEvent(new Event('input', { bubbles: true }));
+              importedText = '';
+              filledBody = true;
+            }
+
             // 网页里的图片自动变成附件
             let addedImgs = 0;
             if (Array.isArray(r.files) && r.files.length) {
@@ -4164,7 +4250,12 @@ const removedFileIds = new Set();
               linkEl.dispatchEvent(new Event('input', { bubbles: true }));
             }
             const imgTip = addedImgs ? `，并导入 ${addedImgs} 张图片` : '';
-            say(`✅ 已解析 ${r.chars} 字${imgTip}，点下面「第一步：AI 汇总资料」继续`, '#0e8f5f');
+            say(
+              filledBody
+                ? `✅ 已抓取 ${r.chars} 字${imgTip}，正文已填入（可直接修改），也可点「第一步：AI 汇总资料」继续加工`
+                : `✅ 已解析 ${r.chars} 字${imgTip}，正文已有内容未被覆盖；点下面「第一步：AI 汇总资料」会把抓到的正文一并汇总`,
+              '#0e8f5f',
+            );
             if (box) {
               box.innerHTML = `<div class="url-import-result">
                 <div class="uir-head">📄 ${ui.esc(r.title || '已导入')}</div>
