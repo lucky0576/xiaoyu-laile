@@ -158,7 +158,16 @@ export function notify({ userId, type, title, body = '', link = '', meta = {}, c
 
   // 邮件（可关闭）
   const user = users().get(userId);
-  if (channels.email !== false && user?.email && user?.settings?.emailNotify && mailConfigured()) {
+  /*
+   * 邮件开关必须按「不等于 false」判断，不能用真值判断。
+   *
+   * 前端「通知偏好」渲染开关用的是 settings[k] !== false ? checked : ''，
+   * 也就是「键不存在 = 开启」。但这里原来直接取 user.settings.emailNotify 的真值 ——
+   * 老账号 settings 里没有这个键，取出来是 undefined，
+   * 于是前端显示开着、后端却当成关闭，一封邮件都不发。
+   */
+  const emailWanted = user?.settings?.emailNotify !== false;
+  if (channels.email !== false && user?.email && emailWanted && mailConfigured()) {
     Promise.resolve()
       .then(() =>
         sendMail({

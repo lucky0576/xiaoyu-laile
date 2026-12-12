@@ -1786,8 +1786,10 @@ export async function renderProfile(ctx, query = {}) {
                <div class="tiny dim mt8">已用于接收最新信息通知${u.emailVerifiedAt ? `，验证于 ${ui.esc(ui.fmtDate(u.emailVerifiedAt, true))}` : ''}。</div>
                <div class="row gap8 mt12">
                  <button class="btn btn-sm btn-outline" id="email-change" type="button">更换邮箱</button>
+                 <button class="btn btn-sm btn-outline" id="email-test" type="button">发送测试邮件</button>
                  <button class="btn btn-sm btn-ghost" id="email-unbind" type="button">解除</button>
-               </div>`
+               </div>
+               <div class="tiny dim mt8" id="email-test-result"></div>`
             : `<div class="field">
                  <label>邮箱地址</label>
                  <div class="row gap8">
@@ -1895,6 +1897,52 @@ export async function renderProfile(ctx, query = {}) {
           if (btn) {
             btn.disabled = false;
             btn.textContent = '确认绑定';
+          }
+        }
+      });
+
+      /*
+       * 发送测试邮件：配好 SMTP 后确认通道是否真的通。
+       * 未配 SMTP 时后端会返回 mode=demo（只写本地日志），
+       * 这里必须把这个区别说清楚，不能让用户以为已经发出去了。
+       */
+      $('#email-test')?.addEventListener('click', async () => {
+        const btn = $('#email-test');
+        const out = $('#email-test-result');
+        if (btn && btn.disabled) return;
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '发送中…';
+        }
+        if (out) out.textContent = '';
+        try {
+          const r = await service.adminMailTest({ to: '' });
+          const d = r?.data || r || {};
+          if (!out) {
+            ui.toast(d.ok ? '测试邮件已处理' : '发送失败', d.ok ? 'ok' : 'err');
+            return;
+          }
+          if (!d.ok) {
+            out.innerHTML = `❌ 发送失败：${ui.esc(d.error || '未知原因')}`;
+            out.style.color = '#c0392b';
+          } else if (d.mode === 'demo') {
+            out.innerHTML =
+              '⚠️ 当前未配置邮件服务（SMTP），这封信只写进了服务器本地日志，<b>不会真的发出</b>。'
+              + '配好 SMTP 后再点一次即可。';
+            out.style.color = '#b45309';
+          } else {
+            out.innerHTML = `✅ 已通过 SMTP 发出，请查收 ${ui.esc(d.to || '')}（含垃圾箱）`;
+            out.style.color = '#0e8f5f';
+          }
+        } catch (err) {
+          if (out) {
+            out.innerHTML = `❌ ${ui.esc(err.message || '发送失败')}`;
+            out.style.color = '#c0392b';
+          }
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '发送测试邮件';
           }
         }
       });

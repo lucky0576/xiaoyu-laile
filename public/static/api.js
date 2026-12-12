@@ -430,6 +430,8 @@ export const service = {
   /* ---------------- 账号绑定 / 通讯地址 ---------------- */
   bindings: () => api.get('/api/users/me/bindings'),
   emailBindSendCode: (email) => api.post('/api/users/me/email/send-code', { email }),
+  // 管理员：发一封测试邮件确认 SMTP 通道是否真的通
+  adminMailTest: (body) => api.post('/api/admin/mail/test', body || {}),
   emailBind: (body) => api.post('/api/users/me/email/bind', body),
   emailUnbind: () => api.post('/api/users/me/email/unbind', {}),
   saveAddress: (body) => api.put('/api/users/me/address', body),

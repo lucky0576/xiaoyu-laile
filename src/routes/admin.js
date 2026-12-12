@@ -439,6 +439,54 @@ export default function registerAdminRoutes(app) {
    * 访问审计日志查询 / 导出（公安安全评估第 2、6 项）
    * 按日期、用户、操作类型检索；format=csv 直接导出给监管部门。
    */
+  /*
+   * 发送测试邮件。
+   *
+   * 配好 SMTP 后怎么确认真的能发出去？靠发布信息等真实通知太慢，
+   * 而且失败时看不出是 SMTP 配错还是通知逻辑没触发。
+   * 这里给一个直接的发信接口：填个地址点一下，邮件到没到一目了然。
+   *
+   * 未配 SMTP 时 sendMail 会走演示模式（写 outbox.log 并返回 mode=demo），
+   * 这里把 mode 一起回传，前端能明确告诉你是「真发了」还是「只是写了日志」。
+   */
+  app.post('/api/admin/mail/test', async (req, res) => {
+    const user = requireAdmin(req);
+
+    const to = String(req.body?.to || user.email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
+      return fail(res, '请输入正确的收件邮箱');
+    }
+
+    const mailMod = await import('../services/mail.js');
+    const configured = mailMod.mailConfigured();
+    try {
+      const r = await mailMod.sendMail({
+        to,
+        subject: '【小鱼来了】邮件通道测试',
+        text:
+          `这是一封测试邮件，收到说明邮件通道已打通。\n\n` +
+          `发送时间：${new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}\n` +
+          `SMTP 状态：${configured ? '已配置' : '未配置（当前为演示模式，只写入本地日志）'}\n\n` +
+          `如果你收到了这封信，说明平台的新项目、关注动态等通知也能正常发到这个地址。`,
+      });
+      return data(res, {
+        to,
+        mode: r.mode || 'smtp',
+        configured,
+        outbox: r.outbox || '',
+        ok: true,
+      });
+    } catch (err) {
+      return data(res, {
+        to,
+        mode: 'failed',
+        configured,
+        ok: false,
+        error: String((err && err.message) || err),
+      });
+    }
+  });
+
   app.get('/api/admin/audit-logs', (req, res) => {
     requireAdmin(req);
     const q = queryOf(req);
