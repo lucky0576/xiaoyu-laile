@@ -45,7 +45,9 @@ USER = env.get('SMTP_USER') or os.environ.get('MAIL_USER', '')
 PASS = env.get('SMTP_PASS') or os.environ.get('MAIL_PASS', '')
 FROM = env.get('SMTP_FROM') or USER
 NAME = env.get('SMTP_FROM_NAME', '小鱼来了')
-IMAP_HOST = env.get('MAIL_IMAP_HOST') or 'imap.exmail.qq.com'
+# IMAP 主机跟着 SMTP 服务商走：QQ 邮箱配 imap.qq.com，企业邮配 imap.exmail.qq.com
+_DEFAULT_IMAP = 'imap.qq.com' if 'qq.com' in (HOST or '') else 'imap.exmail.qq.com'
+IMAP_HOST = env.get('MAIL_IMAP_HOST') or _DEFAULT_IMAP
 
 
 def ok(m):
