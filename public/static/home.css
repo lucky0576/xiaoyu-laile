@@ -528,6 +528,37 @@
 }
 
 /* 详情页：内容段落展示 */
+/* 详情页正文：按「文章」排版，而不是压缩的小字 */
+.detail-article {
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--text, #1f2937);
+  word-break: break-word;
+}
+.detail-article-p {
+  white-space: pre-wrap;
+  margin: 0 0 14px;
+}
+.detail-article-p:last-child {
+  margin-bottom: 0;
+}
+/* 配图：满宽、圆角、上下留白，接在正文后面像原文插画 */
+.detail-article-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 14px 0;
+  border-radius: 10px;
+  background: #f3f6fa;
+}
+/* 手机端稍收一点字号，避免一行字太少 */
+@media (max-width: 480px) {
+  .detail-article {
+    font-size: 14.5px;
+    line-height: 1.8;
+  }
+}
+
 .detail-block { padding: 12px 0; border-bottom: 1px dashed var(--line); }
 .detail-block:last-child { border-bottom: none; }
 .detail-block-t { font-size: 11px; color: var(--muted); margin-bottom: 5px; }

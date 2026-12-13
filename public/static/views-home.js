@@ -2610,27 +2610,49 @@ export async function renderDetail(ctx, params) {
 
           <div class="card card-pad">
             <div class="strong mb8">📄 详细信息</div>
-            <div class="small" style="white-space:pre-wrap;word-break:break-word;color:var(--text-2)">${ui.esc(listing.text || '（发布方未填写正文）')}</div>
+            ${(() => {
+              /*
+               * 正文按「文章」的样子排，而不是压缩的 small 灰字。
+               * 有内容段落（blocks）时按段落顺序把图片贴着对应正文排；
+               * 没有段落时正文在前、配图在后连续呈现，读起来是一篇完整原文。
+               */
+              const articleImgs = (listing.fileList || []).filter((f) => f.kind === 'image');
+              const blocks = listing.blocks || [];
+              if (blocks.length) {
+                return `<div class="detail-article">${blocks
+                  .map((b) => {
+                    const txt = b.text || '';
+                    const ids = b.files || b.images || [];
+                    const imgs = ids
+                      .map((fid) => (listing.fileList || []).find((x) => x.id === fid))
+                      .filter((rec) => rec && rec.kind === 'image')
+                      .map(
+                        (rec) =>
+                          `<img class="detail-article-img" src="${ui.esc(ui.safeUrl(rec.url))}" alt="" loading="lazy" onerror="this.style.display='none'">`,
+                      )
+                      .join('');
+                    return `${txt ? `<div class="detail-article-p">${ui.nl2br(ui.esc(txt))}</div>` : ''}${imgs}`;
+                  })
+                  .join('')}</div>`;
+              }
+              const body = listing.text || '';
+              const imgs = articleImgs
+                .map(
+                  (f) =>
+                    `<img class="detail-article-img" src="${ui.esc(ui.safeUrl(f.url))}" alt="" loading="lazy" onerror="this.style.display='none'">`,
+                )
+                .join('');
+              if (!body && !imgs) {
+                return '<div class="small muted">（发布方未填写正文）</div>';
+              }
+              return `<div class="detail-article">
+                ${body ? `<div class="detail-article-p">${ui.nl2br(ui.esc(body))}</div>` : ''}
+                ${imgs}
+              </div>`;
+            })()}
           </div>
 
-          ${(listing.blocks || []).length ? `<div class="card card-pad">
-            <div class="strong mb8">📝 内容段落（${listing.blocks.length}）</div>
-            ${listing.blocks.map((b, i) => `<div class="detail-block">
-              <div class="detail-block-t">段落 ${i + 1}</div>
-              ${b.text ? `<div class="detail-block-b">${ui.nl2br(ui.esc(b.text))}</div>` : ''}
-              ${(b.files || b.images || []).length ? `<div class="detail-block-imgs">
-                ${(b.files || b.images || []).map((fid) => {
-                  const rec = (listing.fileList || []).find((x) => x.id === fid);
-                  const isImg = rec ? rec.kind === 'image' : true;
-                  const url = rec ? ui.safeUrl(rec.url) : `/files/${ui.esc(fid)}/view`;
-                  if (!isImg) {
-                    return `<a class="chip" href="${ui.esc(url)}" target="_blank" rel="noopener">📎 ${ui.esc((rec && rec.name) || '附件')}</a>`;
-                  }
-                  return `<img src="${ui.esc(url)}" alt="" loading="lazy" onerror="this.style.display='none'">`;
-                }).join('')}
-              </div>` : ''}
-            </div>`).join('')}
-          </div>` : ''}
+
 
           ${files.length ? (fileLocked ? `<div class="card card-pad" id="project-files">
             <div class="file-locked">
