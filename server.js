@@ -134,15 +134,24 @@ function startJobs() {
   run('prune-notify', pruneOnce, 6 * 60 * 60_000);
 
   // 新项目周报：给「没设兴趣」的用户，一周一条（函数内部自己节流）
+  /*
+   * 每日摘要（给「没设兴趣」的用户）。
+   *
+   * 之前是每周一次（days:7 + minGapHours:160）。实测 389 个用户里
+   * 0 个设过兴趣 → 逐条精准推送等于关闭，只能靠这个兜底。
+   * 改成每天：只看当天新增，没有新增就不发（pushListingDigest 内部判断）。
+   * 任务每 2 小时醒一次，真正节流靠 minGapHours(20h) ——
+   * 服务重启也不会漏发或重复发。
+   */
   run('listing-digest', () => {
     try {
-      const sent = notifySvc.pushListingDigest({ days: 7, topN: 6 });
+      const sent = notifySvc.pushListingDigest({ days: 1, topN: 8, minGapHours: 20 });
       return { digestSent: sent };
     } catch (err) {
       console.warn('[job:listing-digest] 失败:', err.message);
       return {};
     }
-  }, 6 * 60 * 60_000);
+  }, 2 * 60 * 60_000);
 
   // 招投标邮箱提醒：每 10 分钟扫描一次到期提醒
   run('bid-reminder', () => {
