@@ -193,14 +193,29 @@ export async function synthesize(text, { lang = 'zh-CN', gender = 'female', seed
    *   男声 zm_*（实测 ~110Hz）/ 女声 zf_*（~220Hz），按内容哈希轮换音色
    *   模型或 python 不可用时自动落到下面的 Google 通道
    */
-  const cosy = await synthesizeCosyVoice(speechText, g, seed || speechText);
-  if (cosy) return cosy;
+  /*
+   * CosyVoice 失败后 5 分钟内直接跳过。
+   *
+   * 起因：配置里的 CosyVoice key 已失效，每次合成都要先打一次 HTTP 401
+   * （日志刷屏、白等一轮网络），然后才落到 Kokoro。
+   * 这类「配置性失败」重试没意义，短时熔断能省掉每次的等待和噪音；
+   * 5 分钟后再试一次，万一 key 补回来能自动恢复。
+   */
+  let cosy = null;
+  if (Date.now() > cosyBlockedUntil) {
+    cosy = await synthesizeCosyVoice(speechText, g, seed || speechText);
+    if (cosy) return cosy;
+    cosyBlockedUntil = Date.now() + 5 * 60_000;
+  }
 
   const kokoro = await synthesizeKokoro(speechText, g, seed || speechText);
   if (kokoro) return kokoro;
 
   return synthesizeGoogle(speechText, { lang, g });
 }
+
+/** CosyVoice 熔断到期时间（毫秒时间戳） */
+let cosyBlockedUntil = 0;
 
 let kokoroChecked = null;
 function kokoroAvailable() {
