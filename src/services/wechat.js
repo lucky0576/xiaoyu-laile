@@ -76,7 +76,23 @@ export function makeOAuthState() {
  */
 export function verifyOAuthState(state) {
   const st = String(state || '').trim();
-  if (!st) return { ok: true, legacy: true };
+
+  /*
+   * 空 state 一律拒绝。
+   *
+   * 这里原来写的是 `if (!st) return { ok: true, legacy: true }`，
+   * 理由是"老的分享链接没带 state，别阻断登录"。但那等于把整条 CSRF 防线废掉：
+   *   ① 攻击者用自己的微信走一遍授权，拿到自己的 code
+   *   ② 把 /api/wechat/callback?code=<自己的code>&state= 发给受害者
+   *   ③ 空 state 放行 → 前端用该 code 换 token
+   *   ④ 受害者被登进【攻击者的账号】—— 他之后发的信息、绑的邮箱全落到攻击者名下
+   *
+   * 而且站内所有生成授权链接的地方（/api/auth/wechat/url、扫码登录、绑定）
+   * 都带 state：前两者用 makeOAuthState() 签名串，绑定用 issueBindTicket()
+   * 的一次性票据（走 takeBindTicket，不经过这里）。
+   * 所以「没带 state」只可能是被构造出来的，没有兼容负担。
+   */
+  if (!st) return { ok: false, reason: 'missing_state' };
   if (st.startsWith('qr:')) return { ok: true, qr: true };
   const [nonce, sig] = st.split('.');
   if (!nonce || !sig) return { ok: false };
