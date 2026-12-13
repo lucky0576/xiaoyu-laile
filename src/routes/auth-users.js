@@ -972,8 +972,25 @@ export default function registerAuthUserRoutes(app) {
   app.get('/api/auth/me', (req, res) => {
     const user = currentUser(req);
     if (!user) return data(res, { user: null });
+
+    /*
+     * 自动登录的补位：
+     *
+     * 前端把 token 放在 localStorage，但微信内置浏览器（尤其 iOS WKWebView）
+     * 会不定期清掉 localStorage，而 cookie 往往还在。
+     * 这时候前端以为没登录，其实 cookie 完全有效 —— 用户就得重新登录一次。
+     *
+     * 所以：如果这次是靠 cookie 认出来的（请求头没带 Bearer），
+     * 就顺手发一个新 token 回去，前端把它写回 localStorage。
+     * 一次 me 请求同时修好"登录态"和"持久化"两件事。
+     */
+    const viaCookie = !String(req.headers.authorization || '').startsWith('Bearer ');
+    const freshToken = viaCookie ? signToken({ uid: user.id }) : undefined;
+    if (viaCookie) setAuthCookie(res, freshToken);
+
     return data(res, {
       user: selfUser(user),
+      ...(freshToken ? { token: freshToken } : {}),
       stats: listingsSvc.statsFor(user.id),
       unread: notifySvc.unreadCount(user.id),
       wechat: wechat.status(),

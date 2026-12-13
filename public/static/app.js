@@ -442,12 +442,38 @@ export async function refreshMe() {
     state.user = res.user;
     store.user = res.user;
     state.unread = res.unread || 0;
+    // 后端在「靠 cookie 认出来」时会回一个新 token，写回 localStorage 做双保险
+    if (res.token) store.token = res.token;
     updateBadge();
   } catch {
     state.user = null;
     store.clear();
   }
   return state.user;
+}
+
+/**
+ * 自动登录：localStorage 里的 token 没了，但 cookie 可能还有效。
+ *
+ * 微信内置浏览器会不定期清 localStorage，cookie 却常常保留 ——
+ * 老逻辑只看 localStorage，于是把有效会话当成「未登录」，
+ * 用户每次进站都得重新登录一遍。
+ *
+ * 这里补一次「用 cookie 试探」：调 me，成功就恢复登录态
+ * （后端会同时回一个新 token，我们写回 localStorage）。
+ */
+export async function tryRestoreSession() {
+  try {
+    const res = await service.me();
+    if (!res || !res.user) return false;
+    if (res.token) store.token = res.token;
+    store.user = res.user;
+    state.user = res.user;
+    state.unread = res.unread || 0;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function updateBadge() {
@@ -1109,8 +1135,24 @@ async function boot() {
     return;
   }
 
-  if (isLoggedIn()) {
+  /*
+   * 恢复登录态，两条路都试：
+   *   1. localStorage 里有 token（正常情况，直接问 me 校验）
+   *   2. localStorage 没 token —— 微信内置浏览器会不定期清它，
+   *      但 cookie 常常还在。补一次 cookie 试探，成功就自动登录，
+   *      后端还会回一个新 token 让我们写回 localStorage。
+   *
+   * 老逻辑只走第 1 条，于是 cookie 明明有效，用户还是被要求重新登录。
+   */
+  let authed = isLoggedIn();
+  if (authed) {
     await refreshMe();
+    authed = Boolean(state.user);
+  } else {
+    authed = await tryRestoreSession();
+  }
+
+  if (authed) {
     // 账号里存过语言偏好就用账号的（换设备也能带走）
     try {
       const prefLang = state.user?.settings?.lang;
