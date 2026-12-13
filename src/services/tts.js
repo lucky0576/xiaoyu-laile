@@ -22,7 +22,6 @@
  */
 
 import { execFile } from 'node:child_process';
-import settingsSvc from './settings.js';
 import { promisify } from 'node:util';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -194,18 +193,21 @@ export async function synthesize(text, { lang = 'zh-CN', gender = 'female', seed
    *   模型或 python 不可用时自动落到下面的 Google 通道
    */
   /*
-   * CosyVoice 失败后 5 分钟内直接跳过。
+   * CosyVoice（硅基流动）已下线，默认不再参与合成。
    *
-   * 起因：配置里的 CosyVoice key 已失效，每次合成都要先打一次 HTTP 401
-   * （日志刷屏、白等一轮网络），然后才落到 Kokoro。
-   * 这类「配置性失败」重试没意义，短时熔断能省掉每次的等待和噪音；
-   * 5 分钟后再试一次，万一 key 补回来能自动恢复。
+   * 下线原因不只是「key 失效」，而是它取 key 的方式本身有问题：
+   * siliconflowConfig() 一直是从 effectiveVisionConfig()（视觉理解配置）里借 key。
+   * 视觉 key 一旦换掉或过期，配音就静默没了，日志里只有一行 401，
+   * 很难联想到跟「视觉」有关 —— 这次就是这么被坑的。
+   *
+   * 现在默认只走本地 Kokoro（零成本、零外网依赖）。
+   * 将来要用回云端合成：配一个独立的 SILICONFLOW_API_KEY，并显式设
+   *   TTS_COSYVOICE=1
+   * 才会启用，不再偷偷借用视觉配置。
    */
-  let cosy = null;
-  if (Date.now() > cosyBlockedUntil) {
-    cosy = await synthesizeCosyVoice(speechText, g, seed || speechText);
+  if (String(process.env.TTS_COSYVOICE || '') === '1') {
+    const cosy = await synthesizeCosyVoice(speechText, g, seed || speechText);
     if (cosy) return cosy;
-    cosyBlockedUntil = Date.now() + 5 * 60_000;
   }
 
   const kokoro = await synthesizeKokoro(speechText, g, seed || speechText);
@@ -213,9 +215,6 @@ export async function synthesize(text, { lang = 'zh-CN', gender = 'female', seed
 
   return synthesizeGoogle(speechText, { lang, g });
 }
-
-/** CosyVoice 熔断到期时间（毫秒时间戳） */
-let cosyBlockedUntil = 0;
 
 let kokoroChecked = null;
 function kokoroAvailable() {
@@ -259,17 +258,18 @@ const COSY_FEMALE = [
 ];
 
 /** 硅基流动的 key：优先环境变量，其次复用视觉模型配置（同一个账号） */
+/*
+ * 云端合成只认「专属的 TTS key」，不再借用视觉配置。
+ *
+ * 原来这里会 fallback 到 effectiveVisionConfig() 的 apiKey ——
+ * 等于让配音偷偷依赖视觉那个 key。视觉 key 一失效，配音也跟着没了，
+ * 而且报错只有一行 401，根本看不出跟视觉有关。
+ * 现在只读 SILICONFLOW_API_KEY 这个独立变量，没配就不启用云端合成。
+ */
 function siliconflowConfig() {
   try {
     const envKey = String(process.env.SILICONFLOW_API_KEY || '').trim();
     if (envKey) return { baseUrl: 'https://api.siliconflow.cn/v1', apiKey: envKey };
-    const v = settingsSvc.effectiveVisionConfig();
-    if (v && v.apiKey && /siliconflow/i.test(String(v.baseUrl || ''))) {
-      return { baseUrl: String(v.baseUrl).replace(/\/+$/, ''), apiKey: v.apiKey };
-    }
-    if (v && v.apiKey && String(v.baseUrl || '').includes('siliconflow')) {
-      return { baseUrl: String(v.baseUrl).replace(/\/+$/, ''), apiKey: v.apiKey };
-    }
   } catch {
     /* ignore */
   }
