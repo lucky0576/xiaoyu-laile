@@ -39,7 +39,22 @@ export async function renderLogin(ctx, query) {
       await ctx.refreshMe();
       ui.hideLoading();
       ui.toast('微信登录成功', 'ok');
-      ctx.nav(query.redirect || '#/home');
+      /*
+       * 微信登录后引导补邮箱。
+       *
+       * 为什么要问：平台的核心触达是「邮件通知」（新项目、招投标、政策补贴），
+       * 而微信授权只给 openid，拿不到邮箱。
+       * 不问的话这批用户永远收不到通知 —— 等于白注册。
+       *
+       * 已经填过邮箱的直接跳过，不重复打扰。
+       */
+      const wxTarget = query.redirect || '#/home';
+      const wxHasEmail = Boolean((store.user || ctx.state.user || {}).email);
+      ctx.nav(
+        wxHasEmail
+          ? wxTarget
+          : `#/onboarding-email?redirect=${encodeURIComponent(wxTarget)}`,
+      );
       return { title: '登录', content: '<div class="page"></div>', noTab: true };
     } catch (err) {
       ui.hideLoading();
@@ -64,7 +79,14 @@ export async function renderLogin(ctx, query) {
       await ctx.refreshMe();
       ui.hideLoading();
       ui.toast(res.created ? '抖音账号已注册并登录' : '抖音登录成功', 'ok');
-      ctx.nav(query.redirect || '#/home');
+      // 同微信：没邮箱就去补，否则收不到任何通知
+      const dyTarget = query.redirect || '#/home';
+      const dyHasEmail = Boolean((store.user || ctx.state.user || {}).email);
+      ctx.nav(
+        dyHasEmail
+          ? dyTarget
+          : `#/onboarding-email?redirect=${encodeURIComponent(dyTarget)}`,
+      );
       return { title: '登录', content: '<div class="page"></div>', noTab: true };
     } catch (err) {
       ui.hideLoading();
@@ -209,21 +231,42 @@ export async function renderLogin(ctx, query) {
       </div>
 
       <div id="pane-wechat"${inWx ? '' : ' class="hide"'}>
-        ${wx.mp
-          ? `<button class="btn btn-primary btn-block" id="lg-wx">微信授权登录</button>
-             <div class="tiny dim mt8 center">已配置微信公众号，微信内打开将直接授权</div>`
-          : `<button class="btn btn-primary btn-block" id="lg-wx-demo">微信一键登录（演示）</button>
-             <div class="tiny dim mt8 center">当前为演示模式：点一下直接用演示账号登录（功能都能体验）；<br>配置 WECHAT_APP_ID / WECHAT_APP_SECRET 后自动走真实微信授权。</div>`}
-        ${wx.open ? `<button class="btn btn-block mt8" id="lg-wx-qr">PC 扫码登录</button>` : ''}
-        ${
-          wx.mp && !wx.open
-            ? `<button class="btn btn-block mt8" id="lg-wx-scan">微信扫码登录（手机扫）</button>
-               <div id="lg-wx-scan-box" class="hide mt12" style="text-align:center">
-                 <img id="lg-wx-scan-img" alt="微信扫码登录" style="width:180px;height:180px;display:inline-block;border:1px solid #e5e9f0;border-radius:10px">
-                 <div class="tiny dim mt8" id="lg-wx-scan-tip">请用手机微信扫一扫</div>
-               </div>`
-            : ''
-        }
+        ${(() => {
+          /*
+           * 微信面板的按钮顺序要分两种场景，不能一套排到底。
+           *
+           * 原来永远把「微信授权登录」放最上面。可 PC 浏览器不在微信环境里，
+           * 点它必然失败（微信提示「请在微信客户端打开链接」）；
+           * 真正能在电脑上用的「扫码登录」被压在第二个位置，
+           * 用户点完上面那个就以为「PC 不能微信登录」。
+           *
+           * 所以：微信内 → 授权登录当主按钮；电脑上 → 扫码当主按钮。
+           * 扫码中转只需公众号可用（wx.mp），不强依赖开放平台。
+           */
+          const qrHtml = wx.open
+            ? `<button class="btn ${inWx ? 'btn-outline mt8' : 'btn-primary'} btn-block" id="lg-wx-qr">微信扫码登录</button>
+               <div class="tiny dim mt8 center">用手机微信扫码，确认后电脑自动登录${
+                 wx.mp ? '（已接开放平台）' : ''
+               }</div>`
+            : wx.mp
+              ? `<button class="btn ${inWx ? 'btn-outline mt8' : 'btn-primary'} btn-block" id="lg-wx-scan">微信扫码登录</button>
+                 <div id="lg-wx-scan-box" class="hide mt12" style="text-align:center">
+                   <img id="lg-wx-scan-img" alt="微信扫码登录" style="width:200px;height:200px;display:inline-block;border:1px solid #e5e9f0;border-radius:10px;background:#fff">
+                   <div class="tiny dim mt8" id="lg-wx-scan-tip">${inWx ? '请用另一台设备的微信扫一扫' : '请用手机微信扫一扫，确认后电脑自动登录（5 分钟内有效）'}</div>
+                 </div>`
+              : '';
+          const authHtml = wx.mp
+            ? `<button class="btn ${inWx ? 'btn-primary' : 'btn-outline mt8'} btn-block" id="lg-wx">微信授权登录</button>
+               <div class="tiny dim mt8 center">${
+                 inWx
+                   ? '已在你手机微信里，点一下即可授权'
+                   : '此按钮需在微信内打开才有效，电脑上请用上面的扫码登录'
+               }</div>`
+            : `<button class="btn btn-primary btn-block" id="lg-wx-demo">微信一键登录（演示）</button>
+               <div class="tiny dim mt8 center">当前为演示模式：点一下直接用演示账号登录（功能都能体验）；<br>配置 WECHAT_APP_ID / WECHAT_APP_SECRET 后自动走真实微信授权。</div>`;
+          // 微信内：授权优先；电脑上：扫码优先
+          return inWx ? authHtml + qrHtml : qrHtml + authHtml;
+        })()}
       </div>
 
       <div id="pane-douyin" class="hide">
@@ -1691,6 +1734,161 @@ export async function renderMyRegistrations(ctx) {
     </div>
   </div>`;
   return { title: '我的报名', content: html, showBack: true, activeTab: 'me' };
+}
+
+/* ================================================================== */
+/* 微信登录后引导：补接收邮箱（已填则跳过）                              */
+/* ================================================================== */
+/*
+ * 为什么单独做一页：
+ *
+ * 微信授权只返回 openid / 昵称 / 头像，拿不到邮箱。
+ * 而平台的核心触达是邮件通知（新项目、招投标、政策补贴），
+ * 不问邮箱的话这批用户永远收不到任何通知 —— 注册了等于白注册。
+ *
+ * 所以微信/抖音登录成功后，若账号还没邮箱，先来这里填一次。
+ * 邮箱本身是选填（可跳过），但把「能得到什么」说清楚，转化率会高很多。
+ */
+export async function renderOnboardingEmail(ctx, query) {
+  if (!isLoggedIn()) {
+    ctx.nav('#/login');
+    return { title: '登录', content: '<div class="page"></div>', noTab: true };
+  }
+
+  const u = ctx.state.user || {};
+  if (u.email) {
+    // 已经有邮箱，直接放行（正常不会走到这里，双保险）
+    const t = (query && query.redirect) || '#/home';
+    ctx.nav(t.startsWith('#') ? t : `#${t}`);
+    return { title: '继续', content: '<div class="page"></div>', noTab: true };
+  }
+
+  const html = `<div class="page">
+    <div class="center" style="padding:28px 0 10px">
+      <div style="font-size:34px;line-height:1.2">📬</div>
+      <div class="strong" style="font-size:19px;margin-top:10px">留个邮箱，商机不错过</div>
+      <div class="tiny dim" style="max-width:320px;margin:8px auto 0;line-height:1.7">
+        微信没有给我们你的邮箱，所以暂时没法给你发通知。<br>
+        填一次，以后有匹配的项目、招投标、政策补贴会直接发到你邮箱。
+      </div>
+    </div>
+
+    <div class="card card-pad mt12">
+      <label class="row between" style="display:flex;align-items:baseline;gap:8px">
+        <span>接收邮箱 <span class="dim">（选填）</span></span>
+        <span class="tiny" style="color:var(--brand,#0b74ff);font-weight:400">您将接收到最新的商机资讯</span>
+      </label>
+      <input class="input" id="oe-email" type="email" inputmode="email"
+        autocomplete="email" placeholder="you@example.com">
+      <div class="row gap8 mt8">
+        <input class="input" id="oe-code" inputmode="numeric" maxlength="6" placeholder="6 位验证码" style="flex:1">
+        <button class="btn btn-outline" id="oe-send" type="button">获取验证码</button>
+      </div>
+      <div class="hint" id="oe-hint">不填也能正常使用；填了之后新项目、招投标、政策补贴会第一时间发到邮箱</div>
+    </div>
+
+    <button class="btn btn-primary btn-block mt16" id="oe-bind">保存并开始使用</button>
+    <button class="btn btn-ghost btn-block mt8" id="oe-skip">以后再说</button>
+    <div class="tiny dim center mt12" style="line-height:1.6">
+      随时可以在「资料与设置」里补填或更换
+    </div>
+  </div>`;
+
+  return {
+    title: '留个邮箱',
+    content: html,
+    showBack: false,
+    noTab: true,
+    async mount(root) {
+      const $ = (s) => root.querySelector(s);
+      const hint = $('#oe-hint');
+      let cooldown = 0;
+      let timer = 0;
+
+      const say = (text, color) => {
+        if (!hint) return;
+        hint.textContent = text;
+        hint.style.color = color || '';
+      };
+
+      const goHome = () => {
+        clearInterval(timer);
+        const redirect = (query && query.redirect) || '#/home';
+        ctx.nav(redirect.startsWith('#') ? redirect : `#${redirect}`);
+      };
+
+      $('#oe-send')?.addEventListener('click', async () => {
+        const btn = $('#oe-send');
+        const email = String($('#oe-email')?.value || '').trim();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+          return say('请输入正确的邮箱地址', '#c0392b');
+        }
+        if (cooldown > 0) return;
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '发送中…';
+        }
+        try {
+          const r = await service.emailBindSendCode(email);
+          const d = r?.data || r || {};
+          say(
+            d.mode === 'demo'
+              ? `验证码已生成：${d.demoCode}（未配置 SMTP，直接显示）`
+              : '验证码已发送，请查收邮件（含垃圾箱），5 分钟内有效',
+            '#0e8f5f',
+          );
+          cooldown = 60;
+          if (btn) btn.textContent = `${cooldown}s 后可重发`;
+          timer = setInterval(() => {
+            cooldown -= 1;
+            if (btn) btn.textContent = cooldown > 0 ? `${cooldown}s 后可重发` : '获取验证码';
+            if (cooldown <= 0) {
+              clearInterval(timer);
+              if (btn) btn.disabled = false;
+            }
+          }, 1000);
+        } catch (err) {
+          say(err.message || '发送失败', '#c0392b');
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '获取验证码';
+          }
+        }
+      });
+
+      $('#oe-bind')?.addEventListener('click', async () => {
+        const btn = $('#oe-bind');
+        const email = String($('#oe-email')?.value || '').trim();
+        const code = String($('#oe-code')?.value || '').trim();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+          return say('请输入正确的邮箱地址', '#c0392b');
+        }
+        if (!code) return say('请输入收到的验证码', '#c0392b');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '保存中…';
+        }
+        try {
+          const r = await service.emailBind({ email, code });
+          if (r?.user) store.user = r.user;
+          await ctx.refreshMe();
+          ui.toast('邮箱已保存，有商机就通知你', 'ok');
+          goHome();
+        } catch (err) {
+          say(err.message || '保存失败', '#c0392b');
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '保存并开始使用';
+          }
+        }
+      });
+
+      $('#oe-skip')?.addEventListener('click', () => {
+        ui.toast('可随时在「资料与设置」里补填', 'info');
+        goHome();
+      });
+    },
+  };
 }
 
 /* ================================================================== */

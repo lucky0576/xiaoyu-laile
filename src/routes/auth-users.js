@@ -870,18 +870,32 @@ export default function registerAuthUserRoutes(app) {
 
     const { code } = issueOtp({ target: email, purpose: 'bind', channel: 'email' });
     const tpl = mailTemplates().otp(code, '绑定邮箱');
+    /*
+     * 发信失败要区分两种原因，原来一律报「未配置 SMTP」是误导：
+     *   ① 真没配 SMTP   → sendMail 返回 mode='demo'（自己会写 outbox）
+     *   ② 配了但被拒    → sendMail 抛错（例：QQ 对不存在的地址回 550）
+     * 第 ② 种若照旧说「未配置」，运维会去查配置（其实没问题），
+     * 而真正原因是收件地址无效 —— 排查方向整个被带偏。
+     */
     let mailResult = { mode: 'demo' };
+    let sendError = '';
     try {
       mailResult = await sendMail({ to: email, ...tpl });
     } catch (err) {
-      console.error('[mail] 发送失败:', err.message);
+      sendError = String((err && err.message) || err);
+      console.error('[mail] 发送失败:', sendError);
     }
     return data(res, {
       ok: true,
       email,
       ttl: 300,
-      mode: mailResult.mode || 'demo',
-      ...(mailResult.mode === 'demo' ? { demoCode: code, tip: '未配置 SMTP，验证码直接返回' } : {}),
+      mode: sendError ? 'failed' : mailResult.mode || 'demo',
+      ...(sendError
+        ? { sendError, tip: `邮件发送失败：${sendError.slice(0, 80)}` }
+        : {}),
+      ...(!sendError && mailResult.mode === 'demo'
+        ? { demoCode: code, tip: '未配置 SMTP，验证码直接返回' }
+        : {}),
     });
   });
 

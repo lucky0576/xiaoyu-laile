@@ -682,6 +682,8 @@ async function resolveView({ segs, query }) {
       return viewsAccount.renderMyRegistrations(ctx, query);
     case 'onboarding':
       return viewsAccount.renderOnboarding(ctx, query);
+    case 'onboarding-email':
+      return viewsAccount.renderOnboardingEmail(ctx, query);
     case 'profile':
       return viewsAccount.renderProfile(ctx, query);
     case 'qualification':
