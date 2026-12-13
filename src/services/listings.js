@@ -1135,7 +1135,15 @@ export async function regenerateAI(id, user, { text, files } = {}) {
     hasQualification: user.qualification?.status === 'approved',
     extraText: '',
   };
-  const [titles, analysis] = await Promise.all([ai.generateTitles(input), ai.analyzeProject(input)]);
+  /*
+   * 这里用 full 档：regenerateAI 是用户主动点「重新分析」，
+   * 详情页的风险提示 / 建议补充就靠它产出，要完整。
+   * 发布流程（createListing / /api/ai/preview）用默认的 fast 档，避免让用户干等 20 多秒。
+   */
+  const [titles, analysis] = await Promise.all([
+    ai.generateTitles(input),
+    ai.analyzeProject(input, { mode: 'full' }),
+  ]);
   return listings().update(id, {
     ai: {
       titles: { main: titles.title, subtitle: titles.subtitle, alternatives: titles.alternatives || [], source: titles.source },

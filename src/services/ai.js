@@ -1235,7 +1235,7 @@ ${factLines}
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: reduceUser },
       ],
-      { json: true, temperature: 0.3, maxTokens: 2600 },
+      { json: true, temperature: 0.3, maxTokens: mode === 'fast' ? 900 : 2600 },
     );
     const parsed = extractJson(raw);
     if (!parsed || (!parsed.digest && !parsed.points)) {
@@ -2253,20 +2253,37 @@ export async function writeNews({ source = '', hint = '', sourceName = '' } = {}
   }
 }
 
-export async function analyzeProject(input) {
+export async function analyzeProject(input, opts = {}) {
   const local = await localAnalyze(input);
   if (!aiConfigured()) return local;
 
   const fileText = String(input.fileText || '').slice(0, 20000);
   const fileList = (input.files || []).map((f) => `${f.name}（${f.kind}）`).join('、');
-  const user = `请对下面这条【${input.categoryName || '项目'}】信息做结构化解析与可靠性评估。
+  /*
+   * 两档解析：
+   *   mode='fast'（默认）给发布流程用 —— 只产出发布当场要用的字段
+   *   mode='full'        完整报告 —— 多出风险点、建议补充、封面建议
+   *
+   * 为什么要分档：发布时用户正在页面等，full 档实测 19~33 秒。
+   * 行业 / 城市 / 类型 / 摘要 / 评分这些发布必需项 fast 全都有；
+   * 省掉的是「风险点」「建议补充」「封面建议」这类事后才看的分析，
+   * 而且它们为空时代码会回落到本地规则引擎的文案，页面不会开天窗。
+   */
+  const mode = opts && opts.mode === 'full' ? 'full' : 'fast';
 
+  const shared = `
 ${input.digest ? `资料汇总（第一步已完成，优先以此为准）：\n"""${String(input.digest).slice(0, 3000)}"""\n` : ''}
 原始正文：
 """${String(input.text || '').slice(0, 6000)}"""
 ${fileText ? `\n附件提取内容：\n"""${fileText}"""` : ''}
 ${fileList ? `\n附件清单：${fileList}` : ''}
-${input.company ? `\n发布方企业：${input.company}` : ''}
+${input.company ? `\n发布方企业：${input.company}` : ''}`;
+
+  const cat = input.categoryName || '项目';
+
+  const user = mode === 'full'
+    ? `请对下面这条【${cat}】信息做结构化解析与可靠性评估。
+${shared}
 
 评估维度：信息完整度（主体、金额、地点、周期、交易结构、回报方式）、商业合理性、合规风险（承诺保本/资金盘/虚拟币/前置费用等）、可执行性。
 
@@ -2280,6 +2297,19 @@ ${input.company ? `\n发布方企业：${input.company}` : ''}
  "types":[{"id":"","name":""}],
  "keywords":["关键词"],
  "coverSuggestion":{"reason":"建议用什么图做主图"}
+}`
+    : `请对下面这条【${cat}】信息做快速结构化解析（要快，不要展开分析）。
+${shared}
+
+只输出如下 JSON，不要解释，不要多余字段：
+{
+ "summary":"80字以内，说清是什么项目、体量、合作方式",
+ "industries":[{"id":"","name":""}],
+ "subs":[{"id":"","name":"","industryId":""}],
+ "cities":[{"id":"","name":"","province":""}],
+ "types":[{"id":"","name":""}],
+ "keywords":["3-5个关键词"],
+ "reliability":{"score":0-100,"level":"high|good|medium|low","label":"中文评级","findings":["最关键的一条"],"risks":["最关键的一条"]}
 }`;
 
   try {
