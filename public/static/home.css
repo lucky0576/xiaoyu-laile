@@ -4941,3 +4941,193 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
   .hero-ai-stat { border-right: none; padding-right: 20px; margin-right: 0; }
   .hero-ai-signup .hs-btn { width: 100%; justify-content: center; }
 }
+
+/* ==================================================================
+   丽水经开区招商专题页（#/lishui）
+   类名统一 ls- 前缀，避免和首页的 home-/aw-/hz- 撞
+   ================================================================== */
+.ls-page { padding-bottom: 28px; }
+
+.ls-hero {
+  background: linear-gradient(135deg, #0b4f8a 0%, #12719e 55%, #17a3a3 100%);
+  color: #fff;
+  border-radius: 16px;
+  padding: 22px 18px 20px;
+  margin-bottom: 8px;
+}
+.ls-hero-badge {
+  display: inline-block;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  margin-bottom: 12px;
+}
+.ls-hero-t { font-size: 24px; font-weight: 800; margin: 0 0 8px; letter-spacing: 0.5px; }
+.ls-hero-sub { font-size: 13px; opacity: 0.9; margin-bottom: 12px; }
+.ls-hero-keys { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.ls-hero-keys span {
+  font-size: 12.5px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+.ls-hero-d { font-size: 13px; line-height: 1.75; opacity: 0.92; }
+.ls-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 16px 0 14px;
+}
+.ls-hero-stats > div {
+  background: rgba(255, 255, 255, 0.13);
+  border-radius: 10px;
+  padding: 9px 4px;
+  text-align: center;
+}
+.ls-hero-stats b { display: block; font-size: 17px; font-weight: 800; }
+.ls-hero-stats span { display: block; font-size: 11px; opacity: 0.85; margin-top: 2px; }
+.ls-hero-cta { display: flex; gap: 8px; flex-wrap: wrap; }
+.ls-hero-cta .btn { flex: 1; min-width: 132px; }
+
+.ls-h2 {
+  font-size: 17px;
+  font-weight: 800;
+  margin: 22px 0 10px;
+  padding-left: 10px;
+  border-left: 4px solid var(--brand, #0b74ff);
+  line-height: 1.2;
+}
+
+.ls-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 720px) { .ls-grid { grid-template-columns: 1fr 1fr; } }
+
+.ls-card {
+  background: #fff;
+  border: 1px solid #e6ecf5;
+  border-radius: 12px;
+  padding: 14px;
+}
+.ls-card-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ls-card-ico { font-size: 18px; }
+.ls-card-n { font-size: 16px; font-weight: 800; color: #16202e; }
+.ls-card-pos { font-size: 12.5px; color: #5b6b82; margin-bottom: 10px; }
+.ls-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.ls-badge {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #eef5ff;
+  color: #1c5fb0;
+  border: 1px solid #d8e6fb;
+}
+.ls-ul { margin: 0; padding-left: 18px; }
+.ls-ul li { font-size: 13px; line-height: 1.8; color: #35404f; }
+.ls-target {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #e6ecf5;
+  font-size: 12.5px;
+  color: #0e7a52;
+  line-height: 1.7;
+}
+.ls-target b { color: #16202e; margin-right: 6px; }
+
+.ls-list { display: flex; flex-direction: column; gap: 8px; }
+.ls-row {
+  display: flex;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid #e6ecf5;
+  border-radius: 10px;
+  padding: 11px 13px;
+}
+.ls-row-ico { font-size: 18px; line-height: 1.4; }
+.ls-row-body { font-size: 13px; line-height: 1.75; color: #35404f; }
+.ls-row-body b { display: block; color: #16202e; margin-bottom: 2px; }
+
+.ls-money {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.ls-money-item {
+  background: #f5f9ff;
+  border: 1px solid #dfeaf8;
+  border-radius: 10px;
+  padding: 10px 6px;
+  text-align: center;
+}
+.ls-money-item b { display: block; font-size: 15px; font-weight: 800; color: #0b4f8a; }
+.ls-money-item span { display: block; font-size: 11px; color: #5b6b82; margin-top: 3px; }
+
+/* ---- 招商大使 ---- */
+.ls-amb {
+  margin-top: 26px;
+  border-radius: 16px;
+  padding: 18px 14px 16px;
+  background: linear-gradient(180deg, #fff7ed 0%, #fffdf8 100%);
+  border: 1px solid #f7dcb4;
+}
+.ls-amb-tag {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #9a5b00;
+  background: #ffe7c2;
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+.ls-amb-t { font-size: 21px; font-weight: 800; margin: 8px 0 6px; color: #4a2c00; }
+.ls-amb-d { font-size: 13px; line-height: 1.75; color: #6b5230; }
+.ls-progress { margin-top: 12px; }
+.ls-progress-bar {
+  height: 9px;
+  border-radius: 999px;
+  background: #ffe7c2;
+  overflow: hidden;
+}
+.ls-progress-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #ef7c1a);
+  transition: width 0.4s ease;
+}
+.ls-progress-txt { font-size: 12.5px; color: #7a5a24; margin-top: 6px; }
+.ls-progress-txt b { color: #b45309; }
+
+.ls-three { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+@media (min-width: 720px) { .ls-three { grid-template-columns: repeat(3, 1fr); } }
+.ls-col { background: #fff; border: 1px solid #f0e2cb; border-radius: 12px; padding: 12px 14px; }
+.ls-col-t { font-size: 14px; font-weight: 800; color: #4a2c00; margin-bottom: 8px; }
+
+.ls-form { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 720px) { .ls-form { grid-template-columns: 1fr 1fr; } }
+.ls-field label {
+  display: block;
+  font-size: 12.5px;
+  color: #4b5769;
+  margin-bottom: 4px;
+}
+.ls-field label i { color: #d64545; font-style: normal; }
+.ls-field .input, .ls-field textarea.input { width: 100%; }
+
+/* 政府招商列表页 → 专题页 的入口横幅 */
+.ls-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(135deg, #0b4f8a, #17a3a3);
+  color: #fff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  text-decoration: none;
+}
+.ls-banner-ico { font-size: 22px; }
+.ls-banner-body { flex: 1; min-width: 0; }
+.ls-banner-body b { display: block; font-size: 14.5px; font-weight: 800; margin-bottom: 3px; }
+.ls-banner-body span { display: block; font-size: 11.5px; opacity: 0.9; line-height: 1.5; }
+.ls-banner-go { font-size: 12.5px; opacity: 0.95; white-space: nowrap; }

@@ -1469,7 +1469,25 @@ export async function renderList(ctx, params) {
     return `#/list/${category}${parts.length ? `?${parts.join('&')}` : ''}`;
   };
 
+  /*
+   * 政府招商分类顶部挂一条专题入口。
+   * 列表页解决「有哪些招商信息」，专题页解决「这个园区怎么样、怎么对接」，
+   * 想深入了解园区的人不用再去翻公众号。
+   */
+  const investBanner =
+    category === 'invest'
+      ? `<a class="ls-banner" href="#/lishui">
+          <span class="ls-banner-ico">🏭</span>
+          <span class="ls-banner-body">
+            <b>丽水经济技术开发区 · 招商专题</b>
+            <span>半导体 · 健康医药 · 成套装备 · 新材料 ｜ 全国招募招商大使 100 人</span>
+          </span>
+          <span class="ls-banner-go">进入 ›</span>
+        </a>`
+      : '';
+
   const html = `<div class="page">
+    ${investBanner}
     <div class="row between mb12">
       <h2 style="font-size:19px">${categoryIcon(category)} ${ui.esc(name)}信息</h2>
       <div class="row gap8" style="align-items:center">

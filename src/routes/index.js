@@ -26,6 +26,7 @@ import registerGeoRoutes from './geo.js';
 import registerMpRoutes from './mp.js';
 import registerTrainingRoutes from './training.js';
 import registerSupplierRoutes from './suppliers.js';
+import registerAmbassadorRoutes from './ambassador.js';
 
 export default function registerRoutes(app) {
   registerCoreRoutes(app);
@@ -52,6 +53,7 @@ export default function registerRoutes(app) {
   registerGeoRoutes(app);
   registerTrainingRoutes(app);
   registerSupplierRoutes(app);
+  registerAmbassadorRoutes(app);
   registerMpRoutes(app);
   return app;
 }
