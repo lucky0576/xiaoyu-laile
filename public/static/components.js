@@ -106,6 +106,12 @@ export function itemHtml(l) {
   </a>`;
 }
 
+/*
+ * 分类名与图标的本地映射。
+ * 注意：taxonomy 里已有一份权威定义（CATEGORIES），这里是为纯函数准备的副本。
+ * 新增分类时两处都要改，否则列表标题会退化成「信息信息」
+ * （曾踩过：加了政府招商，页面标题显示成「信息信息」）。
+ */
 const CATEGORY_ICONS = {
   project: '📁',
   bounty: '🎯',
@@ -113,6 +119,7 @@ const CATEGORY_ICONS = {
   trade: '🤝',
   tech: '🔬',
   bidding: '🏛️',
+  invest: '🏭',
   subsidy: '💰',
   coach: '🧑‍🏫',
   contest: '🏆',
@@ -126,6 +133,7 @@ const CATEGORY_NAMES = {
   trade: '贸易',
   tech: '科技成果转化',
   bidding: '招投标',
+  invest: '政府招商',
   subsidy: '创业补贴',
   coach: '辅导',
   contest: '赛事',

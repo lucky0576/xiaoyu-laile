@@ -672,6 +672,7 @@ export async function renderHome(ctx, query) {
         ['event', '活动', '🎪'],
         ['trade', '贸易', '🤝'],
         ['tech', '成果', '🔬'],
+        ['invest', '招商', '🏭'],
         ['subsidy', '补贴', '💰'],
         ['coach', '辅导', '🧑‍🏫'],
         ['contest', '赛事', '🏆'],

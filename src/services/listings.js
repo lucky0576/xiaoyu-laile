@@ -10,7 +10,7 @@ import notifySvc from './notify.js';
 import hub from './hub.js';
 import { aggregateText, pickCover, filePublic, listFiles, looksLikeDocImage } from './files.js';
 import { normalizeFileSecret, fileSecretPublic } from './filesecure.js';
-import { CATEGORIES, CITIES, PIPELINE_STAGES, PROJECT_TYPES, BOUNTY_TYPES, TRADE_TYPES, EVENT_TYPES, BIDDING_TYPES, BUSINESS_TERM_FIELDS } from '../data/taxonomy.js';
+import { CATEGORIES, CITIES, PIPELINE_STAGES, PROJECT_TYPES, BOUNTY_TYPES, TRADE_TYPES, EVENT_TYPES, BIDDING_TYPES, INVEST_TYPES, BUSINESS_TERM_FIELDS } from '../data/taxonomy.js';
 import { maskContacts } from '../lib/contact-mask.js';
 import { bidStage } from './bid-stage.js';
 import contentGuard from './content-guard.js';
@@ -21,13 +21,37 @@ const shares = () => db.collection('shares');
 const registrations = () => db.collection('registrations');
 const users = () => db.collection('users');
 
-export const CATEGORY_IDS = ['project', 'subsidy', 'coach', 'contest', 'bounty', 'event', 'trade', 'tech', 'bidding'];
+/*
+ * 允许创建的分类白名单。
+ * 这里是硬编码数组，不是从 CATEGORIES 推出来的 ——
+ * 新增分类时两处都要改，否则创建会静默退回 'project'
+ * （曾踩过：taxonomy 加了分类，创建出来还是「项目」）。
+ */
+export const CATEGORY_IDS = [
+  'project',
+  'subsidy',
+  'coach',
+  'contest',
+  'bounty',
+  'event',
+  'trade',
+  'tech',
+  'bidding',
+  'invest',
+];
 
 export function categoryName(id) {
   return CATEGORIES.find((c) => c.id === id)?.name || '信息';
 }
 
-const TYPE_POOLS = { project: PROJECT_TYPES, bounty: BOUNTY_TYPES, trade: TRADE_TYPES, event: EVENT_TYPES, bidding: BIDDING_TYPES };
+const TYPE_POOLS = {
+  project: PROJECT_TYPES,
+  bounty: BOUNTY_TYPES,
+  trade: TRADE_TYPES,
+  event: EVENT_TYPES,
+  bidding: BIDDING_TYPES,
+  invest: INVEST_TYPES,
+};
 
 /**
  * 解析类型：先按 id 精确匹配，再按中文名匹配，最后原样保留。
