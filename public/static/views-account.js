@@ -165,10 +165,15 @@ export async function renderLogin(ctx, query) {
         </div>
 
         <div class="field">
-          <label>接收邮箱 <span class="dim">（选填）</span></label>
+          <label class="row between" style="display:flex;align-items:baseline;gap:8px">
+            <span>接收邮箱 <span class="dim">（选填）</span></span>
+            <span class="tiny" style="color:var(--brand,#0b74ff);font-weight:400">
+              您将接收到最新的商机资讯
+            </span>
+          </label>
           <input class="input" id="lg-notify-email" type="email" inputmode="email"
-            autocomplete="email" placeholder="填了能收到新项目与政策提醒">
-          <div class="hint">不填也能正常登录；填了之后新项目、关注动态会同时发到邮箱</div>
+            autocomplete="email" placeholder="you@example.com">
+          <div class="hint">不填也能正常登录</div>
         </div>
 
         <label class="remember-row">

@@ -3188,25 +3188,39 @@ const removedFileIds = new Set();
             return;
           }
 
-          // 格式正确：正文还空着时，给一个直接抓取的入口
+          /*
+           * 格式正确时：
+           *   · 永远给「预览原文」—— 发布前核对内容时不用自己去地址栏粘一遍
+           *   · 正文还空着时再加「顺手抓取正文」，省得上去重粘
+           */
           const bodyEmpty = !String($('#pub-text')?.value || '').trim();
-          if (bodyEmpty) {
-            hint.innerHTML =
-              '✅ 链接格式正确 · 正文还空着，'
-              + '<a href="javascript:;" id="pub-link-fetch" style="color:var(--brand,#0b74ff)">顺手抓取正文</a>';
-            hint.style.color = '#0e8f5f';
-            hint.querySelector('#pub-link-fetch')?.addEventListener('click', () => {
-              const src = $('#pub-url-src');
-              if (src) {
-                src.value = linkEl.value.trim();
-                src.scrollIntoView({ block: 'center' });
-              }
-              $('#pub-url-import')?.click();
-            });
-          } else {
-            hint.textContent = '✅ 链接格式正确';
-            hint.style.color = '#0e8f5f';
-          }
+          const navLink =
+            '<a href="javascript:;" id="pub-link-preview" '
+            + 'style="color:var(--brand,#0b74ff)">预览原文 ›</a>';
+          const fetchLink =
+            '<a href="javascript:;" id="pub-link-fetch" '
+            + 'style="color:var(--brand,#0b74ff)">顺手抓取正文</a>';
+          hint.innerHTML =
+            '✅ 链接格式正确 · ' + navLink + (bodyEmpty ? ' · 正文还空着，' + fetchLink : '');
+          hint.style.color = '#0e8f5f';
+
+          hint.querySelector('#pub-link-preview')?.addEventListener('click', () => {
+            const u = linkEl.value.trim();
+            if (!/^https?:\/\//i.test(u)) return;
+            // 过一遍 safeUrl，避免 javascript: 之类被当成地址打开
+            const safe = ui.safeUrl ? ui.safeUrl(u) : u;
+            if (!safe) return ui.toast('这个链接不能打开', 'err');
+            window.open(safe, '_blank', 'noopener,noreferrer');
+          });
+
+          hint.querySelector('#pub-link-fetch')?.addEventListener('click', () => {
+            const src = $('#pub-url-src');
+            if (src) {
+              src.value = linkEl.value.trim();
+              src.scrollIntoView({ block: 'center' });
+            }
+            $('#pub-url-import')?.click();
+          });
         };
 
         linkEl.addEventListener('input', () => checkLink());
@@ -4402,12 +4416,40 @@ const removedFileIds = new Set();
               );
             }
             if (box) {
+              /*
+               * 结果卡片：标题旁给「预览原文」，正文超过 400 字给「展开全文」。
+               * 发布前最需要核对的两件事就是「原文对不对」和「正文抓全没有」，
+               * 都放在这里，不用再跳出去看。
+               */
+              const previewUrl = ui.safeUrl ? ui.safeUrl(r.url || url) : (r.url || url);
+              const hasMore = (r.text || '').length > 400;
               box.innerHTML = `<div class="url-import-result">
-                <div class="uir-head">📄 ${ui.esc(r.title || '已导入')}</div>
-                <div class="uir-body">${ui.esc((r.text || '').slice(0, 400))}${(r.text || '').length > 400 ? ' …' : ''}</div>
+                <div class="uir-head">
+                  📄 ${ui.esc(r.title || '已导入')}
+                  ${previewUrl ? `<a href="${ui.esc(previewUrl)}" target="_blank" rel="noopener noreferrer nofollow"
+                    style="font-weight:400;font-size:12px;margin-left:8px;color:var(--brand,#0b74ff)">预览原文 ›</a>` : ''}
+                </div>
+                <div class="uir-body">${ui.esc((r.text || '').slice(0, 400))}${hasMore ? ' …' : ''}</div>
+                ${hasMore ? `<div class="mt6"><a href="javascript:;" id="uir-toggle"
+                  style="font-size:12px;color:var(--brand,#0b74ff)">展开全文（共 ${r.chars} 字）</a></div>
+                  <div id="uir-full" class="hide" style="margin-top:8px;max-height:320px;overflow:auto;white-space:pre-wrap;font-size:13px;line-height:1.7;color:var(--ink-2,#4b5563)">${ui.esc(r.text || '')}</div>` : ''}
                 <div class="uir-foot">共 ${r.chars} 字${r.rawChars && r.rawChars > r.chars ? `（已滤掉 ${r.rawChars - r.chars} 字广告/联系方式）` : ''}${addedImgs ? ` · ${addedImgs} 张图片已加入附件` : ''} · 来自 ${ui.esc(r.host || '')}</div>
               </div>`;
             }
+            // 「展开全文」切换
+            const toggle = box?.querySelector('#uir-toggle');
+            const full = box?.querySelector('#uir-full');
+            toggle?.addEventListener('click', () => {
+              const open = !full?.classList.contains('hide');
+              if (open) {
+                full?.classList.add('hide');
+                toggle.textContent = `展开全文（共 ${r.chars} 字）`;
+              } else {
+                full?.classList.remove('hide');
+                toggle.textContent = '收起';
+              }
+            });
+
             ui.toast('链接已解析', 'ok');
           } catch (err) {
             say(err.message || '抓取失败', '#c0392b');
