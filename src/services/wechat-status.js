@@ -161,7 +161,23 @@ export async function getAccountVerify() {
       `https://api.weixin.qq.com/cgi-bin/account/getaccountbasicinfo?access_token=${token}`,
     );
     const d = await res.json();
-    const accountType = d.account_type === 1 ? '服务号' : d.account_type === 0 ? '订阅号' : '未知';
+    /*
+     * account_type 枚举（微信官方定义，2026-12-13 用两个真实账号核对过）：
+     *   0 = 订阅号
+     *   1 = 由历史老帐号升级后的订阅号
+     *   2 = 服务号
+     *
+     * 老代码写成「1 → 服务号、0 → 订阅号、其余未知」，
+     * 于是真实的服务号（account_type=2）落进「未知」分支，
+     * webAuthAvailable 随之判定失败 —— 微信认证都通过了，登录按钮还是被禁用。
+     * 实测踩到：wx459bd0c44dac2d28 已认证服务号，平台却显示 accountType=未知。
+     */
+    const accountType =
+      d.account_type === 2
+        ? '服务号'
+        : d.account_type === 0 || d.account_type === 1
+          ? '订阅号'
+          : '未知';
     const verified = Boolean(d.wx_verify_info && d.wx_verify_info.qualification_verify);
     const r = {
       configured: true,
