@@ -5262,3 +5262,150 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
   line-height: 1.7;
 }
 .ls-drama-foot span { flex: 1; min-width: 180px; }
+
+/* ---- 专题页：配图 ---- */
+.ls-card-img {
+  height: 120px;
+  border-radius: 10px;
+  background-size: cover;
+  background-position: center;
+  background-color: #eef3fa;
+  margin-bottom: 10px;
+}
+.ls-photo-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ls-photo {
+  display: flex;
+  align-items: flex-end;
+  height: 110px;
+  border-radius: 10px;
+  background-size: cover;
+  background-position: center;
+  background-color: #eef3fa;
+  text-decoration: none;
+  overflow: hidden;
+  position: relative;
+}
+.ls-photo span {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.62));
+}
+.ls-photo-wide {
+  display: flex;
+  align-items: flex-end;
+  height: 130px;
+  border-radius: 12px;
+  background-size: cover;
+  background-position: center;
+  background-color: #eef3fa;
+  margin-top: 10px;
+  overflow: hidden;
+}
+.ls-photo-wide span {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+}
+.ls-photo-inline {
+  height: 118px;
+  border-radius: 10px;
+  background-size: cover;
+  background-position: center;
+  background-color: #eef3fa;
+  margin-bottom: 10px;
+}
+
+/* ---- 专题页：招商政策 ---- */
+.ls-policy { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 720px) { .ls-policy { grid-template-columns: 1fr 1fr; } }
+.ls-policy-item {
+  background: #fff;
+  border: 1px solid #e6ecf5;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.ls-policy-h { font-size: 14px; font-weight: 800; color: #16202e; margin-bottom: 6px; }
+.ls-policy-b { font-size: 12.8px; line-height: 1.8; color: #4b5769; }
+.ls-policy-b b { color: #0b4f8a; }
+
+/* ---- 专题页：提示框 ---- */
+.ls-note {
+  margin-top: 10px;
+  background: #fffaf0;
+  border: 1px solid #f5e2bd;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.85;
+  color: #7a5a24;
+}
+.ls-note b { color: #8a5a00; }
+.ls-note > b:first-child { display: block; margin-bottom: 4px; font-size: 13px; }
+
+/* ---- 专题页：地块与厂房 ---- */
+.ls-plots { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 720px) { .ls-plots { grid-template-columns: 1fr 1fr; } }
+.ls-plot {
+  display: block;
+  background: #fff;
+  border: 1px solid #e6ecf5;
+  border-radius: 12px;
+  padding: 12px 14px;
+  text-decoration: none;
+}
+.ls-plot-tag {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #eaf6ee;
+  color: #0e7a52;
+  border: 1px solid #cfeada;
+  margin-bottom: 6px;
+}
+.ls-plot b {
+  display: block;
+  font-size: 13.5px;
+  color: #16202e;
+  line-height: 1.6;
+  margin-bottom: 4px;
+}
+.ls-plot-meta { font-size: 11.5px; color: #7b8aa0; }
+
+/* ---- 专题页：落地流程 ---- */
+.ls-steps { display: flex; flex-direction: column; gap: 8px; }
+.ls-step {
+  display: flex;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid #e6ecf5;
+  border-radius: 10px;
+  padding: 11px 13px;
+  position: relative;
+}
+.ls-step-no {
+  flex: 0 0 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #0b4f8a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ls-step-body { flex: 1; min-width: 0; }
+.ls-step-body b { display: block; font-size: 13.5px; color: #16202e; margin-bottom: 2px; }
+.ls-step-body span { display: block; font-size: 12.5px; color: #5b6b82; line-height: 1.7; }

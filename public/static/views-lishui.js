@@ -80,6 +80,31 @@ const INDUSTRIES = [
  * 园区知名企业与科研平台。
  * 全部取自园区官方介绍材料里点名提到的对象，没有做「据说」「知名企业云集」这类虚写。
  */
+/*
+ * 产业配图：从园区官方介绍 PDF 里抽出来的实景照片与效果图，
+ * 已缩放到宽 1400、JPEG 质量 82，放在 public/static/lishui/。
+ * 每张的来源页记在注释里，便于以后核对。
+ */
+const IMG = {
+  hero: '/static/lishui/hero-panorama.jpg',      // PDF 第 4 页：园区全景（城市与山地）
+  aerial: '/static/lishui/park-aerial.jpg',      // 第 11 页：山间城市航拍
+  semi: '/static/lishui/ind-semi.jpg',           // 第 10 页：特色半导体新产业平台入口
+  med: '/static/lishui/ind-med.jpg',             // 第 18 页：健康医药建筑群效果图
+  equip: '/static/lishui/ind-equip.jpg',         // 第 17 页：工业机器人车间实景
+  equipPark: '/static/lishui/equip-park.jpg',    // 第 15 页：滚动功能部件产业园效果图
+  mat: '/static/lishui/ind-mat.jpg',             // 第 16 页：工业园区厂区航拍
+  air: '/static/lishui/traffic-air.jpg',         // 第 6 页：机场飞机降落
+  hsr: '/static/lishui/traffic-hsr.jpg',         // 第 5 页：高铁效果图
+  service: '/static/lishui/service-center.jpg', // 第 21 页：产业创新服务中心
+};
+
+const IND_IMG = {
+  semi: IMG.semi,
+  med: IMG.med,
+  equip: IMG.equip,
+  mat: IMG.mat,
+};
+
 const ENTERPRISES = [
   {
     group: '半导体',
@@ -205,6 +230,7 @@ export async function renderLishui(ctx) {
   let lives = [];
   let shorts = [];
   let dramas = [];
+  let plots = [];
   try {
     const [lv, sh, dr] = await Promise.all([
       api.get('/api/feeds', { type: 'live', q: '丽水', limit: 6 }).catch(() => ({ items: [] })),
@@ -225,6 +251,22 @@ export async function renderLishui(ctx) {
     lives = (lv.items || []).filter(zsHit);
     shorts = (sh.items || []).filter(zsHit);
     dramas = dr.items || [];
+
+    /*
+     * 地块与厂房：从「政府招商」分类里取 land / plant 两类。
+     * 没有就如实显示空态 —— 面积、价格、位置这些必须由园区发布，
+     * 平台不能凭空编（编出来企业真来看地就砸了）。
+     */
+    try {
+      const pr = await api.get('/api/listings', {
+        category: 'invest',
+        status: 'published',
+        pageSize: 30,
+      });
+      plots = (pr.items || []).filter((x) => x.type === 'land' || x.type === 'plant');
+    } catch {
+      /* 忽略 */
+    }
   } catch {
     /* 拿不到内容不影响页面主体 */
   }
@@ -278,6 +320,7 @@ export async function renderLishui(ctx) {
 
   const indHtml = INDUSTRIES.map(
     (i) => `<div class="ls-card">
+      <div class="ls-card-img" style="background-image:url('${IND_IMG[i.id] || ''}')"></div>
       <div class="ls-card-h">
         <span class="ls-card-ico">${i.icon}</span>
         <span class="ls-card-n">${ui.esc(i.name)}</span>
@@ -290,7 +333,7 @@ export async function renderLishui(ctx) {
   ).join('');
 
   const html = `<div class="page ls-page">
-    <div class="ls-hero">
+    <div class="ls-hero" style="background-image:linear-gradient(135deg,rgba(8,58,102,.93) 0%,rgba(16,104,148,.87) 55%,rgba(20,150,150,.82) 100%),url('${IMG.hero}');background-size:cover;background-position:center">
       <div class="ls-hero-badge">🏭 国家级经济技术开发区</div>
       <h1 class="ls-hero-t">丽水经济技术开发区</h1>
       <div class="ls-hero-sub">浙西南中心城市 ·「一脉三城」战略中的智创南城</div>
@@ -325,13 +368,116 @@ export async function renderLishui(ctx) {
         </div>`,
       ).join('')}
     </div>
+    <div class="ls-photo-row">
+      <a class="ls-photo" href="javascript:;" style="background-image:url('${IMG.hsr}')" data-photo="${IMG.hsr}">
+        <span>高铁：1.5 小时到杭州</span>
+      </a>
+      <a class="ls-photo" href="javascript:;" style="background-image:url('${IMG.air}')" data-photo="${IMG.air}">
+        <span>丽水机场 2025 年 7 月通航</span>
+      </a>
+    </div>
 
     <h2 class="ls-h2">资金与要素保障</h2>
     <div class="ls-money">
       ${MONEY.map((m) => `<div class="ls-money-item"><b>${ui.esc(m.k)}</b><span>${ui.esc(m.v)}</span></div>`).join('')}
     </div>
+    <div class="ls-photo-wide" style="background-image:url('${IMG.aerial}')">
+      <span>丽水经开区 · 山水之间的产业新城</span>
+    </div>
     <div class="card card-pad mt12">
+      <div class="ls-photo-inline" style="background-image:url('${IMG.service}')"></div>
       <ul class="ls-ul">${SUPPORT.map((x) => `<li>${ui.esc(x)}</li>`).join('')}</ul>
+    </div>
+
+    <h2 class="ls-h2">招商政策与要素支持</h2>
+    <div class="ls-policy">
+      <div class="ls-policy-item">
+        <div class="ls-policy-h">💰 基金支持</div>
+        <div class="ls-policy-b">
+          30 亿元绿色产业母基金，下设 10 支子基金，总规模 <b>86.82 亿元</b>；
+          母基金已签约 32 个项目，协议总投资约 42.88 亿元，撬动社会资本近 300 亿元。
+        </div>
+      </div>
+      <div class="ls-policy-item">
+        <div class="ls-policy-h">🏭 用地与厂房</div>
+        <div class="ls-policy-b">
+          土地储备充足，可满足各类产业项目用地需求；标准厂房、定制厂房可按项目需求对接
+          （详见下方「地块与厂房资源」）。
+        </div>
+      </div>
+      <div class="ls-policy-item">
+        <div class="ls-policy-h">🌏 产业飞地</div>
+        <div class="ls-policy-b">
+          在宁波、上海布局产业飞地，为企业在长三角拓展市场、对接资源提供便利。
+        </div>
+      </div>
+      <div class="ls-policy-item">
+        <div class="ls-policy-h">🎓 人才与产教</div>
+        <div class="ls-policy-b">
+          引进丽水市首家技师学院；成立全国技工院校首家全产业半导体工匠学院；
+          创成全省首批「产教融合示范基地」，可对接技能人才定向培养。
+        </div>
+      </div>
+    </div>
+    <div class="ls-note">
+      <b>关于具体价格与补贴</b>
+      土地出让价格、税收优惠、设备与装修补贴等标准，由园区按产业方向、投资强度、
+      用地规模「一事一议」。<b>本页不列具体数字</b> —— 政策口径以园区正式文件为准，
+      页面写死容易与文件不一致，反而误导企业。需要正式政策文件或落地测算，
+      请通过页面底部「对接方式」向园区索取。
+    </div>
+
+    <h2 class="ls-h2">地块与厂房资源</h2>
+    ${
+      plots.length
+        ? `<div class="ls-plots">${plots
+            .map(
+              (x) => `<a class="ls-plot" href="#/detail/${ui.esc(x.id)}">
+                <span class="ls-plot-tag">${ui.esc(x.typeName || '地块厂房')}</span>
+                <b>${ui.esc(String(x.title || '').slice(0, 34))}</b>
+                <span class="ls-plot-meta">${ui.esc(
+                  (x.cities || []).map((c) => c.name).join('、') || '丽水',
+                )}</span>
+              </a>`,
+            )
+            .join('')}</div>`
+        : `<div class="ls-empty">
+            <div class="ls-empty-ico">🗺️</div>
+            <div class="ls-empty-t">园区尚未在本平台发布具体地块与厂房</div>
+            <div class="ls-empty-d">
+              地块面积、容积率、出让价格、厂房租金这些必须由园区逐块发布。
+              平台不代填数字 —— 编出来的数据企业真来看地就露馅了。
+              需要现成的地块清单与报价，可向园区索取最新版本。
+            </div>
+            <div class="row gap8 mt8" style="justify-content:center;flex-wrap:wrap">
+              <a class="btn btn-sm" href="#/publish?category=invest">园区发布地块/厂房</a>
+              <a class="btn btn-sm btn-primary" href="#/detail/l_mxlquew9up39vi">向园区索取清单</a>
+            </div>
+          </div>`
+    }
+
+    <h2 class="ls-h2">落地流程</h2>
+    <div class="ls-steps">
+      ${[
+        ['初步对接', '说明拟投项目与产品、投资规模、用地或厂房需求、预计投产时间'],
+        ['实地考察', '园区安排地块与厂房现场查看，介绍交通、配套与周边产业'],
+        ['方案洽谈', '明确用地面积、投资强度、建设周期、政策支持与配套条件'],
+        ['签订协议', '签订投资协议 / 入园协议，锁定地块或厂房'],
+        ['拿地或交厂', '工业用地按招拍挂程序取得；标准厂房按协议交付'],
+        ['审批与开工', '立项、环评、能评、规划与施工许可，具备条件后开工'],
+        ['投产与达产', '设备进场、试生产、达产验收，同步申报各类扶持政策'],
+      ]
+        .map(
+          ([t, d], i) => `<div class="ls-step">
+            <span class="ls-step-no">${i + 1}</span>
+            <span class="ls-step-body"><b>${ui.esc(t)}</b><span>${ui.esc(d)}</span></span>
+          </div>`,
+        )
+        .join('')}
+    </div>
+    <div class="ls-note">
+      以上为通用流程，用于让企业心里有数。<b>具体环节、办理时限与材料清单以园区管委会要求为准</b>，
+      不同供地方式（出让 / 租赁 / 标准厂房）流程会有差异，洽谈时会逐项确认。
     </div>
 
     <h2 class="ls-h2">园区知名企业</h2>
