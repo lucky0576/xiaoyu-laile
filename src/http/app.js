@@ -318,6 +318,23 @@ export function createApp() {
       res.end(body);
       return res;
     };
+    /*
+     * 直接返回一段 HTML。
+     *
+     * 原来只有 res.text（写死 text/plain）。扫码登录回调要返回「登录成功」页面，
+     * 作者按 Express 习惯写了 res.type('html').send(...) ——
+     * 但这是自研框架，没有那两个方法，运行到那行就抛 TypeError，
+     * 整个回调 500，票据永远停在 pending，PC 端一直转圈。
+     */
+    res.html = (s, status) => {
+      if (res.done() || res.__handled) return res;
+      const body = Buffer.from(String(s ?? ''), 'utf8');
+      res.statusCode = status || res.statusCode || 200;
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Content-Length', body.length);
+      res.end(body);
+      return res;
+    };
     res.redirect = (loc, status = 302) => {
       if (res.done()) return res;
       res.statusCode = status;

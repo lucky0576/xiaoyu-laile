@@ -507,10 +507,23 @@ export default function registerCoreRoutes(app) {
         userId: user.id,
         nickname: user.nickname || '',
       });
+      /*
+       * 留痕：扫码登录是否真的把票据标记成功。
+       * 之前这里写页面时崩过一次（res.type 在自研框架里不存在），
+       * 票据停在 pending、PC 一直转圈，但日志里什么都看不出来。
+       * 有了这行，"扫码有反应但 PC 登不上"一眼就能定位到是哪一步。
+       */
+      console.log(
+        '[wechat-qr] completed ticket=%s user=%s created=%s ok=%s',
+        String(ticket).slice(0, 10),
+        user.id,
+        created,
+        ok,
+      );
       if (!ok) {
-        return res.type('html').send('<h3>二维码已过期</h3><p>请回到电脑刷新后重新扫码。</p>');
+        return res.html('<h3>二维码已过期</h3><p>请回到电脑刷新后重新扫码。</p>');
       }
-      return res.type('html').send(`<!doctype html><html><head><meta charset="utf-8">
+      return res.html(`<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>登录成功</title></head>
 <body style="font-family:-apple-system,sans-serif;text-align:center;padding:60px 20px;color:#1d1d1f">
@@ -521,7 +534,7 @@ export default function registerCoreRoutes(app) {
 </body></html>`);
     } catch (e) {
       wechat.failLoginQrTicket(ticket, e.message);
-      return res.type('html').send('<h3>登录失败</h3><p>' + String(e.message || '').replace(/[<>&]/g, '') + '</p>');
+      return res.html('<h3>登录失败</h3><p>' + String(e.message || '').replace(/[<>&]/g, '') + '</p>');
     }
   }
 
