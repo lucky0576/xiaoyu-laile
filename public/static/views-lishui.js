@@ -21,6 +21,7 @@
  */
 import * as ui from './ui.js';
 import { api } from './api.js';
+import { openQuickShare, setupWechatTopicShare, isWechatBrowser } from './share.js';
 
 const INDUSTRIES = [
   {
@@ -420,6 +421,7 @@ export async function renderLishui(ctx) {
       <div class="ls-hero-cta">
         <button class="btn btn-primary" id="ls-go-inquiry" type="button">我要入驻 · 立即咨询</button>
         <button class="btn" id="ls-go-amb" type="button">报名招商大使</button>
+        <button class="btn" id="ls-share" type="button">分享</button>
       </div>
       </div>
       <div class="ls-hero-side">${heroVideo}</div>
@@ -793,6 +795,164 @@ export async function renderLishui(ctx) {
     showBack: true,
     async mount(root) {
       const $ = (s) => root.querySelector(s);
+
+      /* ---------------- 分享 ---------------- */
+      const shareUrl = location.origin + '/#/lishui';
+      const shareTitle = '秀水丽山，欢迎你｜丽水经济技术开发区招商';
+      const shareDesc =
+        '半导体 · 健康医药 · 成套装备 · 新材料｜30 亿母基金 · 1.5 小时到杭州 · 机场已通航｜'
+        + '全国招募招商大使 100 人';
+      const shareImg = location.origin + IMG.hero;
+      const inWx = isWechatBrowser();
+
+      /*
+       * 微信内先把 JS-SDK 的分享卡片配好：
+       * 用户在微信里点右上角「···」转发给好友/朋友圈时，卡片会带上标题、描述和头图。
+       * 不配的话微信只会抓 <title> 和首图，卡片很难看。
+       */
+      if (inWx) {
+        setupWechatTopicShare({
+          title: shareTitle,
+          desc: shareDesc,
+          url: shareUrl,
+          image: shareImg,
+        }).catch(() => {});
+      }
+
+      const copyText = async (text) => {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch {
+          /* 落到下面的兜底 */
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch {
+          return false;
+        }
+      };
+
+      /** 拼一份可直接粘进公众号编辑器的图文 */
+      const buildMpArticle = () => {
+        const L = [];
+        L.push(`【标题】${shareTitle}`);
+        L.push(`【摘要】半导体 · 健康医药 · 成套装备 · 新材料`);
+        L.push('');
+        L.push('一、园区定位');
+        L.push(
+          '丽水经济技术开发区，1993 年设立为省级经济开发区，2014 年升级为国家级经济技术开发区，'
+            + '位于丽水浙西南中心城市，是「一脉三城」战略格局中的「智创南城」。',
+        );
+        L.push('');
+        L.push('二、重点招引四大产业');
+        INDUSTRIES.forEach((i, n) => {
+          L.push(`${n + 1}. ${i.name}（${i.pos}）`);
+          L.push(`   招引方向：${i.target}`);
+        });
+        L.push('');
+        L.push('三、交通区位');
+        L.push('高铁 30 分钟到温州、1.5 小时到杭州、2.5 小时到上海；金丽温高速贯穿全区；');
+        L.push('丽水机场 2025 年 7 月在经开区通航，辖区企业 15 分钟车程，已开通 15 条以上航线。');
+        L.push('');
+        L.push('四、资金与要素保障');
+        L.push(
+          '30 亿元绿色产业母基金，下设 10 支子基金，总规模 86.82 亿元；'
+            + '已签约 32 个项目，协议总投资约 42.88 亿元，撬动社会资本近 300 亿元。',
+        );
+        L.push('土地储备充足；在宁波、上海布局产业飞地。');
+        L.push('');
+        L.push('五、现有企业与平台');
+        ENTERPRISES.forEach((g) => {
+          L.push(`${g.group}：${g.items.map((x) => x.name).join('、')}`);
+        });
+        L.push('');
+        L.push('六、全国招募招商大使 100 人');
+        L.push('把身边想扩产、想建基地的企业对接到丽水，你提供线索，园区负责洽谈落地。');
+        L.push('');
+        L.push(`七、入驻咨询与详情 → ${shareUrl}`);
+        L.push('');
+        L.push('（以上正文可直接粘贴到公众号编辑器；具体政策、价格与用地指标以园区正式文件为准。）');
+        return L.join('\n');
+      };
+
+      $('#ls-share')?.addEventListener('click', () => {
+        ui.openSheet({
+          title: '分享这个专题',
+          content: `
+            <div class="share-mode active" data-share="poster">
+              <div class="ico">🖼️</div>
+              <div class="grow">
+                <div class="strong">分享到微信 / 朋友圈</div>
+                <div class="tiny dim">生成带二维码的图片，发朋友圈或微信群，对方扫码看专题</div>
+              </div>
+            </div>
+            <div class="share-mode" data-share="mp">
+              <div class="ico">📰</div>
+              <div class="grow">
+                <div class="strong">生成公众号图文</div>
+                <div class="tiny dim">整理成标题 + 摘要 + 正文，一键复制，粘进公众号编辑器即可</div>
+              </div>
+            </div>
+            <div class="share-mode" data-share="link">
+              <div class="ico">🔗</div>
+              <div class="grow">
+                <div class="strong">复制链接</div>
+                <div class="tiny dim">复制专题页地址，粘贴到任意地方</div>
+              </div>
+            </div>
+            ${
+              inWx
+                ? `<div class="tiny dim mt10" style="line-height:1.7">
+                     你现在就在微信里：也可以直接点右上角「···」→ 发送给朋友 / 分享到朋友圈，
+                     卡片标题和头图已经配好了。
+                   </div>`
+                : `<div class="tiny dim mt10" style="line-height:1.7">
+                     手机上想发朋友圈，用「分享到微信 / 朋友圈」生成海报，长按保存后发出去。
+                   </div>`
+            }`,
+          onMount: (sheet, close) => {
+            sheet.querySelectorAll('[data-share]').forEach((el) => {
+              el.addEventListener('click', async () => {
+                const mode = el.dataset.share;
+                if (mode === 'poster') {
+                  // 复用已有的快速分享（海报 + 链接 + 系统分享三合一）
+                  // 先按 openSheet 给的 close 关掉本层，避免两个弹层叠在一起
+                  close();
+                  openQuickShare({
+                    title: shareTitle,
+                    desc: shareDesc,
+                    url: shareUrl,
+                    image: shareImg,
+                    tag: '丽水经开区招商',
+                  });
+                  return;
+                }
+                if (mode === 'mp') {
+                  const ok = await copyText(buildMpArticle());
+                  ui.toast(
+                    ok ? '公众号图文已复制，粘到编辑器即可' : '复制失败，请手动选择',
+                    ok ? 'ok' : 'err',
+                  );
+                  return;
+                }
+                const ok = await copyText(shareUrl);
+                ui.toast(ok ? '链接已复制' : '复制失败，请手动复制', ok ? 'ok' : 'err');
+              });
+            });
+          },
+        });
+      });
 
       // 头图 CTA → 滚到对应区域（不能用 href="#xxx"，那会改 hash 跳路由）
       $('#ls-go-amb')?.addEventListener('click', () => {
