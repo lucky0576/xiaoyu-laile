@@ -136,7 +136,42 @@ function dotStuff(body) {
   return body.replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');
 }
 
+/*
+ * 明显不会送达的收件人，直接跳过不发。
+ *
+ * 起因：库里 142 个填了邮箱的账号，其中 136 个是 xxx@example.com / @xiaoyu.local
+ * 这类测试地址（历史测试数据）。群发日报时如果照发：
+ *   · 每封都会退信，白耗 SMTP 配额
+ *   · 退信率高会被服务商判定为垃圾发信方，可能限制甚至停用发信权限
+ * 所以在这里统一拦掉 —— 比在每处调用点判断更可靠。
+ *
+ * 只拦 RFC 2606/6761 保留域名和本站内部测试域，不会误伤真实用户。
+ */
+const UNDELIVERABLE_DOMAINS = [
+  'example.com',
+  'example.org',
+  'example.net',
+  'test.com',
+  'test',
+  'invalid',
+  'localhost',
+  'xiaoyu.local',
+];
+
+export function isDeliverableEmail(addr) {
+  const e = String(addr || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return false;
+  const domain = e.split('@')[1] || '';
+  return !UNDELIVERABLE_DOMAINS.some((d) => domain === d || domain.endsWith('.' + d));
+}
+
 export async function sendMail({ to, subject, text = '', html = '', attachments = [] }) {
+  // 收件人不可达就直接跳过，避免无效退信拖累发信信誉
+  if (!isDeliverableEmail(to)) {
+    console.warn(`[mail] 跳过不可达收件人: ${to}`);
+    return { ok: false, mode: 'skipped', reason: 'undeliverable_recipient' };
+  }
+
   if (!mailConfigured()) {
     const entry = `[${new Date().toISOString()}] TO=${to}\nSUBJECT=${subject}\n${text || html}\n${'-'.repeat(60)}\n`;
     try {
@@ -218,4 +253,4 @@ export function mailTemplates() {
   };
 }
 
-export default { sendMail, mailConfigured, mailTemplates };
+export default { sendMail, mailConfigured, mailTemplates, isDeliverableEmail };

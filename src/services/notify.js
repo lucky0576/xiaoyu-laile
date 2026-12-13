@@ -478,7 +478,7 @@ export function notificationStats(userId) {
  *
  * 已经设了兴趣的人不在这里发 —— 他们走 fanOutListing 的精确推送。
  */
-export function pushListingDigest({ days = 7, topN = 6, minGapHours = 160 } = {}) {
+export function pushListingDigest({ days = 1, topN = 8, minGapHours = 20 } = {}) {
   const settings = db.collection('settings');
   const STATE_ID = 'listing_digest';
   const state = settings.get(STATE_ID);
@@ -514,10 +514,18 @@ export function pushListingDigest({ days = 7, topN = 6, minGapHours = 160 } = {}
   if (!targets.length) return 0;
 
   const lines = list.map((l, i) => `${i + 1}. ${String(l.title || '').slice(0, 50)}`).join('\n');
+  const label = days <= 1 ? '今天' : `近 ${days} 天`;
+  /*
+   * 给「没设兴趣」的人发日报：每天一封，只列新增，不逐条轰炸。
+   * 设了兴趣的人走精准推送，不在这里重复打扰（上面的 has 判断已排除）。
+   */
   notifyMany(targets, {
     type: 'listing_new',
-    title: `📌 本周新增 ${recent.length} 个项目，${String(list[0].title || '').slice(0, 24)} 等`,
-    body: `${lines}${recent.length > list.length ? `\n…共 ${recent.length} 个` : ''}\n\n点进去看看有没有适合你的`,
+    title: `📌 ${label}新增 ${recent.length} 条信息，${String(list[0].title || '').slice(0, 22)} 等`,
+    body:
+      `${lines}${recent.length > list.length ? `\n…共 ${recent.length} 条` : ''}\n\n` +
+      `点进去看看有没有适合你的。\n` +
+      `想只收自己关心的？到「资料与设置」选一下关注行业和地区，以后就只推相关的。`,
     link: '#/list?category=project',
     meta: { digest: true, total: recent.length, shown: list.length },
   });

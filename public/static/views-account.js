@@ -1060,9 +1060,13 @@ export async function renderRegister(ctx, query) {
             store.user = res.user;
             await ctx.refreshMe();
             ui.toast('注册成功', 'ok');
-            // 注册完直接进首页；认证改成「需要时再做」，不再卡流程
+            /*
+             * 注册后先问「关注哪些行业/地区」—— 推送只发给设了兴趣的人，
+             * 不问就等于这个人以后一条通知都收不到（实测 389 人里 0 人设过）。
+             * 引导页本身可跳过，不会卡住流程。
+             */
             const redirectE = query.redirect || '#/home';
-            ctx.nav(redirectE.startsWith('#') ? redirectE : `#${redirectE}`);
+            ctx.nav(`#/onboarding?redirect=${encodeURIComponent(redirectE)}`);
           } catch (err) {
             ui.toast(err.message || '注册失败', 'err');
             btnE.disabled = false;
@@ -1105,10 +1109,9 @@ export async function renderRegister(ctx, query) {
           store.user = res.user;
           await ctx.refreshMe();
           ui.toast('注册成功', 'ok');
-          // 注册完直接进首页；认证改成「需要时再做」，不再卡流程
+          // 注册后先问关注方向（可跳过），再进首页
           const redirect = query.redirect || '#/home';
-          const to = redirect.startsWith('#') ? redirect : '#' + redirect;
-          ctx.nav(to);
+          ctx.nav(`#/onboarding?redirect=${encodeURIComponent(redirect)}`);
         } catch (err) {
           ui.toast(err.message || '注册失败', 'err');
           btn.disabled = false;
@@ -1683,6 +1686,182 @@ export async function renderMyRegistrations(ctx) {
     </div>
   </div>`;
   return { title: '我的报名', content: html, showBack: true, activeTab: 'me' };
+}
+
+/* ================================================================== */
+/* 注册后引导：选关注行业 / 地区                                        */
+/* ================================================================== */
+/*
+ * 为什么要有这一步：
+ *
+ * 发布信息时只推给「关注者 ∪ 兴趣匹配的会员」，而判断兴趣靠
+ * industryIds / cityIds —— 没设的人一条都收不到。
+ * 实测 389 个用户里 0 个设过兴趣，等于推送形同关闭。
+ *
+ * 所以注册成功后就问一次：关注哪些行业、哪些地区。
+ * 可以跳过（不强迫），跳过会记在本机，下次不再打扰。
+ */
+export async function renderOnboarding(ctx, query) {
+  if (!isLoggedIn()) {
+    ctx.nav('#/login');
+    return { title: '登录', content: '<div class="page"></div>', noTab: true };
+  }
+
+  const u = ctx.state.user || {};
+  const tax = ctx.state.taxonomy || {};
+  const industries = tax.industries || [];
+  const provinces = tax.cities || [];
+
+  const selectedInds = new Set(u.industryIds || []);
+  const selectedCities = new Set(u.cityIds || []);
+
+  const html = `<div class="page">
+    <div class="center" style="padding:26px 0 8px">
+      <div style="font-size:34px;line-height:1.2">🎯</div>
+      <div class="strong" style="font-size:19px;margin-top:10px">只把相关的推给你</div>
+      <div class="tiny dim" style="max-width:310px;margin:8px auto 0;line-height:1.6">
+        选一下你关注的行业和地区。以后有匹配的项目、招投标、补贴，
+        我们会第一时间通知你 —— 不相关的不会打扰。
+      </div>
+    </div>
+
+    <div class="card card-pad mt12">
+      <div class="row between mb8">
+        <span class="strong">关注的行业</span>
+        <span class="tiny dim" id="ob-ind-count"></span>
+      </div>
+      <div class="chips" id="ob-ind-chips"></div>
+    </div>
+
+    <div class="card card-pad mt12">
+      <div class="row between mb8">
+        <span class="strong">关注的地区</span>
+        <span class="tiny dim" id="ob-city-count"></span>
+      </div>
+      <div class="chips" id="ob-city-chips"></div>
+    </div>
+
+    <button class="btn btn-primary btn-block mt16" id="ob-save">保存，开始使用</button>
+    <button class="btn btn-ghost btn-block mt8" id="ob-skip">以后再说</button>
+    <div class="tiny dim center mt12" style="line-height:1.6">
+      随时可以在「资料与设置」里修改
+    </div>
+  </div>`;
+
+  return {
+    title: '选关注方向',
+    content: html,
+    showBack: false,
+    noTab: true,
+    async mount(root) {
+      const $ = (s) => root.querySelector(s);
+      const IND_KEY = 'xyl_onboard_skip_at';
+
+      const renderInds = () => {
+        const box = $('#ob-ind-chips');
+        if (!box) return;
+        box.innerHTML = industries
+          .map(
+            (i) =>
+              `<button type="button" class="chip ${selectedInds.has(i.id) ? 'active' : ''}" data-ind="${ui.esc(i.id)}">${i.icon || ''}${ui.esc(i.name)}</button>`,
+          )
+          .join('');
+        const c = $('#ob-ind-count');
+        if (c) c.textContent = selectedInds.size ? `已选 ${selectedInds.size}` : '可多选';
+      };
+
+      const renderCities = () => {
+        const box = $('#ob-city-chips');
+        if (!box) return;
+        box.innerHTML = provinces
+          .map(
+            (p) =>
+              `<button type="button" class="chip ${selectedCities.has(p.id) ? 'active' : ''}" data-city="${ui.esc(p.id)}">${ui.esc(p.short || p.name)}</button>`,
+          )
+          .join('');
+        const c = $('#ob-city-count');
+        if (c) c.textContent = selectedCities.size ? `已选 ${selectedCities.size}` : '不选表示不限';
+      };
+
+      renderInds();
+      renderCities();
+
+      $('#ob-ind-chips')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-ind]');
+        if (!btn) return;
+        const id = btn.dataset.ind;
+        if (selectedInds.has(id)) selectedInds.delete(id);
+        else {
+          if (selectedInds.size >= 10) return ui.toast('最多选 10 个行业', 'err');
+          selectedInds.add(id);
+        }
+        renderInds();
+      });
+
+      $('#ob-city-chips')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-city]');
+        if (!btn) return;
+        const id = btn.dataset.city;
+        if (selectedCities.has(id)) selectedCities.delete(id);
+        else {
+          if (selectedCities.size >= 20) return ui.toast('最多选 20 个地区', 'err');
+          selectedCities.add(id);
+        }
+        renderCities();
+      });
+
+      const goHome = () => {
+        const redirect = (query && query.redirect) || '#/home';
+        ctx.nav(redirect.startsWith('#') ? redirect : `#${redirect}`);
+      };
+
+      $('#ob-skip')?.addEventListener('click', () => {
+        try {
+          localStorage.setItem(IND_KEY, String(Date.now()));
+        } catch {
+          /* ignore */
+        }
+        ui.toast('已跳过，可随时在「资料与设置」里设置', 'ok');
+        goHome();
+      });
+
+      $('#ob-save')?.addEventListener('click', async () => {
+        const btn = $('#ob-save');
+        if (!selectedInds.size && !selectedCities.size) {
+          ui.toast('至少选一个行业或地区，或点「以后再说」', 'err');
+          return;
+        }
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '保存中…';
+        }
+        try {
+          const r = await service.updateProfile({
+            industryIds: [...selectedInds],
+            cityIds: [...selectedCities],
+          });
+          if (r && r.user) store.user = r.user;
+          try {
+            localStorage.removeItem(IND_KEY);
+          } catch {
+            /* ignore */
+          }
+          await ctx.refreshMe();
+          ui.toast(
+            `已关注 ${selectedInds.size} 个行业、${selectedCities.size} 个地区，有匹配的会通知你`,
+            'ok',
+          );
+          goHome();
+        } catch (err) {
+          ui.toast(err.message || '保存失败', 'err');
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '保存，开始使用';
+          }
+        }
+      });
+    },
+  };
 }
 
 /* ================================================================== */
