@@ -369,41 +369,33 @@ export async function renderLishui(ctx) {
   ).join('');
 
   /*
-   * 头图右侧的视频位。
+   * 头图右侧：标语 + 招商短片播放器。
    *
-   * 电脑端头图左侧文字只占大约一半宽度，右半边长期是空的（只有背景照片），
-   * 所以把视频放这里：有丽水招商短视频就播最新那条，没有就摆一个「视频位」，
-   * 说明发布后会出现在这里，避免出现一个纯空框。
+   * 之前的「视频位」只是个带播放图标的占位卡片，点了不播 —— 用户直接反馈
+   * 「宣传片无法播放」。所以这里换成真正的 <video>：
+   *   片源 /static/lishui/promo.mp4（41 秒，1280×720，由园区官方图集合成，
+   *   服务端 ffmpeg 打包，支持 Range 请求所以能拖动进度）
+   * 播放器带 controls，手机上加 playsinline，避免 iOS 自动全屏。
    */
-  const heroShort = shorts[0] || null;
-  const heroVideo = heroShort
-    ? `<a class="ls-hero-video" href="#/live/${ui.esc(heroShort.id)}">
-        <span class="ls-hero-video-cov" style="background-image:url('${ui.esc(
-          ui.safeUrl(heroShort.coverUrl || IMG.aerial),
-        )}')">
-          <span class="ls-hero-video-play">▶</span>
-          <span class="ls-hero-video-badge">招商短视频</span>
-        </span>
-        <span class="ls-hero-video-t">${ui.esc(String(heroShort.title || '招商短视频').slice(0, 26))}</span>
-        <span class="ls-hero-video-more">点开播放 · 全部短视频 ›</span>
-      </a>`
-    : `<div class="ls-hero-video is-empty">
-        <span class="ls-hero-video-cov" style="background-image:url('${IMG.aerial}')">
-          <span class="ls-hero-video-play is-dim">▶</span>
-          <span class="ls-hero-video-badge">视频位</span>
-        </span>
-        <span class="ls-hero-video-t">招商短视频 · 直播回放</span>
-        <span class="ls-hero-video-more">
-          还没有内容，<a href="#/feed/new?type=short">发第一条 ›</a>
-        </span>
-      </div>`;
+  const heroVideo = `<div class="ls-hero-video is-promo">
+      <video class="ls-hero-player" src="/static/lishui/promo.mp4"
+        poster="${IMG.aerial}" controls preload="metadata"
+        playsinline webkit-playsinline x5-playsinline>
+        你的浏览器不支持视频播放，可
+        <a href="/static/lishui/promo.mp4">点此下载观看</a>。
+      </video>
+      <div class="ls-hero-video-t">园区招商短片 · 41 秒</div>
+      <div class="ls-hero-video-more">
+        画面由园区官方图集合成 ·
+        <a href="#/feeds?type=short">看招商短视频 ›</a>
+      </div>
+    </div>`;
 
   const html = `<div class="page ls-page">
     <div class="ls-hero" style="background-image:linear-gradient(135deg,rgba(8,58,102,.93) 0%,rgba(16,104,148,.87) 55%,rgba(20,150,150,.82) 100%),url('${IMG.hero}');background-size:cover;background-position:center">
       <div class="ls-hero-left">
       <div class="ls-hero-badge">🏭 国家级经济技术开发区</div>
       <h1 class="ls-hero-t">丽水经济技术开发区</h1>
-      <div class="ls-hero-slogan">秀水丽山，欢迎你</div>
       <div class="ls-hero-sub">浙西南中心城市 ·「一脉三城」战略中的智创南城</div>
       <div class="ls-hero-keys">
         <span>半导体</span><span>健康医药</span><span>成套装备</span><span>新材料</span>
@@ -424,7 +416,10 @@ export async function renderLishui(ctx) {
         <button class="btn" id="ls-share" type="button">分享</button>
       </div>
       </div>
-      <div class="ls-hero-side">${heroVideo}</div>
+      <div class="ls-hero-side">
+        <div class="ls-hero-slogan">丽山秀水，欢迎你</div>
+        ${heroVideo}
+      </div>
     </div>
 
     <h2 class="ls-h2">重点招引四大产业</h2>

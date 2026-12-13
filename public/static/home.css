@@ -5585,16 +5585,33 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 }
 
 /* ---- 专题页：头图标语 ---- */
+/* 头图右侧大标语（原在左侧，用户要求放大并移到右侧） */
 .ls-hero-slogan {
-  display: inline-block;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  margin: 0 0 8px;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  display: block;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 5px;
+  line-height: 1.35;
+  text-align: center;
+  color: #fff;
+  margin: 0 0 12px;
+  padding: 0;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+@media (max-width: 899px) {
+  .ls-hero-slogan { font-size: 22px; letter-spacing: 4px; margin-bottom: 10px; }
+}
+
+/* 头图右侧视频播放器 */
+.ls-hero-video.is-promo { padding: 8px; }
+.ls-hero-player {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: #04182b;
+  object-fit: cover;
 }
 
 /* ---- 专题页：入驻咨询 ---- */
