@@ -373,7 +373,7 @@ export async function renderLishui(ctx) {
    *
    * 之前的「视频位」只是个带播放图标的占位卡片，点了不播 —— 用户直接反馈
    * 「宣传片无法播放」。所以这里换成真正的 <video>：
-   *   片源 /static/lishui/promo.mp4（41 秒，1280×720，由园区官方图集合成，
+   *   片源 /static/lishui/promo.mp4（62 秒含中文旁白，1280×720，由园区官方图集合成，
    *   服务端 ffmpeg 打包，支持 Range 请求所以能拖动进度）
    * 播放器带 controls，手机上加 playsinline，避免 iOS 自动全屏。
    */
@@ -384,9 +384,9 @@ export async function renderLishui(ctx) {
         你的浏览器不支持视频播放，可
         <a href="/static/lishui/promo.mp4">点此下载观看</a>。
       </video>
-      <div class="ls-hero-video-t">园区招商短片 · 41 秒</div>
+      <div class="ls-hero-video-t">园区招商短片 · 62 秒（含旁白）</div>
       <div class="ls-hero-video-more">
-        画面由园区官方图集合成 ·
+        园区官方图集 + 中文旁白 ·
         <a href="#/feeds?type=short">看招商短视频 ›</a>
       </div>
     </div>`;
