@@ -27,6 +27,7 @@ import registerMpRoutes from './mp.js';
 import registerTrainingRoutes from './training.js';
 import registerSupplierRoutes from './suppliers.js';
 import registerAmbassadorRoutes from './ambassador.js';
+import registerKfqRoutes from './kfq.js';
 
 export default function registerRoutes(app) {
   registerCoreRoutes(app);
@@ -54,6 +55,7 @@ export default function registerRoutes(app) {
   registerTrainingRoutes(app);
   registerSupplierRoutes(app);
   registerAmbassadorRoutes(app);
+  registerKfqRoutes(app);
   registerMpRoutes(app);
   return app;
 }

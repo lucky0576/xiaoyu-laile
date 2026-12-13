@@ -9666,6 +9666,130 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 .ls-step-body b { display: block; font-size: 13.5px; color: #16202e; margin-bottom: 2px; }
 .ls-step-body span { display: block; font-size: 12.5px; color: #5b6b82; line-height: 1.7; }
 
+/* ---- 专题页：近期可申报 ---- */
+.ls-policy-live {
+  margin-top: 10px;
+  background: #f2fbf5;
+  border: 1px solid #cfeada;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.ls-policy-live-h {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0e6b47;
+  margin-bottom: 8px;
+}
+.ls-policy-live-h span {
+  font-weight: 400;
+  font-size: 11.5px;
+  color: #5f8a76;
+  margin-left: 6px;
+}
+.ls-policy-live-item {
+  display: flex;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px dashed #d8ece1;
+  text-decoration: none;
+}
+.ls-policy-live-item:first-of-type { border-top: 0; }
+.ls-policy-live-date {
+  flex: 0 0 76px;
+  font-size: 11.5px;
+  color: #7b9a8b;
+  font-variant-numeric: tabular-nums;
+}
+.ls-policy-live-t {
+  flex: 1;
+  font-size: 12.8px;
+  color: #17442f;
+  line-height: 1.6;
+}
+.ls-policy-live-f {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #d8ece1;
+  font-size: 11.5px;
+  color: #6f8e7f;
+}
+
+/* ---- 专题页：园区最新动态 ---- */
+.ls-news {
+  background: #fff;
+  border: 1px solid #e6ecf5;
+  border-radius: 12px;
+  padding: 6px 14px;
+}
+.ls-news-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px dashed #eef2f8;
+  text-decoration: none;
+}
+.ls-news-item:last-of-type { border-bottom: 0; }
+.ls-news-col {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #eef5ff;
+  color: #1c5fb0;
+  white-space: nowrap;
+}
+.ls-news-t {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: #16202e;
+  line-height: 1.6;
+}
+.ls-news-d {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  color: #97a6b8;
+  font-variant-numeric: tabular-nums;
+}
+.ls-news-f {
+  padding: 10px 0 8px;
+  border-top: 1px solid #f2f5fa;
+  font-size: 11.5px;
+  color: #8b9aae;
+  line-height: 1.6;
+}
+@media (max-width: 480px) {
+  .ls-news-item { flex-wrap: wrap; }
+  .ls-news-t { flex: 1 1 100%; order: 3; }
+}
+
+/* ---- 专题页：头图标语 ---- */
+.ls-hero-slogan {
+  display: inline-block;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin: 0 0 8px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+/* ---- 专题页：入驻咨询 ---- */
+.ls-inq {
+  background: linear-gradient(180deg, #f2f8ff 0%, #fbfdff 100%);
+  border: 1px solid #cfe1f6;
+  border-radius: 14px;
+  padding: 16px 14px 14px;
+  scroll-margin-top: 12px;
+}
+.ls-inq-h { margin-bottom: 4px; }
+.ls-inq-t { font-size: 18px; font-weight: 800; color: #0b3c66; margin-bottom: 6px; }
+.ls-inq-d { font-size: 13px; line-height: 1.75; color: #4d6480; }
+.ls-inq .ls-field select.input { width: 100%; }
+
 /* ==== live.css ==== */
 /* ==========================================================================
    小鱼来了 — 短视频与直播

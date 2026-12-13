@@ -153,6 +153,32 @@ function startJobs() {
     }
   }, 2 * 60 * 60_000);
 
+  /*
+   * 丽水经开区官网资讯：每 6 小时抓一次。
+   *
+   * 官网列表走 jpaas-publish-server 的接口，纯 HTTP 就能拿到现成的列表 HTML，
+   * 不需要浏览器（详见 src/services/kfq-news.js 的注释）。
+   * 启动 40 秒后先跑一次，避免和启动瞬间的其他任务抢资源。
+   */
+  setTimeout(() => {
+    import('./src/services/kfq-news.js')
+      .then((m) => m.default.crawlAll())
+      .then((r) => console.log('[job:kfq-news] 新增', r.added, '更新', r.updated, '总数', r.total))
+      .catch((err) => console.warn('[job:kfq-news] 首次抓取失败:', err.message));
+  }, 40_000);
+  run('kfq-news', () => {
+    // run() 只处理同步返回值，这里自己兜住 Promise
+    import('./src/services/kfq-news.js')
+      .then((m) => m.default.crawlAll())
+      .then((r) => {
+        if (r.added || r.updated) {
+          console.log('[job:kfq-news] 新增', r.added, '更新', r.updated, '总数', r.total);
+        }
+      })
+      .catch((err) => console.warn('[job:kfq-news] 失败:', err.message));
+    return {};
+  }, 6 * 60 * 60_000);
+
   // 招投标邮箱提醒：每 10 分钟扫描一次到期提醒
   run('bid-reminder', () => {
     bidReminders

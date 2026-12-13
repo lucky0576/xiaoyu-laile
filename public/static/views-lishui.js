@@ -105,6 +105,15 @@ const IND_IMG = {
   mat: IMG.mat,
 };
 
+/* 入驻咨询表单选项：与后端 services/kfq-inquiry.js 保持一致 */
+const INDUSTRY_CHOICES = ['半导体', '健康医药', '成套装备', '新材料', '其他'];
+
+const INQ_INTENTS = [
+  { id: 'land', name: '要土地自建' },
+  { id: 'plant', name: '要标准/定制厂房' },
+  { id: 'both', name: '两者都在看' },
+];
+
 const ENTERPRISES = [
   {
     group: '半导体',
@@ -231,6 +240,8 @@ export async function renderLishui(ctx) {
   let shorts = [];
   let dramas = [];
   let plots = [];
+  let news = [];
+  let lastCrawlAt = '';
   try {
     const [lv, sh, dr] = await Promise.all([
       api.get('/api/feeds', { type: 'live', q: '丽水', limit: 6 }).catch(() => ({ items: [] })),
@@ -267,9 +278,33 @@ export async function renderLishui(ctx) {
     } catch {
       /* 忽略 */
     }
+
+    /*
+     * 园区最新动态：来自官网 kfq.lishui.gov.cn 的定时抓取
+     * （后端 src/services/kfq-news.js，每 6 小时一次）。
+     */
+    try {
+      const nr = await api.get('/api/kfq/news', { limit: 40 });
+      news = nr.items || [];
+      lastCrawlAt = nr.lastCrawlAt || '';
+    } catch {
+      /* 官网抓取失败不影响页面主体 */
+    }
   } catch {
     /* 拿不到内容不影响页面主体 */
   }
+
+  /*
+   * 从官网「公示公告」里挑出真正跟钱有关的申报类通知。
+   * 这些是园区实际在发的专项资金通知（境外投资、住宿餐饮、批发业、知识产权奖补…），
+   * 比页面上写「政策以文件为准」有用得多 —— 企业能直接照着去申报。
+   */
+  const POLICY_RE = /资金|奖励|奖补|补贴|申报|专项|扶持|兑现|资助/;
+  const policyNotices = news
+    .filter((x) => x.col === 'notice' && POLICY_RE.test(x.title))
+    .slice(0, 6);
+
+  const latestNews = news.slice(0, 10);
 
   const pct = Math.min(100, Math.round(((stats.approved || 0) / (stats.goal || 100)) * 100));
 
@@ -336,6 +371,7 @@ export async function renderLishui(ctx) {
     <div class="ls-hero" style="background-image:linear-gradient(135deg,rgba(8,58,102,.93) 0%,rgba(16,104,148,.87) 55%,rgba(20,150,150,.82) 100%),url('${IMG.hero}');background-size:cover;background-position:center">
       <div class="ls-hero-badge">🏭 国家级经济技术开发区</div>
       <h1 class="ls-hero-t">丽水经济技术开发区</h1>
+      <div class="ls-hero-slogan">秀水丽山，欢迎你</div>
       <div class="ls-hero-sub">浙西南中心城市 ·「一脉三城」战略中的智创南城</div>
       <div class="ls-hero-keys">
         <span>半导体</span><span>健康医药</span><span>成套装备</span><span>新材料</span>
@@ -351,8 +387,8 @@ export async function renderLishui(ctx) {
         <div><b>1.5h</b><span>高铁到杭州</span></div>
       </div>
       <div class="ls-hero-cta">
-        <button class="btn btn-primary" id="ls-go-amb" type="button">报名招商大使</button>
-        <a class="btn" href="#/list/invest">看全部招商信息</a>
+        <button class="btn btn-primary" id="ls-go-inquiry" type="button">我要入驻 · 立即咨询</button>
+        <button class="btn" id="ls-go-amb" type="button">报名招商大使</button>
       </div>
     </div>
 
@@ -427,6 +463,23 @@ export async function renderLishui(ctx) {
       请通过页面底部「对接方式」向园区索取。
     </div>
 
+    ${
+      policyNotices.length
+        ? `<div class="ls-policy-live">
+            <div class="ls-policy-live-h">📢 近期可申报的资金与奖补<span>来自园区官网「公示公告」</span></div>
+            ${policyNotices
+              .map(
+                (x) => `<a class="ls-policy-live-item" href="${ui.esc(x.url)}" target="_blank" rel="noopener noreferrer nofollow">
+                  <span class="ls-policy-live-date">${ui.esc(x.date || '')}</span>
+                  <span class="ls-policy-live-t">${ui.esc(String(x.title || '').slice(0, 60))}</span>
+                </a>`,
+              )
+              .join('')}
+            <div class="ls-policy-live-f">以上为园区官网原文链接，申报条件、材料与截止时间以公告为准。</div>
+          </div>`
+        : ''
+    }
+
     <h2 class="ls-h2">地块与厂房资源</h2>
     ${
       plots.length
@@ -479,6 +532,32 @@ export async function renderLishui(ctx) {
       以上为通用流程，用于让企业心里有数。<b>具体环节、办理时限与材料清单以园区管委会要求为准</b>，
       不同供地方式（出让 / 租赁 / 标准厂房）流程会有差异，洽谈时会逐项确认。
     </div>
+
+    <h2 class="ls-h2">园区最新动态</h2>
+    ${
+      latestNews.length
+        ? `<div class="ls-news">
+            ${latestNews
+              .map(
+                (x) => `<a class="ls-news-item" href="${ui.esc(x.url)}" target="_blank" rel="noopener noreferrer nofollow">
+                  <span class="ls-news-col">${ui.esc(x.colName || '')}</span>
+                  <span class="ls-news-t">${ui.esc(String(x.title || '').slice(0, 52))}</span>
+                  <span class="ls-news-d">${ui.esc(x.date || '')}</span>
+                </a>`,
+              )
+              .join('')}
+            <div class="ls-news-f">
+              以上抓取自园区官网
+              <a href="https://kfq.lishui.gov.cn/index.html" target="_blank" rel="noopener noreferrer nofollow">kfq.lishui.gov.cn</a>
+              ${lastCrawlAt ? `，数据更新于 ${ui.esc(String(lastCrawlAt).slice(0, 16).replace('T', ' '))}` : ''}
+            </div>
+          </div>`
+        : `<div class="ls-empty">
+            <div class="ls-empty-ico">📰</div>
+            <div class="ls-empty-t">官网资讯暂未抓取到</div>
+            <div class="ls-empty-d">系统每 6 小时自动从 kfq.lishui.gov.cn 抓一次，稍后再看。</div>
+          </div>`
+    }
 
     <h2 class="ls-h2">园区知名企业</h2>
     <div class="ls-ent-wrap">${entHtml}</div>
@@ -611,6 +690,64 @@ export async function renderLishui(ctx) {
       </div>
     </div>
 
+    <h2 class="ls-h2">入驻咨询</h2>
+    <div class="ls-inq" id="ls-inq">
+      <div class="ls-inq-h">
+        <div class="ls-inq-t">想来丽水建厂？先把需求留下</div>
+        <div class="ls-inq-d">
+          填完之后，园区招商部门会按你的产业方向和用地/厂房需求对接。
+          不用注册也能提交，联系信息只给招商部门看。
+        </div>
+      </div>
+      <div class="card card-pad mt12">
+        <div class="ls-form">
+          <div class="ls-field">
+            <label>企业名称 <i>*</i></label>
+            <input class="input" id="inq-company" maxlength="60" placeholder="营业执照上的名称">
+          </div>
+          <div class="ls-field">
+            <label>联系人 <i>*</i></label>
+            <input class="input" id="inq-name" maxlength="20" placeholder="怎么称呼你">
+          </div>
+          <div class="ls-field">
+            <label>手机 <i>*</i></label>
+            <input class="input" id="inq-phone" inputmode="numeric" maxlength="20" placeholder="方便招商部门联系你">
+          </div>
+          <div class="ls-field">
+            <label>意向产业</label>
+            <select class="input" id="inq-industry">
+              <option value="">请选择</option>
+              ${INDUSTRY_CHOICES.map((x) => `<option value="${ui.esc(x)}">${ui.esc(x)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="ls-field">
+            <label>落地方式</label>
+            <select class="input" id="inq-intent">
+              <option value="unsure">还没定，先了解</option>
+              ${INQ_INTENTS.map(
+                (x) => `<option value="${ui.esc(x.id)}">${ui.esc(x.name)}</option>`,
+              ).join('')}
+            </select>
+          </div>
+          <div class="ls-field">
+            <label>投资规模</label>
+            <input class="input" id="inq-amount" maxlength="30" placeholder="如 5000 万元 / 暂未测算">
+          </div>
+          <div class="ls-field">
+            <label>用地或厂房需求</label>
+            <input class="input" id="inq-area" maxlength="50" placeholder="如 30 亩 / 8000 平方米厂房">
+          </div>
+        </div>
+        <div class="ls-field mt8">
+          <label>补充说明（选填）</label>
+          <textarea class="input" id="inq-msg" rows="3" maxlength="800"
+            placeholder="项目情况、工艺需求、用电用水、期望投产时间等"></textarea>
+        </div>
+        <div class="tiny dim mt8" id="inq-hint">提交后招商部门会尽快联系你，信息仅用于招商对接。</div>
+        <button class="btn btn-primary btn-block mt12" id="inq-submit" type="button">提交入驻咨询</button>
+      </div>
+    </div>
+
     <h2 class="ls-h2">对接方式</h2>
     <div class="card card-pad">
       <div class="small">有意向到丽水投资建厂的企业，或想推荐企业的招商大使，可通过以下方式联系：</div>
@@ -638,9 +775,12 @@ export async function renderLishui(ctx) {
     async mount(root) {
       const $ = (s) => root.querySelector(s);
 
-      // 头图 CTA → 滚到报名区（不能改 hash，否则会跳路由）
+      // 头图 CTA → 滚到对应区域（不能用 href="#xxx"，那会改 hash 跳路由）
       $('#ls-go-amb')?.addEventListener('click', () => {
         $('#ls-amb')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      $('#ls-go-inquiry')?.addEventListener('click', () => {
+        $('#ls-inq')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
 
       const hint = $('#amb-hint');
@@ -649,6 +789,56 @@ export async function renderLishui(ctx) {
         hint.textContent = text;
         hint.style.color = color || '';
       };
+
+      /* ---------------- 入驻咨询 ---------------- */
+      const inqHint = $('#inq-hint');
+      const sayInq = (text, color) => {
+        if (!inqHint) return;
+        inqHint.textContent = text;
+        inqHint.style.color = color || '';
+      };
+
+      $('#inq-submit')?.addEventListener('click', async () => {
+        const btn = $('#inq-submit');
+        if (btn && btn.disabled) return;
+        const payload = {
+          company: ($('#inq-company')?.value || '').trim(),
+          name: ($('#inq-name')?.value || '').trim(),
+          phone: ($('#inq-phone')?.value || '').trim(),
+          industry: ($('#inq-industry')?.value || '').trim(),
+          intent: ($('#inq-intent')?.value || '').trim(),
+          investAmount: ($('#inq-amount')?.value || '').trim(),
+          areaNeed: ($('#inq-area')?.value || '').trim(),
+          message: ($('#inq-msg')?.value || '').trim(),
+          source: 'lishui-topic',
+        };
+        if (!payload.company) return sayInq('请填写企业名称', '#c0392b');
+        if (!payload.name) return sayInq('请填写联系人', '#c0392b');
+        if (!/^1[3-9]\d{9}$/.test(payload.phone.replace(/[\s-]/g, ''))) {
+          return sayInq('请填写 11 位手机号', '#c0392b');
+        }
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '提交中…';
+        }
+        try {
+          const r = await api.post('/api/kfq/inquiry', payload);
+          sayInq(
+            r && r.updated
+              ? '信息已更新，招商部门会尽快联系你'
+              : '提交成功，招商部门会尽快联系你',
+            '#0e8f5f',
+          );
+          ui.toast('入驻咨询已提交', 'ok');
+          if (btn) btn.textContent = '已提交';
+        } catch (err) {
+          sayInq(err.message || '提交失败，请稍后重试', '#c0392b');
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '提交入驻咨询';
+          }
+        }
+      });
 
       $('#amb-submit')?.addEventListener('click', async () => {
         const btn = $('#amb-submit');
