@@ -847,7 +847,13 @@ export default function registerCoreRoutes(app) {
           mime: img.mime,
           opts: { ownerId: user?.id || 'guest', role: 'attachment' },
         });
-        saved.push(filesMod.filePublic(rec));
+        /*
+         * srcIndex 是这张图在原文里的序号（从 1 开始），与正文里的 @@IMGN@@ 严格对应，
+         * 前端据此把图片插回原文位置。
+         * 某张图下载失败会被 continue 跳过，但 srcIndex 仍按原始顺序给，
+         * 所以不会因为中间缺一张就整体错位。
+         */
+        saved.push({ ...filesMod.filePublic(rec), srcIndex: i + 1 });
       } catch (err) {
         console.error('[fetch-url] 保存网页图片失败:', urls[i], err && err.message);
         try { if (tmp) fsMod.unlinkSync(tmp); } catch { /* ignore */ }

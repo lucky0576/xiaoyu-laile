@@ -4370,6 +4370,62 @@ const removedFileIds = new Set();
             // 记下这批自动导入的图片，供「全部移除」一键撤回
             lastImportedImageIds = addedIds;
 
+            /*
+             * 把正文里的 @@IMGN@@ 还原成「图文分段」。
+             *
+             * 抓取时每张图被换成 @@IMG1@@、@@IMG2@@…（与下载后的 srcIndex 对齐），
+             * 这里按占位符切分：
+             *   文字段 → 一个 block（纯文字）
+             *   占位符 → 一个 block（只含那张图）
+             * 详情页按 blocks 顺序渲染，图片就落回原文里的位置。
+             *
+             * 同时把占位符从正文框里剥掉 —— 正文框留给用户编辑纯文字，
+             * 不能让他看到 @@IMG1@@ 这种内部标记。
+             */
+            const parseImageBlocks = (rawText, files) => {
+              const byIndex = new Map();
+              (files || []).forEach((f) => {
+                if (f && f.srcIndex) byIndex.set(Number(f.srcIndex), f);
+              });
+              const parts = String(rawText || '').split(/@@IMG(\d+)@@/g);
+              const out = [];
+              let plain = '';
+              for (let i = 0; i < parts.length; i += 1) {
+                if (i % 2 === 0) {
+                  const t = String(parts[i] || '').trim();
+                  if (t) {
+                    out.push({ text: t, files: [] });
+                    plain += (plain ? '\n\n' : '') + t;
+                  }
+                } else {
+                  const n = Number(parts[i]);
+                  const f = byIndex.get(n);
+                  if (f) out.push({ text: '', files: [f] });
+                }
+              }
+              return { blocks: out, plain };
+            };
+
+            const parsed = parseImageBlocks(r.text || '', r.files || []);
+            if (parsed.blocks.length) {
+              const bodyEl2 = $('#pub-text');
+              // 正文框只放纯文字（占位符已剥离）
+              if (bodyEl2) {
+                bodyEl2.value = parsed.plain;
+                bodyEl2.dispatchEvent(new Event('input', { bubbles: true }));
+              }
+              // 图文分段写进 blocks，交给详情页按原顺序渲染
+              blocks.length = 0;
+              parsed.blocks.forEach((b) => blocks.push(b));
+              if (typeof renderBlocks === 'function') renderBlocks();
+              const imgBlocks = parsed.blocks.filter((b) => (b.files || []).length).length;
+              if (imgBlocks) {
+                setTimeout(() => {
+                  ui.toast(`已按原文位置插入 ${imgBlocks} 张图片`, 'ok');
+                }, 300);
+              }
+            }
+
             // 顺手把「相关链接」也填上（用户没填的话）
             const linkEl = $('#pub-link');
             if (linkEl && !linkEl.value.trim()) {

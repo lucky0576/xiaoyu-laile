@@ -374,7 +374,9 @@ function htmlToText(html, { max = 150000, minLine = 8 } = {}) {
     if (/[\u4e00-\u9fa5]/.test(line)) return false; // 有中文就留着
     const codeHints = /(=>|function\s*\(|\bvar\s|\blet\s|\bconst\s|return\s|\|\||&&|xhr\.|window\.|document\.|prototype|JSON\.|undefined|null;|\(\))/;
     const punct = (line.match(/[{}();=<>[\]]/g) || []).length;
-    return codeHints.test(line) || punct > line.length * 0.18;
+    // 占位符必须放行：它们没有中文、标点又密，不特判会被下面当代码删掉
+      if (/^@@(IMG|TBL)\d+@@$/.test(line)) return false;
+      return codeHints.test(line) || punct > line.length * 0.18;
   };
   const kept = text.split('\n').filter((l) => !looksLikeCode(l));
 
@@ -548,6 +550,75 @@ export async function fetchHtml(rawUrl, { timeoutMs = 20000 } = {}) {
 }
 
 /** 从 HTML 里挑出内容图片的绝对地址 */
+/**
+ * 把正文里的图片换成位置占位符，同时收集图片地址。
+ *
+ * 为什么需要：
+ * htmlToText 会把所有标签拍平成空格，图片位置信息就丢了 ——
+ * 结果正文只剩文字，图片全被塞到附件区，和原文对不上。
+ *
+ * 做法：按文档顺序遍历 <img>，把保留下来的换成 `@@IMGN@@`（N 从 1 开始），
+ * 返回 { html（已替换）, urls（第 N 个 = urls[N-1]） }。
+ *
+ * 关键点：编号和 urls 由同一次遍历产出，天然对齐；
+ * 前端拿 urls 去匹配下载后的文件，就不会因为某张图下载失败而整体错位。
+ */
+export function markImages(html, pageUrl, { max = 20 } = {}) {
+  const src = String(html || '');
+  const urls = [];
+  const seen = new Set();
+
+  // 和卡片图不同的取舍：正文里的图要宽松得多，只挡明显的装饰图
+  const SKIP_HINT = /avatar|logo|icon|qrcode|qr-code|erweima|二维码|头像|emoji|spacer|blank|placeholder|arrow|btn|button|loading/i;
+
+  const pick = (tag, re) => {
+    const x = re.exec(tag);
+    return x ? x[1] : '';
+  };
+
+  const marked = src.replace(/<img\b[^>]*>/gi, (tag) => {
+    if (urls.length >= max) return ' ';
+
+    let raw =
+      pick(tag, /\bsrc\s*=\s*["']([^"']+)["']/i) ||
+      pick(tag, /\bdata-src\s*=\s*["']([^"']+)["']/i) ||
+      pick(tag, /\bdata-original\s*=\s*["']([^"']+)["']/i) ||
+      pick(tag, /\bsrcset\s*=\s*["']([^"']+)["']/i);
+    if (!raw) return ' ';
+
+    let abs = '';
+    try {
+      abs = new URL(String(raw).trim().split(/\s+/)[0], pageUrl).toString();
+    } catch {
+      return ' ';
+    }
+    if (!/^https?:/i.test(abs)) return ' ';
+    if (/\.svg(\?|$)/i.test(abs)) return ' '; // 图标
+    if (/\.(gif|webp|bmp)(\?|$)/i.test(abs)) return ' ';
+
+    // 装饰图按 class/id/alt/文件名过滤
+    const attrs = (tag.match(/\b(?:class|id|alt)\s*=\s*["']([^"']*)["']/gi) || []).join(' ');
+    if (SKIP_HINT.test(attrs) || SKIP_HINT.test(abs)) return ' ';
+
+    // 宽高属性过小的跳过（懒加载图常常没有尺寸，不拦）
+    const w = parseInt(pick(tag, /\bwidth\s*=\s*["']?(\d+)/i) || '0', 10);
+    const h = parseInt(pick(tag, /\bheight\s*=\s*["']?(\d+)/i) || '0', 10);
+    if (w && w < 80) return ' ';
+    if (h && h < 60) return ' ';
+
+    if (seen.has(abs)) {
+      // 同一张图在正文里重复出现：复用第一次的编号
+      const idx = urls.indexOf(abs);
+      return idx >= 0 ? `\n@@IMG${idx + 1}@@\n` : ' ';
+    }
+    seen.add(abs);
+    urls.push(abs);
+    return `\n@@IMG${urls.length}@@\n`;
+  });
+
+  return { html: marked, urls };
+}
+
 export function extractImageUrls(html, pageUrl, { max = 8 } = {}) {
   const out = [];
   const seen = new Set();
@@ -933,6 +1004,27 @@ export async function fetchWebpage(rawUrl, opts = {}) {
       .replace(/opacity\s*:\s*0(?:\.0+)?(?=\s*[;\"'])/gi, '');
     // 导入正文时用宽松参数：尽量还原原文，别提前截断
   const keepAll = Boolean(opts.keepAll);
+
+  /*
+   * 「按原文导入」时，先把图片换成位置占位符再抽正文。
+   *
+   * htmlToText 会把所有标签拍平成空格，图片位置信息随之丢失 ——
+   * 结果正文只剩文字、图片全挤到附件区，和原文对不上。
+   * 这里先把 <img> 换成 @@IMGN@@，正文里就留下了图的位置；
+   * N 与 bodyImgUrls 一一对应，前端据此把图片插回原位。
+   *
+   * 普通资讯抓取（keepAll=false）不需要这个，保持原行为。
+   */
+  let bodyImgUrls = [];
+  if (keepAll) {
+    try {
+      const marked = markImages(html, u.toString(), { max: 20 });
+      html = marked.html;
+      bodyImgUrls = marked.urls;
+    } catch {
+      /* 标记失败就退回纯文本，不影响导入 */
+    }
+  }
     // 原文照抄时不要丢短行（像「一、」「（二）」这种）
     const raw = htmlToText(html, { max: 150000, minLine: keepAll ? 1 : 4 });
     const title = raw.title;
@@ -943,7 +1035,12 @@ export async function fetchWebpage(rawUrl, opts = {}) {
      */
     let text = keepAll ? raw.text : stripContactAndAds(raw.text);
 
-    const imageUrls = extractImageUrls(html, u.toString(), { max: keepAll ? 30 : 8 });
+    // keepAll 时用正文标记出来的那批（与 @@IMGN@@ 序号严格对齐）；
+    // 普通抓取仍走原来的选择器，行为不变
+    const imageUrls =
+      keepAll && bodyImgUrls.length
+        ? bodyImgUrls
+        : extractImageUrls(html, u.toString(), { max: keepAll ? 30 : 8 });
 
     /*
      * 图片型文章（公众号邀请函/海报最常见）：正文容器里只有图，几乎没有文字。
@@ -1006,4 +1103,4 @@ export async function fetchWebpage(rawUrl, opts = {}) {
   }
 }
 
-export default { fetchWebpage, fetchHtml, htmlToText, stripContactAndAds, extractImageUrls, downloadImage };
+export default { fetchWebpage, fetchHtml, htmlToText, stripContactAndAds, extractImageUrls, markImages, downloadImage };
