@@ -4417,39 +4417,43 @@ const removedFileIds = new Set();
             }
             if (box) {
               /*
-               * 结果卡片：标题旁给「预览原文」，正文超过 400 字给「展开全文」。
-               * 发布前最需要核对的两件事就是「原文对不对」和「正文抓全没有」，
-               * 都放在这里，不用再跳出去看。
+               * 结果卡片直接把原文正文呈现出来 —— 不折叠、不截断。
+               *
+               * 发布前最需要判断的就是「抓到的到底是不是我要的内容、有没有抓全」，
+               * 只给 400 字摘要再让人点「展开」，等于还是要去原文对照一遍。
+               * 这里按原文顺序完整渲染，保留段落换行；限高可滚动，
+               * 既不撑爆页面，又能直接读。
                */
               const previewUrl = ui.safeUrl ? ui.safeUrl(r.url || url) : (r.url || url);
-              const hasMore = (r.text || '').length > 400;
+              const bodyText = r.text || '';
+              const needScroll = bodyText.length > 1200;
               box.innerHTML = `<div class="url-import-result">
                 <div class="uir-head">
                   📄 ${ui.esc(r.title || '已导入')}
                   ${previewUrl ? `<a href="${ui.esc(previewUrl)}" target="_blank" rel="noopener noreferrer nofollow"
-                    style="font-weight:400;font-size:12px;margin-left:8px;color:var(--brand,#0b74ff)">预览原文 ›</a>` : ''}
+                    style="font-weight:400;font-size:12px;margin-left:8px;color:var(--brand,#0b74ff)">查看原网页 ›</a>` : ''}
                 </div>
-                <div class="uir-body">${ui.esc((r.text || '').slice(0, 400))}${hasMore ? ' …' : ''}</div>
-                ${hasMore ? `<div class="mt6"><a href="javascript:;" id="uir-toggle"
-                  style="font-size:12px;color:var(--brand,#0b74ff)">展开全文（共 ${r.chars} 字）</a></div>
-                  <div id="uir-full" class="hide" style="margin-top:8px;max-height:320px;overflow:auto;white-space:pre-wrap;font-size:13px;line-height:1.7;color:var(--ink-2,#4b5563)">${ui.esc(r.text || '')}</div>` : ''}
+                <div class="uir-full-text" id="uir-full" style="
+                  display:block;
+                  -webkit-line-clamp:unset;
+                  -webkit-box-orient:initial;
+                  margin-top:8px;
+                  white-space:pre-wrap;
+                  word-break:break-word;
+                  font-size:13.5px;
+                  line-height:1.75;
+                  color:var(--ink-2,#374151);
+                  max-height:${needScroll ? 420 : 99999}px;
+                  overflow-y:${needScroll ? 'auto' : 'visible'};
+                  padding:10px 12px;
+                  background:var(--bg-soft,#f8fafc);
+                  border:1px solid var(--line,#e5e9f0);
+                  border-radius:10px;
+                ">${ui.esc(bodyText)}</div>
+                ${needScroll ? '<div class="tiny dim mt6" style="text-align:right">正文较长，可在此区域内滚动阅读</div>' : ''}
                 <div class="uir-foot">共 ${r.chars} 字${r.rawChars && r.rawChars > r.chars ? `（已滤掉 ${r.rawChars - r.chars} 字广告/联系方式）` : ''}${addedImgs ? ` · ${addedImgs} 张图片已加入附件` : ''} · 来自 ${ui.esc(r.host || '')}</div>
               </div>`;
             }
-            // 「展开全文」切换
-            const toggle = box?.querySelector('#uir-toggle');
-            const full = box?.querySelector('#uir-full');
-            toggle?.addEventListener('click', () => {
-              const open = !full?.classList.contains('hide');
-              if (open) {
-                full?.classList.add('hide');
-                toggle.textContent = `展开全文（共 ${r.chars} 字）`;
-              } else {
-                full?.classList.remove('hide');
-                toggle.textContent = '收起';
-              }
-            });
-
             ui.toast('链接已解析', 'ok');
           } catch (err) {
             say(err.message || '抓取失败', '#c0392b');
