@@ -9388,6 +9388,137 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 .ls-banner-body span { display: block; font-size: 11.5px; opacity: 0.9; line-height: 1.5; }
 .ls-banner-go { font-size: 12.5px; opacity: 0.95; white-space: nowrap; }
 
+/* ---- 专题页：园区知名企业 ---- */
+.ls-ent-wrap { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 720px) { .ls-ent-wrap { grid-template-columns: 1fr 1fr; } }
+.ls-ent-group {
+  background: #fff;
+  border: 1px solid #e6ecf5;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.ls-ent-h { font-size: 14px; font-weight: 800; color: #16202e; margin-bottom: 8px; }
+.ls-ent-list { display: flex; flex-direction: column; gap: 8px; }
+.ls-ent { border-left: 3px solid #dbe7f7; padding-left: 10px; }
+.ls-ent b { display: block; font-size: 13.5px; color: #16202e; margin-bottom: 2px; }
+.ls-ent span { display: block; font-size: 12.5px; color: #5b6b82; line-height: 1.65; }
+
+/* ---- 专题页：直播 / 短视频 卡片 ---- */
+.ls-media-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (min-width: 720px) { .ls-media-grid { grid-template-columns: repeat(3, 1fr); } }
+.ls-media {
+  display: block;
+  background: #fff;
+  border: 1px solid #e6ecf5;
+  border-radius: 12px;
+  overflow: hidden;
+  text-decoration: none;
+}
+.ls-media.is-live { border-color: #f2b8b8; box-shadow: 0 0 0 2px #fdeced inset; }
+.ls-media-cov {
+  display: block;
+  height: 96px;
+  background-size: cover;
+  background-position: center;
+  background-color: #eef3fa;
+}
+.ls-media-cov-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: #9db3cd;
+}
+.ls-media-body { display: block; padding: 8px 10px 10px; }
+.ls-media-body b {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #16202e;
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+.ls-media-body span { font-size: 11.5px; color: #7b8aa0; }
+.ls-media-badge {
+  display: inline-block;
+  font-style: normal;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #eef5ff;
+  color: #1c5fb0;
+  margin-right: 2px;
+}
+.ls-media.is-live .ls-media-badge { background: #ffe8e8; color: #c0392b; }
+
+/* ---- 专题页：空态 ---- */
+.ls-empty {
+  background: #f8fafd;
+  border: 1px dashed #d6e2f0;
+  border-radius: 12px;
+  padding: 18px 16px;
+  text-align: center;
+}
+.ls-empty-ico { font-size: 26px; line-height: 1.2; }
+.ls-empty-t { font-size: 14px; font-weight: 700; color: #35404f; margin: 8px 0 4px; }
+.ls-empty-d { font-size: 12.5px; color: #7b8aa0; line-height: 1.7; }
+
+/* ---- 专题页：招商短剧 ---- */
+.ls-drama {
+  background: linear-gradient(180deg, #f7f4ff 0%, #fdfcff 100%);
+  border: 1px solid #ded6f5;
+  border-radius: 14px;
+  padding: 16px 14px;
+}
+.ls-drama-h { margin-bottom: 12px; }
+.ls-drama-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #5b3ea8;
+  background: #eae2ff;
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+.ls-drama-t { font-size: 19px; font-weight: 800; color: #2f2260; margin: 8px 0 4px; }
+.ls-drama-sub { font-size: 13px; color: #6a5f8c; margin-bottom: 8px; }
+.ls-drama-log { font-size: 13px; color: #4a4266; line-height: 1.8; }
+.ls-eps { display: flex; flex-direction: column; gap: 8px; }
+.ls-ep { display: flex; gap: 10px; background: #fff; border: 1px solid #e8e2f8; border-radius: 10px; padding: 10px 12px; }
+.ls-ep-no {
+  flex: 0 0 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #6d4bc4;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ls-ep-body { flex: 1; min-width: 0; }
+.ls-ep-body b { display: block; font-size: 13.5px; color: #2f2260; margin-bottom: 2px; }
+.ls-ep-body span { display: block; font-size: 12.5px; color: #6a5f8c; line-height: 1.7; }
+.ls-drama-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #ded6f5;
+  font-size: 12px;
+  color: #6a5f8c;
+  line-height: 1.7;
+}
+.ls-drama-foot span { flex: 1; min-width: 180px; }
+
 /* ==== live.css ==== */
 /* ==========================================================================
    小鱼来了 — 短视频与直播

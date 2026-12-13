@@ -101,7 +101,15 @@ export function feedPublic(f, viewerId = null) {
   };
 }
 
-export function listFeeds({ type = '', featured = false, ownerId = '', listingId = '', limit = 20, viewerId = null } = {}) {
+export function listFeeds({
+  type = '',
+  featured = false,
+  ownerId = '',
+  listingId = '',
+  limit = 20,
+  viewerId = null,
+  q = '',
+} = {}) {
   let list = feeds().all();
   // 已下架的不出现在公开列表
   list = list.filter((f) => f.status !== 'removed');
@@ -109,6 +117,19 @@ export function listFeeds({ type = '', featured = false, ownerId = '', listingId
   if (featured) list = list.filter((f) => f.featured);
   if (ownerId) list = list.filter((f) => f.ownerId === ownerId);
   if (listingId) list = list.filter((f) => f.listingId === listingId);
+  /*
+   * 关键词过滤：给专题页用。
+   * 例如丽水经开区专题页只显示标题/简介/标签里带「丽水」的直播与短视频，
+   * 不然会把全平台的内容都铺到园区页上。
+   */
+  if (q) {
+    const kw = String(q).toLowerCase();
+    list = list.filter((f) =>
+      `${f.title || ''} ${f.description || ''} ${(f.tags || []).join(' ')} ${f.tag || ''}`
+        .toLowerCase()
+        .includes(kw),
+    );
+  }
   // 直播中排最前，其余按时间倒序
   list.sort((a, b) => {
     const al = a.type === 'live' && a.liveStatus === 'live' ? 1 : 0;

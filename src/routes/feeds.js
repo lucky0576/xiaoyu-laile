@@ -21,6 +21,8 @@ export default function registerFeedRoutes(app) {
         ownerId: str(req.query.ownerId, 60),
         listingId: str(req.query.listingId, 60),
         limit: num(req.query.limit, 20),
+        // 关键词：专题页只看本园区相关内容时用（如 ?q=丽水）
+        q: str(req.query.q, 40),
         viewerId: viewer?.id || null,
       }),
     });

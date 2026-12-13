@@ -76,6 +76,73 @@ const INDUSTRIES = [
   },
 ];
 
+/*
+ * 园区知名企业与科研平台。
+ * 全部取自园区官方介绍材料里点名提到的对象，没有做「据说」「知名企业云集」这类虚写。
+ */
+const ENTERPRISES = [
+  {
+    group: '半导体',
+    icon: '🔬',
+    items: [
+      { name: '深圳民德电子', desc: '上市公司，在区内先后投资晶睿电子、广芯微电子、芯微泰克、广微集成、浙江丽隽、熙芯微' },
+      { name: '晶睿电子 / 广芯微电子', desc: '硅片材料与晶圆制造环节' },
+      { name: '芯微泰克 / 广微集成 / 浙江丽隽', desc: '芯片设计与封测配套，串起"设计—材料—制造—背道加工"链条' },
+    ],
+  },
+  {
+    group: '装备制造',
+    icon: '⚙️',
+    items: [
+      { name: '嘉利工业', desc: '汽车空调及零部件，创成省级未来工厂' },
+      { name: '方正电机', desc: '汽车空调及零部件，创成省级未来工厂' },
+      { name: '延锋安道拓', desc: '进入省级未来工厂试点' },
+    ],
+  },
+  {
+    group: '医药健康',
+    icon: '💊',
+    items: [
+      { name: '众益企业研究院', desc: '企业级科研平台，支撑中药与制剂研发' },
+      { name: '健康医药产业园', desc: '与复旦大学宁波研究院联手打造，入选省级小微企业园' },
+    ],
+  },
+  {
+    group: '科研平台',
+    icon: '🎓',
+    items: [
+      { name: '浙江大学丽水生命健康联合创新中心', desc: '生命健康方向的校地共建平台' },
+      { name: '诺贝尔专家工作站', desc: '引进国际顶尖专家的合作载体' },
+      { name: '杭州电子科技大学 / 复旦大学', desc: '引进的科研平台，另有全国技工院校首家全产业半导体工匠学院' },
+    ],
+  },
+];
+
+/*
+ * 招商短剧《丽水之约》分集大纲。
+ *
+ * 为什么先给大纲而不是直接发视频：
+ * 短剧要真拍出来才有画面，编不出视频。这里把「讲什么故事」写实，
+ * 影视团队或企业愿意合作时可以直接照着拍；页面也标清「剧本筹备中」，
+ * 不冒充已上线剧集。
+ */
+const DRAMA = {
+  title: '《丽水之约》',
+  subtitle: '八集招商短剧 · 讲一个山城怎么把工业做起来',
+  status: '剧本筹备中 · 待开机',
+  logline: '1993 年还是省级开发区的山城，三十年后拿出百亿产值、44 个半导体项目和一个机场。这部剧讲它怎么做到的。',
+  episodes: [
+    ['山城的选择', '1993 年，山多地少的丽水决定办工业，设立省级经济开发区；没人相信山里能长出制造业。'],
+    ['一张硅片', '不追整机、不拼规模，从关键材料切入，招来第一家做半导体材料的企业。'],
+    ['四十四块拼图', '从芯片设计到硅片材料、晶圆制造、背道加工，一条功率半导体链条在山谷里接了起来。'],
+    ['工业母机的骨头', '滚动功能部件被卡脖子多年，这群人把精度做到国内唯一具备成体系检测能力的 CMA 实验室水平。'],
+    ['一根空调管的全球生意', '嘉利工业、方正电机、延锋安道拓——三家企业把汽车空调零部件做成了省级未来工厂。'],
+    ['山里的实验室', '浙大生命健康联合创新中心、诺贝尔专家工作站落地，中医药和化学药在这里长出新枝。'],
+    ['翅膀长出来', '2025 年 7 月丽水机场通航，15 分钟车程，1.5 小时到杭州——山门被彻底打开。'],
+    ['下一个十年', '30 亿母基金、近 300 亿社会资本、100 位招商大使，故事从招商开始，往产业深处走。'],
+  ],
+};
+
 const TRAFFIC = [
   { icon: '🚄', t: '高铁', d: '30 分钟到温州 · 1.5 小时到杭州 · 2.5 小时到上海' },
   { icon: '🛣️', t: '高速', d: '金丽温高速贯穿全区，丽龙高速连通域内' },
@@ -130,7 +197,84 @@ export async function renderLishui(ctx) {
     /* 拿不到就用默认值，不阻塞页面 */
   }
 
+  /*
+   * 只取与本园区相关的内容：关键词「丽水」。
+   * 不按关键词过滤的话，专题页会把全平台的直播和短视频都铺上来，
+   * 变成第二个首页，反而看不出这是丽水的地盘。
+   */
+  let lives = [];
+  let shorts = [];
+  let dramas = [];
+  try {
+    const [lv, sh, dr] = await Promise.all([
+      api.get('/api/feeds', { type: 'live', q: '丽水', limit: 6 }).catch(() => ({ items: [] })),
+      api.get('/api/feeds', { type: 'short', q: '丽水', limit: 6 }).catch(() => ({ items: [] })),
+      api.get('/api/dramas', { q: '丽水', size: 6 }).catch(() => ({ items: [] })),
+    ]);
+    /*
+     * 关键词「丽水」只是第一层过滤，还得是招商主题。
+     * 否则会把「遂昌县中医院采购公告」这类丽水辖区的普通短视频也铺进来 ——
+     * 它们确实是丽水的，但不是招商内容，放在这个页面上会误导。
+     * 所以再过一层招商语义：园区/经开区/产业/投资/落地/签约/厂房/地块/基金/政策。
+     */
+    const ZHAOSHANG = /招商|园区|经开区|开发区|产业|投资|落户|落地|签约|厂房|地块|用地|基金|政策|推介/;
+    const zsHit = (f) =>
+      ZHAOSHANG.test(
+        `${f.title || ''} ${f.description || ''} ${(f.tags || []).join(' ')}`,
+      );
+    lives = (lv.items || []).filter(zsHit);
+    shorts = (sh.items || []).filter(zsHit);
+    dramas = dr.items || [];
+  } catch {
+    /* 拿不到内容不影响页面主体 */
+  }
+
   const pct = Math.min(100, Math.round(((stats.approved || 0) / (stats.goal || 100)) * 100));
+
+  /* 园区知名企业 */
+  const entHtml = ENTERPRISES.map(
+    (g) => `<div class="ls-ent-group">
+      <div class="ls-ent-h">${g.icon} ${ui.esc(g.group)}</div>
+      <div class="ls-ent-list">
+        ${g.items
+          .map(
+            (it) => `<div class="ls-ent">
+              <b>${ui.esc(it.name)}</b>
+              <span>${ui.esc(it.desc)}</span>
+            </div>`,
+          )
+          .join('')}
+      </div>
+    </div>`,
+  ).join('');
+
+  /* 直播 / 短视频 卡片 */
+  const mediaCard = (f) => {
+    const cover = f.coverUrl ? ui.safeUrl(f.coverUrl) : '';
+    const isLive = f.type === 'live';
+    const badge = isLive ? (f.liveStatus === 'live' ? '直播中' : '直播') : '短视频';
+    return `<a class="ls-media${isLive && f.liveStatus === 'live' ? ' is-live' : ''}" href="#/live/${ui.esc(f.id)}">
+      ${
+        cover
+          ? `<span class="ls-media-cov" style="background-image:url('${ui.esc(cover)}')"></span>`
+          : `<span class="ls-media-cov ls-media-cov-empty">${isLive ? '📡' : '▶'}</span>`
+      }
+      <span class="ls-media-body">
+        <b>${ui.esc(String(f.title || '未命名').slice(0, 30))}</b>
+        <span><i class="ls-media-badge">${badge}</i>${
+          f.owner && f.owner.nickname ? ' ' + ui.esc(f.owner.nickname) : ''
+        }</span>
+      </span>
+    </a>`;
+  };
+
+  /* 空态：说清楚「现在没有」以及「怎么才会有」 */
+  const emptyBox = (icon, title, desc, ctaText, ctaHref) => `<div class="ls-empty">
+    <div class="ls-empty-ico">${icon}</div>
+    <div class="ls-empty-t">${ui.esc(title)}</div>
+    <div class="ls-empty-d">${ui.esc(desc)}</div>
+    <a class="btn btn-sm mt8" href="${ctaHref}">${ui.esc(ctaText)}</a>
+  </div>`;
 
   const indHtml = INDUSTRIES.map(
     (i) => `<div class="ls-card">
@@ -188,6 +332,80 @@ export async function renderLishui(ctx) {
     </div>
     <div class="card card-pad mt12">
       <ul class="ls-ul">${SUPPORT.map((x) => `<li>${ui.esc(x)}</li>`).join('')}</ul>
+    </div>
+
+    <h2 class="ls-h2">园区知名企业</h2>
+    <div class="ls-ent-wrap">${entHtml}</div>
+
+    <h2 class="ls-h2">招商短视频</h2>
+    ${
+      shorts.length
+        ? `<div class="ls-media-grid">${shorts.map(mediaCard).join('')}</div>
+           <div class="center mt8"><a class="tiny" href="#/feeds?type=short">看全部短视频 ›</a></div>`
+        : emptyBox(
+            '🎬',
+            '还没有丽水招商主题的短视频',
+            '发布短视频时，标题或标签里同时带上「丽水」和招商关键词（园区/产业/投资/厂房等），就会自动出现在这里。',
+            '去发一条',
+            '#/feed/new?type=short',
+          )
+    }
+
+    <h2 class="ls-h2">招商直播</h2>
+    ${
+      lives.length
+        ? `<div class="ls-media-grid">${lives.map(mediaCard).join('')}</div>
+           <div class="center mt8"><a class="tiny" href="#/feeds?type=live">看全部直播 ›</a></div>`
+        : emptyBox(
+            '📡',
+            '近期暂无丽水招商直播',
+            '政策宣讲、地块推介、企业走访都可以开直播。开播时标题带「丽水」和招商关键词，就会出现在本页。',
+            '发起招商直播',
+            '#/feed/new?type=live',
+          )
+    }
+
+    <h2 class="ls-h2">招商短剧《丽水之约》</h2>
+    ${
+      dramas.length
+        ? `<div class="ls-media-grid">${dramas
+            .map(
+              (d) => `<a class="ls-media" href="#/drama/${ui.esc(d.id)}">
+                ${
+                  d.coverUrl
+                    ? `<span class="ls-media-cov" style="background-image:url('${ui.esc(ui.safeUrl(d.coverUrl))}')"></span>`
+                    : '<span class="ls-media-cov ls-media-cov-empty">🎞</span>'
+                }
+                <span class="ls-media-body">
+                  <b>${ui.esc(String(d.title || '未命名').slice(0, 28))}</b>
+                  <span><i class="ls-media-badge">短剧</i> ${d.totalEpisodes || 0} 集</span>
+                </span>
+              </a>`,
+            )
+            .join('')}</div>`
+        : ''
+    }
+    <div class="ls-drama">
+      <div class="ls-drama-h">
+        <span class="ls-drama-tag">${ui.esc(DRAMA.status)}</span>
+        <div class="ls-drama-t">${ui.esc(DRAMA.title)}</div>
+        <div class="ls-drama-sub">${ui.esc(DRAMA.subtitle)}</div>
+        <div class="ls-drama-log">${ui.esc(DRAMA.logline)}</div>
+      </div>
+      <div class="ls-eps">
+        ${DRAMA.episodes
+          .map(
+            ([t, d], i) => `<div class="ls-ep">
+              <span class="ls-ep-no">${i + 1}</span>
+              <span class="ls-ep-body"><b>${ui.esc(t)}</b><span>${ui.esc(d)}</span></span>
+            </div>`,
+          )
+          .join('')}
+      </div>
+      <div class="ls-drama-foot">
+        <span>剧本与分集大纲已完成，欢迎影视团队、企业联合出品，或提供真实故事线索。</span>
+        <a class="btn btn-sm" href="#/contact">联系合作</a>
+      </div>
     </div>
 
     <div class="ls-amb" id="ls-amb">
