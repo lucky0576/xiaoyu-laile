@@ -144,15 +144,28 @@ export function aiSettingsPublic() {
  * 保存 AI 设置。
  * key 传空字符串表示「不改动」；传 '-' 表示清除。
  */
+/**
+ * 传 "-" 表示清空，undefined 表示不改动。
+ *
+ * 起因：后台接口文档只写了「apiKey 传 '-' 表示清除」，
+ * baseUrl / model 传 "-" 会被原样存成字符串 "-"，
+ * 界面上就出现一条 baseUrl 为 "-" 的备用接口，看着像配置好了其实无效。
+ * 实测踩过一次（清空备用配置时留下的），这里统一处理。
+ */
+function cleanOrKeep(input, cur) {
+  if (input === undefined) return cur || '';
+  const raw = String(input || '').trim();
+  return raw === '-' ? '' : raw;
+}
+
 export function saveAiSettings(input = {}) {
   const cur = readStored();
   const next = {
-    baseUrl: input.baseUrl === undefined ? cur.baseUrl || '' : String(input.baseUrl || '').trim(),
-    model: input.model === undefined ? cur.model || '' : String(input.model || '').trim(),
+    baseUrl: cleanOrKeep(input.baseUrl, cur.baseUrl),
+    model: cleanOrKeep(input.model, cur.model),
     apiKey: cur.apiKey || '',
-    backupBaseUrl:
-      input.backupBaseUrl === undefined ? cur.backupBaseUrl || '' : String(input.backupBaseUrl || '').trim(),
-    backupModel: input.backupModel === undefined ? cur.backupModel || '' : String(input.backupModel || '').trim(),
+    backupBaseUrl: cleanOrKeep(input.backupBaseUrl, cur.backupBaseUrl),
+    backupModel: cleanOrKeep(input.backupModel, cur.backupModel),
     backupApiKey: cur.backupApiKey || '',
     updatedAt: cur.updatedAt || '',
   };
