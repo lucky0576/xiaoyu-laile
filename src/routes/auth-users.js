@@ -482,6 +482,28 @@ export default function registerAuthUserRoutes(app) {
 
     const mpBlocked = mode === 'mp' && verify && verify.webAuthAvailable === false;
 
+    /*
+     * 诊断日志：排查「微信登录报 10003」时，这里能回答两个问题：
+     *   ① redirect_uri 用的是哪个域名（微信就是拿它跟后台白名单比对）
+     *   ② 请求来自哪个主机、是不是真的在微信里点的
+     */
+    try {
+      const ua = String(req.headers['user-agent'] || '');
+      const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+        .split(',')[0]
+        .trim();
+      console.log(
+        '[wechat-oauth] generate uri=%s mode=%s host=%s inWechat=%s ip=%s',
+        String(redirect).replace(/^https?:\/\//, '').slice(0, 60),
+        mode,
+        host,
+        /MicroMessenger/i.test(ua),
+        clientIp(req),
+      );
+    } catch {
+      /* 日志失败不影响主流程 */
+    }
+
     return data(res, {
       mode,
       url,

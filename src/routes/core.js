@@ -543,6 +543,25 @@ export default function registerCoreRoutes(app) {
      * 手机端显示「登录成功，请回到电脑」，PC 端轮询到 token 就登录了。
      */
     const st = String(req.query.state || '');
+
+    /*
+     * 诊断日志：请求能到这里，说明「网页授权域名白名单已通过」——
+     * 微信只有在校验完 redirect_uri 域名后才会把用户送过来。
+     * 所以在日志里看到这行 = 白名单没问题；看不到 = 卡在微信侧（典型 10003）。
+     */
+    try {
+      const ua = String(req.headers['user-agent'] || '');
+      console.log(
+        '[wechat-callback] reached codeLen=%d stateLen=%d inWechat=%s ip=%s',
+        String(code || '').length,
+        st.length,
+        /MicroMessenger/i.test(ua),
+        clientIp(req),
+      );
+    } catch {
+      /* ignore */
+    }
+
     if (st.startsWith('qr:')) {
       const ticket = st.slice(3);
       return handleQrLoginCallback(req, res, code, ticket);
