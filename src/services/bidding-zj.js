@@ -4,7 +4,8 @@
  * 由 scripts/zj-bidding-collect.py 用 Playwright 抓取浙江 7 个区县/平台的最新公告，
  * 本服务负责：跑脚本 → 去重 → 落库 → 发布。
  *
- * 采集频率：每天 08:00 后，由 server.js 定时任务调用；同一天只跑一次。
+ * 采集频率：每周一 / 周三 / 周五 08:00 后，由 server.js 定时任务调用；同一天只跑一次。
+ * 批量落库走本地规则（skipAi），单轮封顶 40 条 —— 详见 collect() 里的说明。
  */
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -39,7 +40,32 @@ export function lastRun() {
   return db.collection('settings').get(STATE_ID) || null;
 }
 
+/**
+ * 单次最多落库多少条。
+ *
+ * 采集脚本一次能带回上百条（浙江政府采购单次就 99 条），
+ * 全落库会让任务跑上几十分钟，下一轮定时又已经触发 —— 越堆越多。
+ * 每轮封顶 40 条，配合「每周一/三/五」三次，积压几天就追平了。
+ */
+const MAX_CREATE_PER_RUN = 40;
+
+/** 防重入：同一时间只允许一个采集在跑，避免定时任务叠罗汉 */
+let running = false;
+
 export async function collect({ limit = 8, dryRun = false } = {}) {
+  if (running) {
+    console.log('[bidding-zj] 上一轮采集还没跑完，本轮跳过');
+    return { skippedRunning: true, scanned: 0, created: 0, skipped: 0, failed: 0, items: [], errors: [] };
+  }
+  running = true;
+  try {
+    return await collectInner({ limit, dryRun });
+  } finally {
+    running = false;
+  }
+}
+
+async function collectInner({ limit = 8, dryRun = false } = {}) {
   if (!fs.existsSync(SCRIPT)) throw new Error('采集脚本不存在');
   await runPython(limit);
   const raw = JSON.parse(fs.readFileSync(OUT, 'utf8'));
@@ -61,6 +87,10 @@ export async function collect({ limit = 8, dryRun = false } = {}) {
   const col = db.collection('listings');
 
   for (const it of items) {
+    if (report.created >= MAX_CREATE_PER_RUN) {
+      report.skipped += items.length - report.created - report.skipped - report.failed;
+      break;
+    }
     try {
       const dup = col.findOne(
         (l) =>
@@ -95,6 +125,8 @@ export async function collect({ limit = 8, dryRun = false } = {}) {
           origin: 'collect',
           durationDays: 30,
           publish: '1',
+          // 批量采集跳过 AI，走本地规则（见 createListing 里的说明）
+          skipAi: true,
         },
       });
       const newId = created?.id || created?.listing?.id;
@@ -170,13 +202,23 @@ async function generateNewsVideos(ids, admin) {
   console.log(`[bidding-zj] 短视频完成 ${ok}/${ids.length}`);
 }
 
-/** 每天 08:00（北京时间）之后跑；同一天只跑一次 */
+/**
+ * 采集日：每周一、周三、周五（0=周日 … 6=周六）。
+ *
+ * 原来是每天采一次。改成一周三次是因为浙江招投标平台的更新节奏本来就不是每天有量，
+ * 天天跑大部分时候是空转（还把当天的额度提前耗掉），
+ * 而不采集的那几天通过「招投标邮箱提醒」仍会照常推送。
+ */
+const COLLECT_WEEKDAYS = [1, 3, 5];
+
+/** 每周一、周三、周五 08:00（北京时间）之后跑；同一天只跑一次 */
 export function isDue(now = new Date()) {
   const bj = new Date(now.getTime() + 8 * 3600_000);
-  const day = bj.getUTCDay(); // 0 Sun ... 6 Sat（每天采集，不按星期筛选）
+  const day = bj.getUTCDay(); // 0 Sun ... 6 Sat
   const hour = bj.getUTCHours();
   const dateKey = bj.toISOString().slice(0, 10);
   if (hour < 8) return false;
+  if (!COLLECT_WEEKDAYS.includes(day)) return false;
   const st = lastRun();
   const lastKey = st && st.at ? new Date(new Date(st.at).getTime() + 8 * 3600_000).toISOString().slice(0, 10) : '';
   return lastKey !== dateKey;

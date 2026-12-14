@@ -190,15 +190,24 @@ function startJobs() {
     return {};
   }, 10 * 60_000);
 
-  // 浙江招投标专题：每天 08:00 后自动采集（每 30 分钟检查一次是否到点）
-  run('bidding-zj', () => {
+  /*
+   * 浙江招投标专题：每周一 / 周三 / 周五 08:00 后自动采集。
+   *
+   * run() 只挂 setInterval，启动后不会立刻跑第一轮 ——
+   * 这个任务每 30 分钟才检查一次，一旦服务重启比 30 分钟更频繁，
+   * 它就永远轮不到（实测从 12-07 一直没跑过，lastRun 停在那天）。
+   * 所以启动 90 秒后先主动检查一次，之后仍按 30 分钟打点。
+   */
+  const biddingZjTick = () => {
     if (!biddingZj.isDue()) return {};
     biddingZj
       .collect({ limit: 8 })
       .then((r) => console.log('[job:bidding-zj]', { scanned: r.scanned, created: r.created, skipped: r.skipped, failed: r.failed }))
       .catch((err) => console.warn('[job:bidding-zj] 失败:', err.message));
     return {};
-  }, 30 * 60_000);
+  };
+  setTimeout(biddingZjTick, 90_000);
+  run('bidding-zj', biddingZjTick, 30 * 60_000);
 
   // 新闻资讯：启动 90 秒后先抓一轮，之后每 3 小时刷新
   setTimeout(() => {

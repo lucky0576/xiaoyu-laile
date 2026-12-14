@@ -665,7 +665,29 @@ export async function createListing({ user, body = {}, files = [] }) {
     hasQualification: user.qualification?.status === 'approved',
   };
 
-  const [titles, analysis] = await Promise.all([ai.generateTitles(input), ai.analyzeProject(input)]);
+  /*
+   * skipAi：批量采集/导入时跳过 AI，改用本地规则。
+   *
+   * 起因：招投标采集一次能带回上百条公告，每条 createListing 都要跑
+   * 「AI 标题 + AI 解析 + 内容云端送检」2~3 次调用，单条十几秒，
+   * 整批要几十分钟 —— 任务每 30 分钟又起一轮，越堆越多，状态永远写不下。
+   * 而且官方公告标题本身就是正式名称，AI 改写既慢又可能失真。
+   * 单条手动发布（用户只填一条）仍走 AI。
+   */
+  const skipAi = Boolean(body.skipAi);
+  let titles;
+  let analysis;
+  if (skipAi) {
+    titles = {
+      title: String(body.title || '').slice(0, 120),
+      subtitle: String(body.subtitle || '').slice(0, 200),
+      alternatives: [],
+      source: 'rule',
+    };
+    analysis = await ai.localAnalyze(input);
+  } else {
+    [titles, analysis] = await Promise.all([ai.generateTitles(input), ai.analyzeProject(input)]);
+  }
 
   const type = body.type || analysis.types?.[0]?.id || '';
   const cover = pickCover(files.map(filePublic), body.coverId);

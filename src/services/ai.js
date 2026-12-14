@@ -225,7 +225,7 @@ const VAGUE_PATTERNS = [
 /* ------------------------------------------------------------------ */
 /* 本地规则引擎                                                        */
 /* ------------------------------------------------------------------ */
-async function localAnalyze(input) {
+export async function localAnalyze(input) {
   const text = cleanText([input.text, input.extraText].filter(Boolean).join('\n'));
   const files = input.files || [];
   const chars = text.length;
@@ -2587,6 +2587,7 @@ export default {
   localSummary,
   generateTitles,
   analyzeProject,
+  localAnalyze,
   replyComment,
   meetingMinutes,
   askAboutListing,
