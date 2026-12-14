@@ -47,7 +47,29 @@ export function lastRun() {
  * 全落库会让任务跑上几十分钟，下一轮定时又已经触发 —— 越堆越多。
  * 每轮封顶 40 条，配合「每周一/三/五」三次，积压几天就追平了。
  */
-const MAX_CREATE_PER_RUN = 40;
+const MAX_CREATE_PER_RUN = 80;
+
+/**
+ * 只采这一天（含）之后的公告，更早的历史不再倒灌。
+ * 用户口径：过去的就不采了，从 2026-12-12 开始。
+ * 需要临时改窗口时用环境变量 BIDDING_COLLECT_SINCE 覆盖。
+ */
+const COLLECT_SINCE = String(process.env.BIDDING_COLLECT_SINCE || '2026-12-12').trim();
+
+/**
+ * 把各来源五花八门的日期统一成 YYYY-MM-DD。
+ *
+ * 实测同一批数据里有四种写法：
+ *   2026-12-14  /  2026-12-14 10:25:24  /  2026年12月9日  /  2026年12月14
+ * 直接按字符串比较会出错 —— "2026年12月9日" >= "2026-12-12" 是 true
+ * （'年' 的码位大于 '-'），老公告就被当成新的放进来。
+ * 所以先归一化再比。
+ */
+function normalizeDay(v) {
+  const m = String(v || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if (!m) return '';
+  return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+}
 
 /** 防重入：同一时间只允许一个采集在跑，避免定时任务叠罗汉 */
 let running = false;
@@ -76,6 +98,7 @@ async function collectInner({ limit = 8, dryRun = false } = {}) {
     scanned: items.length,
     created: 0,
     skipped: 0,
+    skippedOld: 0,
     failed: 0,
     items: [],
     errors: [],
@@ -87,6 +110,12 @@ async function collectInner({ limit = 8, dryRun = false } = {}) {
   const col = db.collection('listings');
 
   for (const it of items) {
+    // 早于起采日的直接丢掉，不再倒灌历史
+    const day = normalizeDay(it.publishAt);
+    if (day && day < COLLECT_SINCE) {
+      report.skippedOld += 1;
+      continue;
+    }
     if (report.created >= MAX_CREATE_PER_RUN) {
       report.skipped += items.length - report.created - report.skipped - report.failed;
       break;
@@ -120,7 +149,8 @@ async function collectInner({ limit = 8, dryRun = false } = {}) {
           projectType: it.projectType || '其他',
           region: it.region || '浙江省',
           sourceSite: it.sourceName || '',
-          publishAt: it.publishAt || '',
+          // 归一化后的日期，保证列表排序与「按时间」筛选正确
+          publishAt: day || it.publishAt || '',
           industryTags: it.tags || [],
           origin: 'collect',
           durationDays: 30,
@@ -158,6 +188,8 @@ async function collectInner({ limit = 8, dryRun = false } = {}) {
       scanned: report.scanned,
       created: report.created,
       skipped: report.skipped,
+      skippedOld: report.skippedOld,
+      since: COLLECT_SINCE,
       failed: report.failed,
       sources: report.sources,
     },
