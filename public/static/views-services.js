@@ -659,6 +659,21 @@ export function renderServices(ctx) {
       首次接触可先申请 <b>1 周免费体验</b>，觉得合适再签。
     </div>
 
+    <!--
+      限时签约优惠：只做提示，不改上面的标价。
+      3—5 折是个区间，落到具体客户要看版位、签约年限和结算方式，
+      所以这里不下结论、不写死数字，只说「签约时按报价单核定」，
+      避免客户拿页面上的数字来对账。
+    -->
+    <div class="svc-promo">
+      <span class="svc-promo-ico">🔥</span>
+      <div class="svc-promo-txt">
+        <b>限时签约优惠：2027 年 6 月前签约，可享 3—5 折</b>
+        折扣按版位、签约年限与结算方式核定，原价见下方各档；
+        具体折扣以签约时的正式报价单为准。
+      </div>
+    </div>
+
     <div class="svc-trial">
       <span class="svc-trial-ico">🎁</span>
       <div class="svc-trial-txt">

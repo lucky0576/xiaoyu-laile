@@ -4251,3 +4251,35 @@ html, body { max-width: 100%; overflow-x: hidden; }
 @media (max-width: 720px) {
   .zhongjia-bar-art { display: none; }
 }
+
+/* ---- 企业服务：限时签约优惠提示（只做提示，不改标价） ---- */
+.svc-promo {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fff4e6 0%, #ffe9e3 100%);
+  border: 1px solid #ffd0a8;
+}
+.svc-promo-ico {
+  flex: 0 0 auto;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.svc-promo-txt {
+  font-size: 13px;
+  line-height: 1.75;
+  color: #8a4a17;
+}
+.svc-promo-txt b {
+  display: block;
+  font-size: 14.5px;
+  color: #c2410c;
+  margin-bottom: 3px;
+}
+@media (max-width: 480px) {
+  .svc-promo-txt { font-size: 12.5px; }
+  .svc-promo-txt b { font-size: 13.5px; }
+}
