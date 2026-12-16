@@ -649,120 +649,31 @@ export async function renderLishui(ctx) {
       </div>
     </div>
 
-    <div class="ls-amb" id="ls-amb">
-      <div class="ls-amb-h">
-        <span class="ls-amb-tag">全国招募</span>
-        <h2 class="ls-amb-t">招商大使 100 人</h2>
-        <div class="ls-amb-d">
-          把身边想扩产、想建基地的企业，对接到丽水。你提供线索，园区负责洽谈落地。
-        </div>
-        <div class="ls-progress">
-          <div class="ls-progress-bar"><i style="width:${pct}%"></i></div>
-          <div class="ls-progress-txt">
-            已确认 <b>${stats.approved || 0}</b> / ${stats.goal || 100} 人${
-              stats.pending ? ` ·  ${stats.pending} 人待确认` : ''
-            }${
-              stats.remaining > 0
-                ? ` ·  还剩 <b>${stats.remaining}</b> 个名额`
-                : ' ·  本期名额已满，可报名候补'
-            }
-          </div>
-        </div>
-      </div>
+        <h2 class="ls-h2">招募 100 位招商大使</h2>
+    <a class="ls-entry" href="#/ambassador">
+      <span class="ls-entry-ico">🤝</span>
+      <span class="ls-entry-body">
+        <b>招募 100 位招商大使</b>
+        <span>年龄 35 岁以上 · 行业 8 年以上 · 当地有人脉资源 · 通过考核后授权</span>
+        <span class="ls-entry-meta">
+          已确认 ${stats.approved || 0} / ${stats.goal || 100} 人${
+            stats.qualified ? ` · ${stats.qualified} 人已过考核待复核` : ''
+          }${stats.pending ? ` · ${stats.pending} 人待考核` : ''}
+        </span>
+      </span>
+      <span class="ls-entry-go">去报名 ›</span>
+    </a>
 
-      <div class="ls-three">
-        <div class="ls-col">
-          <div class="ls-col-t">👤 谁能做</div>
-          <ul class="ls-ul">${WHO.map((x) => `<li>${ui.esc(x)}</li>`).join('')}</ul>
-        </div>
-        <div class="ls-col">
-          <div class="ls-col-t">🤝 做什么</div>
-          <ul class="ls-ul">${DUTY.map((x) => `<li>${ui.esc(x)}</li>`).join('')}</ul>
-        </div>
-        <div class="ls-col">
-          <div class="ls-col-t">🎁 你能得到</div>
-          <ul class="ls-ul">${GAIN.map((x) => `<li>${ui.esc(x)}</li>`).join('')}</ul>
-        </div>
-      </div>
-
-      <div class="card card-pad mt16">
-        <div class="strong mb8">填写报名信息</div>
-        <div class="ls-form">
-          <div class="ls-field"><label>姓名 <i>*</i></label><input class="input" id="amb-name" maxlength="20" placeholder="怎么称呼你"></div>
-          <div class="ls-field"><label>手机 <i>*</i></label><input class="input" id="amb-phone" inputmode="numeric" maxlength="20" placeholder="方便招商部门联系你"></div>
-          <div class="ls-field"><label>所在城市</label><input class="input" id="amb-city" maxlength="20" placeholder="如 杭州"></div>
-          <div class="ls-field"><label>单位 / 身份</label><input class="input" id="amb-org" maxlength="40" placeholder="公司、商会、机构或职务"></div>
-          <div class="ls-field"><label>主要行业</label><input class="input" id="amb-ind" maxlength="20" placeholder="如 半导体、医药、装备"></div>
-          <div class="ls-field"><label>微信（选填）</label><input class="input" id="amb-wx" maxlength="30" placeholder="便于加群"></div>
-        </div>
-        <div class="ls-field mt8">
-          <label>你手上的资源（选填）</label>
-          <textarea class="input" id="amb-res" rows="3" maxlength="500"
-            placeholder="例如：认识 5 家想扩产的汽车零部件厂，2 家在做半导体材料"></textarea>
-        </div>
-        <div class="tiny dim mt8" id="amb-hint">提交后我们会在 3 个工作日内联系你，确认合作方式。</div>
-        <button class="btn btn-primary btn-block mt12" id="amb-submit" type="button">提交报名</button>
-        <div class="tiny dim center mt8">报名免费。项目落地后的激励按实际情况另行商定，以正式协议为准。</div>
-      </div>
-    </div>
-
-    <h2 class="ls-h2">入驻咨询</h2>
-    <div class="ls-inq" id="ls-inq">
-      <div class="ls-inq-h">
-        <div class="ls-inq-t">想来丽水建厂？先把需求留下</div>
-        <div class="ls-inq-d">
-          填完之后，园区招商部门会按你的产业方向和用地/厂房需求对接。
-          不用注册也能提交，联系信息只给招商部门看。
-        </div>
-      </div>
-      <div class="card card-pad mt12">
-        <div class="ls-form">
-          <div class="ls-field">
-            <label>企业名称 <i>*</i></label>
-            <input class="input" id="inq-company" maxlength="60" placeholder="营业执照上的名称">
-          </div>
-          <div class="ls-field">
-            <label>联系人 <i>*</i></label>
-            <input class="input" id="inq-name" maxlength="20" placeholder="怎么称呼你">
-          </div>
-          <div class="ls-field">
-            <label>手机 <i>*</i></label>
-            <input class="input" id="inq-phone" inputmode="numeric" maxlength="20" placeholder="方便招商部门联系你">
-          </div>
-          <div class="ls-field">
-            <label>意向产业</label>
-            <select class="input" id="inq-industry">
-              <option value="">请选择</option>
-              ${INDUSTRY_CHOICES.map((x) => `<option value="${ui.esc(x)}">${ui.esc(x)}</option>`).join('')}
-            </select>
-          </div>
-          <div class="ls-field">
-            <label>落地方式</label>
-            <select class="input" id="inq-intent">
-              <option value="unsure">还没定，先了解</option>
-              ${INQ_INTENTS.map(
-                (x) => `<option value="${ui.esc(x.id)}">${ui.esc(x.name)}</option>`,
-              ).join('')}
-            </select>
-          </div>
-          <div class="ls-field">
-            <label>投资规模</label>
-            <input class="input" id="inq-amount" maxlength="30" placeholder="如 5000 万元 / 暂未测算">
-          </div>
-          <div class="ls-field">
-            <label>用地或厂房需求</label>
-            <input class="input" id="inq-area" maxlength="50" placeholder="如 30 亩 / 8000 平方米厂房">
-          </div>
-        </div>
-        <div class="ls-field mt8">
-          <label>补充说明（选填）</label>
-          <textarea class="input" id="inq-msg" rows="3" maxlength="800"
-            placeholder="项目情况、工艺需求、用电用水、期望投产时间等"></textarea>
-        </div>
-        <div class="tiny dim mt8" id="inq-hint">提交后招商部门会尽快联系你，信息仅用于招商对接。</div>
-        <button class="btn btn-primary btn-block mt12" id="inq-submit" type="button">提交入驻咨询</button>
-      </div>
-    </div>
+    <h2 class="ls-h2">我要入驻</h2>
+    <a class="ls-entry" href="#/inquiry">
+      <span class="ls-entry-ico">🏭</span>
+      <span class="ls-entry-body">
+        <b>我要入驻 · 立即咨询</b>
+        <span>留下产业方向、投资规模与用地/厂房需求，园区招商部门专人对接</span>
+        <span class="ls-entry-meta">不用注册也能提交 · 联系信息只给招商部门看</span>
+      </span>
+      <span class="ls-entry-go">去填写 ›</span>
+    </a>
 
     <h2 class="ls-h2">对接方式</h2>
     <div class="card card-pad">
@@ -949,126 +860,14 @@ export async function renderLishui(ctx) {
         });
       });
 
-      // 头图 CTA → 滚到对应区域（不能用 href="#xxx"，那会改 hash 跳路由）
+      // 头图 CTA：报名与咨询都已搬到独立页，直接跳转
       $('#ls-go-amb')?.addEventListener('click', () => {
-        $('#ls-amb')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        location.hash = '#/ambassador';
       });
       $('#ls-go-inquiry')?.addEventListener('click', () => {
-        $('#ls-inq')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        location.hash = '#/inquiry';
       });
 
-      const hint = $('#amb-hint');
-      const say = (text, color) => {
-        if (!hint) return;
-        hint.textContent = text;
-        hint.style.color = color || '';
-      };
-
-      /* ---------------- 入驻咨询 ---------------- */
-      const inqHint = $('#inq-hint');
-      const sayInq = (text, color) => {
-        if (!inqHint) return;
-        inqHint.textContent = text;
-        inqHint.style.color = color || '';
-      };
-
-      $('#inq-submit')?.addEventListener('click', async () => {
-        const btn = $('#inq-submit');
-        if (btn && btn.disabled) return;
-        const payload = {
-          company: ($('#inq-company')?.value || '').trim(),
-          name: ($('#inq-name')?.value || '').trim(),
-          phone: ($('#inq-phone')?.value || '').trim(),
-          industry: ($('#inq-industry')?.value || '').trim(),
-          intent: ($('#inq-intent')?.value || '').trim(),
-          investAmount: ($('#inq-amount')?.value || '').trim(),
-          areaNeed: ($('#inq-area')?.value || '').trim(),
-          message: ($('#inq-msg')?.value || '').trim(),
-          source: 'lishui-topic',
-        };
-        if (!payload.company) return sayInq('请填写企业名称', '#c0392b');
-        if (!payload.name) return sayInq('请填写联系人', '#c0392b');
-        if (!/^1[3-9]\d{9}$/.test(payload.phone.replace(/[\s-]/g, ''))) {
-          return sayInq('请填写 11 位手机号', '#c0392b');
-        }
-        if (btn) {
-          btn.disabled = true;
-          btn.textContent = '提交中…';
-        }
-        try {
-          const r = await api.post('/api/kfq/inquiry', payload);
-          sayInq(
-            r && r.updated
-              ? '信息已更新，招商部门会尽快联系你'
-              : '提交成功，招商部门会尽快联系你',
-            '#0e8f5f',
-          );
-          ui.toast('入驻咨询已提交', 'ok');
-          if (btn) btn.textContent = '已提交';
-        } catch (err) {
-          sayInq(err.message || '提交失败，请稍后重试', '#c0392b');
-          if (btn) {
-            btn.disabled = false;
-            btn.textContent = '提交入驻咨询';
-          }
-        }
-      });
-
-      $('#amb-submit')?.addEventListener('click', async () => {
-        const btn = $('#amb-submit');
-        if (btn && btn.disabled) return;
-        const payload = {
-          name: ($('#amb-name')?.value || '').trim(),
-          phone: ($('#amb-phone')?.value || '').trim(),
-          city: ($('#amb-city')?.value || '').trim(),
-          org: ($('#amb-org')?.value || '').trim(),
-          industry: ($('#amb-ind')?.value || '').trim(),
-          wechat: ($('#amb-wx')?.value || '').trim(),
-          resources: ($('#amb-res')?.value || '').trim(),
-          source: 'lishui-topic',
-        };
-        if (!payload.name) return say('请填写姓名', '#c0392b');
-        if (!/^1[3-9]\d{9}$/.test(payload.phone.replace(/[\s-]/g, ''))) {
-          return say('请填写 11 位手机号', '#c0392b');
-        }
-        if (btn) {
-          btn.disabled = true;
-          btn.textContent = '提交中…';
-        }
-        try {
-          const r = await api.post('/api/ambassador', payload);
-          const st = r?.stats || {};
-          if (r?.updated) {
-            say('信息已更新，我们会尽快联系你', '#0e8f5f');
-          } else if (r?.status === 'waitlist') {
-            say('本期名额已满，你已进入候补名单，有名额释放会优先联系你', '#b45309');
-          } else {
-            say('报名成功，我们会在 3 个工作日内联系你', '#0e8f5f');
-          }
-          if (st.goal) {
-            const p2 = Math.min(100, Math.round(((st.approved || 0) / st.goal) * 100));
-            const bar = root.querySelector('.ls-progress-bar > i');
-            if (bar) bar.style.width = p2 + '%';
-            const txt = root.querySelector('.ls-progress-txt');
-            if (txt) {
-              txt.innerHTML =
-                `已确认 <b>${st.approved || 0}</b> / ${st.goal} 人` +
-                (st.pending ? ` ·  ${st.pending} 人待确认` : '') +
-                (st.remaining > 0
-                  ? ` ·  还剩 <b>${st.remaining}</b> 个名额`
-                  : ' ·  本期名额已满，可报名候补');
-            }
-          }
-          ui.toast('报名已提交', 'ok');
-          if (btn) btn.textContent = '已提交';
-        } catch (err) {
-          say(err.message || '提交失败，请稍后重试', '#c0392b');
-          if (btn) {
-            btn.disabled = false;
-            btn.textContent = '提交报名';
-          }
-        }
-      });
     },
   };
 }

@@ -129,6 +129,8 @@ const viewsAdminStewards = lazyView(() => import('./views-admin-stewards.js'));
 const viewsApi = lazyView(() => import('./views-api.js'));
 const viewsWelcome = lazyView(() => import('./views-welcome.js'));
 const viewsLishui = lazyView(() => import('./views-lishui.js'));
+const viewsAmbassador = lazyView(() => import('./views-ambassador.js'));
+const viewsInquiry = lazyView(() => import('./views-inquiry.js'));
 const viewsTags = lazyView(() => import('./views-tags.js'));
 const viewsWechatSetup = lazyView(() => import('./views-wechat-setup.js'));
 const viewsNews = lazyView(() => import('./views-news.js'));
@@ -619,6 +621,10 @@ async function resolveView({ segs, query }) {
       return viewsBrainco.renderBrainco(ctx, query);
     case 'lishui':
       return viewsLishui.renderLishui(ctx, query);
+    case 'ambassador':
+      return viewsAmbassador.renderAmbassador(ctx, query);
+    case 'inquiry':
+      return viewsInquiry.renderInquiry(ctx, query);
     case 'publish-drama':
       return viewsPublishDrama.renderPublishDrama(ctx, query);
     case 'drama':
