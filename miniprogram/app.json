@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "pages/card/card",
+    "pages/web/web"
+  ],
+  "window": {
+    "navigationBarTitleText": "卢云 · 小鱼来了",
+    "navigationBarBackgroundColor": "#0B1F3A",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#07111F",
+    "backgroundTextStyle": "light"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,51 @@
+<view class="page">
+  <view class="card">
+    <view class="glow"></view>
+    <view class="head">
+      <image class="logo" src="/images/logo-white.png" mode="heightFix" />
+      <view class="chip">AI · 产业互联网</view>
+    </view>
+
+    <view class="person">
+      <view class="avatar">卢</view>
+      <view class="pinfo">
+        <view class="name">卢云</view>
+        <view class="role">创始人兼 CEO</view>
+        <view class="company">杭州硕鱼科技有限公司</view>
+      </view>
+    </view>
+
+    <view class="tagline">AI 驱动的产业互联网 B2B / B2G 平台</view>
+    <view class="slogan">让每一条好项目，都被对的人看见</view>
+    <view class="bio">专注产业互联网与 AI 应用，连接项目、资金、服务商与政府园区。</view>
+
+    <view class="foot">
+      <view class="contacts">
+        <view class="cline" bindtap="call">
+          <text class="ci">电话</text>
+          <text>{{tel}}</text>
+        </view>
+        <view class="cline" bindtap="copyEmail">
+          <text class="ci">邮箱</text>
+          <text>{{email}}</text>
+        </view>
+        <view class="cline">
+          <text class="ci">网址</text>
+          <text>xiaoyulaile.icu</text>
+        </view>
+      </view>
+    </view>
+    <view class="strip">杭州　|　产业信息 · AI 内容 · 项目对接</view>
+  </view>
+
+  <view class="actions">
+    <view class="btn main" bindtap="openSite">打开小鱼来了</view>
+    <view class="btn-row">
+      <view class="btn" bindtap="call">打电话</view>
+      <view class="btn" bindtap="copyEmail">复制邮箱</view>
+    </view>
+    <button class="btn share" open-type="share">分享名片</button>
+  </view>
+
+  <view class="hint">「打开小鱼来了」进入平台看项目、资讯与入驻服务；「分享名片」发给朋友会显示为小程序卡片。</view>
+</view>
