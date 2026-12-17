@@ -180,6 +180,30 @@ export default function registerSharePageRoutes(app) {
   app.use(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return;
 
+    /*
+     * /card —— 电子名片短链（路径式，不带 #）。
+     *
+     * 为什么要单独做：名片原来只能通过 /#/card 打开，
+     * 微信转发、二维码扫描器常把 # 之后的部分丢掉，扫出来只看到首页。
+     * 改成 /card 后地址本身就能被完整解析和抓取，
+     * 服务端先渲染一版带 og 标签的落地页（微信里显示成一张卡片），
+     * 点按钮再进 /#/card 看完整名片。
+     */
+    if (/^\/card\/?$/i.test(req.path || '')) {
+      const baseX = baseUrl(req);
+      const html = renderLanding({
+        title: '卢云 · 小鱼来了',
+        desc:
+          '小鱼来了创始人兼 CEO · 杭州硕鱼科技有限公司。' +
+          'AI 驱动的产业互联网 B2B / B2G 平台，连接项目、资金、服务商与政府园区。',
+        image: `${baseX}/static/logo@2x.png`,
+        ctaHref: `${baseX}/#/card`,
+        ctaText: '查看电子名片',
+        tag: '电子名片',
+      });
+      return sendHtml(res, html);
+    }
+
     const m = /^\/(s|v|r)\/([A-Za-z0-9_-]{4,80})\/?$/.exec(req.path || '');
     if (!m) return; // 不是分享短链，交给后续中间件与路由
 

@@ -6,8 +6,16 @@
 import * as ui from './ui.js';
 
 import { COMPANY } from './company.js';
+import { setupWechatTopicShare, isWechatBrowser } from './share.js';
 /* 惰性取值，避免模块加载时把域名固化 */
-const cardUrl = () => `https://${COMPANY.domain}/#/card`;
+/*
+ * 用路径式短链 /card，不用 /#/card ——
+ * 微信转发和二维码扫描器经常把 # 后面的内容丢掉，
+ * 别人扫出来只看到首页，看不到名片。
+ * /card 由服务端渲染带 og 标签的落地页（微信里显示成一张卡片），
+ * 点按钮再进到完整名片。
+ */
+const cardUrl = () => `https://${COMPANY.domain}/card`;
 const TEL = '15606768989';
 const EMAIL = 'service@xiaoyulaile.icu';
 
@@ -72,6 +80,20 @@ async function shareCard() {
 }
 
 export async function renderCard() {
+  /*
+   * 微信内转发时把分享卡片配好：
+   * 标题、描述、缩略图都是这张名片的信息，链接指向 /card。
+   * 不配的话微信只会抓通用标题和首图，转发出去看不出是谁的名片。
+   */
+  if (isWechatBrowser()) {
+    setupWechatTopicShare({
+      title: '卢云 · 小鱼来了',
+      desc: '小鱼来了创始人兼 CEO · AI 驱动的产业互联网 B2B / B2G 平台',
+      url: cardUrl(),
+      image: `${location.origin}/static/logo@2x.png`,
+    }).catch(() => {});
+  }
+
   const html = `<div class="page bcd-page">
     <div class="bcd-stage">
       <div class="bcd-card" id="business-card">
@@ -98,7 +120,7 @@ export async function renderCard() {
             <a href="https://${COMPANY.domain}" target="_blank" rel="noopener"><span class="bcd-ci">网址</span>${COMPANY.domain}</a>
           </div>
           <div class="bcd-qr">
-            <img src="/static/card-qr.png" alt="扫码打开电子名片">
+            <img src="/api/share/qrcode?text=${encodeURIComponent(cardUrl())}&size=240" alt="扫码打开电子名片">
             <span>扫码看名片</span>
           </div>
         </div>
@@ -106,7 +128,8 @@ export async function renderCard() {
       </div>
 
       <div class="bcd-actions">
-        <a class="bcd-btn bcd-btn-main" href="tel:${TEL}">打电话</a>
+        <a class="bcd-btn bcd-btn-main" href="/">打开小鱼来了</a>
+        <a class="bcd-btn" href="tel:${TEL}">打电话</a>
         <button class="bcd-btn" type="button" data-card="copy">复制邮箱</button>
         <button class="bcd-btn" type="button" data-card="vcard">保存到通讯录</button>
         <button class="bcd-btn" type="button" data-card="share">分享名片</button>
