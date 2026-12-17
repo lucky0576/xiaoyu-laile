@@ -998,7 +998,26 @@ export default function registerCoreRoutes(app) {
     if (!rl.ok) return fail(res, `搜索太频繁，请 ${rl.retryAfter} 秒后再试`, 429, 'rate_limited');
     const parsed = await ai.parseSearchIntent(q);
     // 检索范围：全部板块，不按 AI 解析出的 category 过滤
-    const result = listingsSvc.searchWithIntent(parsed, { limit: 40 });
+    let result = listingsSvc.searchWithIntent(parsed, { limit: 40 });
+
+    /*
+     * 在售信息一条都没有时，再捞一次「已过期」。
+     *
+     * 起因：信息默认 30 天到期自动下架，用户回来搜自己以前发过的项目
+     * （比如「中铝」）一条都搜不到，以为数据丢了。
+     * 这些并没有删，只是 status 变成了 expired。
+     *
+     * 只在「在售结果为空」时才回捞，避免过期信息混进正常搜索结果里；
+     * 回捞到的每张卡片都带「已过期」角标，前端另给一句说明。
+     */
+    let expiredFallback = false;
+    if (!(result.items || []).length) {
+      const alt = listingsSvc.searchWithIntent(parsed, { limit: 40, includeExpired: true });
+      if ((alt.items || []).length) {
+        result = alt;
+        expiredFallback = true;
+      }
+    }
 
     /*
      * 资讯也一起搜。
@@ -1041,6 +1060,8 @@ export default function registerCoreRoutes(app) {
       scanned: result.scanned || 0,
       // 关键词没命中、退化到「最新发布」时给前端提示，别让人以为白搜
       fellBack: Boolean(result.fellBack),
+      // 结果为空的兜底里捞到了「已过期」信息，前端要提示一句
+      expiredFallback,
     });
   });
 

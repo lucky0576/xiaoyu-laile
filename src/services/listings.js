@@ -2024,7 +2024,7 @@ function sanitizeCities(raw, text = '') {
  * 最后退回纯关键词，避免「条件一多就零结果」。
  */
 /** 输入框里的一句话 → 全站检索（不限制板块，板块只影响排序权重） */
-export function searchWithIntent(intent = {}, { limit = 40 } = {}) {
+export function searchWithIntent(intent = {}, { limit = 40, includeExpired = false } = {}) {
   const words = (intent.keywords || []).map((x) => String(x || '').trim()).filter(Boolean);
   const base = String(intent.q || '').trim();
   const city = String(intent.city || '').trim();
@@ -2057,6 +2057,8 @@ export function searchWithIntent(intent = {}, { limit = 40 } = {}) {
           status: 'published',
           pageSize: 100,
           q: t.q,
+          // 搜不到在售信息时，允许把「已过期」也算上（结果里带 status，前端会标「已过期」）
+          includeExpired: Boolean(includeExpired),
         }).items || []
       );
     } catch {
@@ -2165,7 +2167,28 @@ export function queryListings(params = {}) {
 
   let list = listings().all();
 
-  if (status && status !== 'all') list = list.filter((l) => l.status === status);
+  /*
+   * includeExpired：公开搜索时把「已过期」也算进来。
+   *
+   * 起因：信息默认 30 天到期自动下架，用户回来搜自己以前发过的项目
+   * （比如「中铝」）一条都搜不到，以为数据丢了。
+   * 这些信息并没有删，只是 status 变成 expired —— 详情页照样能打开，
+   * 只是不出现在列表里。
+   *
+   * 注意：它必须**替代** status === published 这条过滤，不能叠加在后面。
+   * 之前写成先按 published 筛、再 filter(published || expired)，
+   * 过期项在第一步就被筛掉了，结果永远只剩 published。
+   *
+   * 默认不带这个参数（买家看列表时不该混进过期信息），
+   * 由搜索框上的「含已过期」开关显式打开；
+   * 打开后前端会给过期项打「已过期」标记，不能和在线信息混为一谈。
+   */
+  const includeExpired = params.includeExpired === true && (!status || status === 'published');
+  if (includeExpired) {
+    list = list.filter((l) => l.status === 'published' || l.status === 'expired');
+  } else if (status && status !== 'all') {
+    list = list.filter((l) => l.status === status);
+  }
   /*
    * 电商是「聚合视图」，不是独立分类：
    * 项目里的出售转让/收购 + 贸易里的供应，自动归到电商。

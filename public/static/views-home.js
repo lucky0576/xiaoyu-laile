@@ -1443,6 +1443,12 @@ export async function renderList(ctx, params) {
     sort: params.sort || 'latest',
     followedBy: params.followedBy || '',
     tradeMode: params.tradeMode || '',
+    /*
+     * 含已过期：信息默认 30 天到期自动下架，
+     * 用户回来搜自己以前发过的项目（比如「中铝」）会一条都搜不到，以为数据丢了。
+     * 打开这个开关就能看到过期项，卡片上有「已过期」角标。
+     */
+    includeExpired: params.includeExpired || '',
     page: 1,
     pageSize: 20,
   };
@@ -1507,6 +1513,7 @@ export async function renderList(ctx, params) {
           <a class="chip ${!query.industry && !query.city && !query.type && !query.followedBy ? 'active' : ''}" href="${build({ industry: '', city: '', type: '', followedBy: '' })}">全部</a>
           ${isLoggedIn() ? `<a class="chip ${query.followedBy ? 'active' : ''}" href="${build({ followedBy: query.followedBy ? '' : ctx.state.user?.id || 'me' })}">⭐ 我关注的</a>` : ''}
           ${types.slice(0, 20).map((t) => `<a class="chip ${query.type === t.id ? 'active' : ''}" href="${build({ type: query.type === t.id ? '' : t.id })}">${ui.esc(t.name)}</a>`).join('')}
+          <a class="chip ${query.includeExpired ? 'active' : ''}" href="${build({ includeExpired: query.includeExpired ? '' : '1' })}">含已过期</a>
         </div>`}
 
     ${(res.facets?.industries || []).length ? `<div class="chips scroll mb8">
@@ -1804,11 +1811,13 @@ export async function renderSearch(ctx, query) {
 
   /* 关键词没命中、退化成「按分类/最新」时，明确告诉用户 */
   const fallbackHtml =
-    q && res.fellBack && (res.items || []).length
-      ? `<div class="ai-fallback">没找到完全匹配「${ui.esc(q)}」的信息，下面是最近发布的相关内容</div>`
-      : q && !(res.items || []).length
-        ? `<div class="ai-fallback">没找到「${ui.esc(q)}」相关的信息，换个说法试试，或看看下面的热门词</div>`
-        : '';
+    q && res.expiredFallback && (res.items || []).length
+      ? `<div class="ai-fallback">「${ui.esc(q)}」在售信息里没有匹配，下面是已过期的历史信息 —— 卡片带「已过期」角标，如仍有效可由发布方重新发布</div>`
+      : q && res.fellBack && (res.items || []).length
+        ? `<div class="ai-fallback">没找到完全匹配「${ui.esc(q)}」的信息，下面是最近发布的相关内容</div>`
+        : q && !(res.items || []).length
+          ? `<div class="ai-fallback">没找到「${ui.esc(q)}」相关的信息，换个说法试试，或看看下面的热门词</div>`
+          : '';
 
   const parsedHtml =
     q && parsed

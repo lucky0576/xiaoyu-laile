@@ -70,6 +70,13 @@ export function itemHtml(l) {
   if (l.reliability && l.reliability.score != null) {
     badges.push(`<span class="badge ${l.reliability.level === 'high' ? 'ok' : l.reliability.level === 'low' ? 'danger' : 'accent'}">AI ${l.reliability.score}分</span>`);
   }
+  /*
+   * 已过期的信息只在「含已过期」开关打开时才会出现在列表里。
+   * 必须明确标出来 —— 否则用户以为这条还能对接，联系过去发现早结束了。
+   */
+  if (l.status === 'expired') {
+    badges.push('<span class="badge danger">已过期</span>');
+  }
 
   const region = (l.cities || []).slice(0, 1).map((c) => c.name).join('');
   const industry = (l.subs || []).slice(0, 1).map((s) => s.name).join('') || (l.industries || []).slice(0, 1).map((s) => s.name).join('');
