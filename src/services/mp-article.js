@@ -243,6 +243,19 @@ function makeHtml({ date, items, headline, briefs, readMore, siteHost }) {
     : 0;
   const reliability = headline?.reliability?.label;
 
+  /*
+   * 每条项目名都做成链接，点名字直达平台详情页。
+   *
+   * 链接基址用 siteHost（config.siteDomain），与文章「阅读原文」同一个域名；
+   * 详情页地址是站内 hash 路由 /#/detail/<id>。
+   * 微信正文里外链能不能点由微信决定（部分场景会去掉 href），
+   * 但链接本身先放进去：站内预览 / 复制到公众号编辑器 / 平台页都能用。
+   */
+  const site = String(siteHost || config.siteDomain || 'www.xiaoyulaile.icu')
+    .replace(/^https?:\/\//, '')
+    .replace(/\/+$/, '');
+  const detailHref = (id) => `https://${site}/#/detail/${encodeURIComponent(String(id || ''))}`;
+
   const briefBlocks = [];
   const grouped = new Map();
   for (const { it, city } of briefs) {
@@ -254,7 +267,11 @@ function makeHtml({ date, items, headline, briefs, readMore, siteHost }) {
     for (const it of list) {
       const money = amountWan(`${it.title} ${it.summary || ''}`);
       const tag = money ? ` <span style="color:#1f6feb;">${fmtMoney(money)}</span>` : '';
-      briefBlocks.push(`<p style="${S.item}">· ${esc(clip(it.title, 42))}${tag}</p>`);
+      const label = esc(clip(it.title, 42));
+      const titleHtml = it.id
+        ? `<a href="${esc(detailHref(it.id))}" style="color:#1f6feb;text-decoration:none;">${label}</a>`
+        : label;
+      briefBlocks.push(`<p style="${S.item}">· ${titleHtml}${tag}</p>`);
     }
   }
 
@@ -266,7 +283,11 @@ function makeHtml({ date, items, headline, briefs, readMore, siteHost }) {
 
   <p style="${S.h2}">今日头条</p>
   <section style="${S.card}">
-    <p style="${S.h3}">${esc(headline ? clip(headline.title, 60) : '今日无新增')}</p>
+    <p style="${S.h3}">${
+      headline && headline.id
+        ? `<a href="${esc(detailHref(headline.id))}" style="color:#111;text-decoration:none;">${esc(clip(headline.title, 60))}</a>`
+        : esc(headline ? clip(headline.title, 60) : '今日无新增')
+    }</p>
     <p style="${S.meta}">${headMeta}${amount ? ` · 金额 ${fmtMoney(amount)}` : ''}${
       reliability ? ` · 可信度${esc(reliability)}` : ''
     }</p>
@@ -276,7 +297,7 @@ function makeHtml({ date, items, headline, briefs, readMore, siteHost }) {
   <p style="${S.h2}">今日速览</p>
   ${briefBlocks.join('\n  ') || `<p style="${S.p}">今日无更多条目。</p>`}
 
-  <p style="${S.row}">完整列表、联系方式与投标文件，点左下角「阅读原文」进平台看。</p>
+  <p style="${S.row}">每条的完整信息、联系方式与投标文件，点左下角「阅读原文」进平台查看。</p>
   <p style="${S.foot}">数据来源：小鱼来了 AI 信息发布平台（${esc(siteHost)}）<br>收录自各地公共资源交易网，仅供参考，以官方公告为准。</p>
 </section>`;
 }

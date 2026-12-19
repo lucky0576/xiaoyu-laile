@@ -343,6 +343,9 @@ function makeHtml({ date, items, headline, briefs, readMore }) {
   const amount = headline ? amountWan(`${headline.title} ${headline.subtitle || ''} ${headline.summary || ''}`) : 0;
   const reliability = headline?.reliability?.label;
 
+  /* 每条项目名做成链接，指向平台详情页（与「阅读原文」同域名） */
+  const detailHref = (id) => `${BASE}/#/detail/${encodeURIComponent(String(id || ''))}`;
+
   const briefBlocks = [];
   // 按城市归拢输出：同一个城市只出一个标题，避免轮转取到的第 N 条又在下面单开一段
   const grouped = new Map();
@@ -355,7 +358,11 @@ function makeHtml({ date, items, headline, briefs, readMore }) {
     for (const it of list) {
       const money = amountWan(`${it.title} ${it.summary || ''}`);
       const tag = money ? ` <span style="color:#1f6feb;">${fmtMoney(money)}</span>` : '';
-      briefBlocks.push(`<p style="${S.item}">· ${esc(typeTag(it))}${esc(shortTitle(it.title, 42))}${tag}</p>`);
+      const titleLabel = esc(shortTitle(it.title, 42));
+      const titleHtml = it.id
+        ? `<a href="${esc(detailHref(it.id))}" style="color:#1f6feb;text-decoration:none;">${titleLabel}</a>`
+        : titleLabel;
+      briefBlocks.push(`<p style="${S.item}">· ${esc(typeTag(it))}${titleHtml}${tag}</p>`);
     }
   }
 
@@ -365,7 +372,11 @@ function makeHtml({ date, items, headline, briefs, readMore }) {
 
   <p style="${S.h2}">今日头条</p>
   <section style="${S.card}">
-    <p style="${S.h3}">${esc(headline ? clip(stripAnnouncementSuffix(headline.title), 60) : '今日无新增')}</p>
+    <p style="${S.h3}">${
+      headline && headline.id
+        ? `<a href="${esc(detailHref(headline.id))}" style="color:#111;text-decoration:none;">${esc(clip(stripAnnouncementSuffix(headline.title), 60))}</a>`
+        : esc(headline ? clip(stripAnnouncementSuffix(headline.title), 60) : '今日无新增')
+    }</p>
     <p style="${S.meta}">${headMeta}${amount ? ` · 金额 ${fmtMoney(amount)}` : ''}${reliability ? ` · 可信度${esc(reliability)}` : ''}</p>
     <p style="${S.p}">${esc(clipSentence(headline?.summary || headline?.subtitle || '', 220))}</p>
   </section>
@@ -373,7 +384,7 @@ function makeHtml({ date, items, headline, briefs, readMore }) {
   <p style="${S.h2}">今日速览</p>
   ${briefBlocks.join('\n  ') || `<p style="${S.p}">今日无更多条目。</p>`}
 
-  <p style="${S.row}">完整列表、联系方式与投标文件，点左下角「阅读原文」进平台看。</p>
+  <p style="${S.row}">每条的完整信息、联系方式与投标文件，点左下角「阅读原文」进平台查看。</p>
   <p style="${S.foot}">数据来源：小鱼来了 AI 信息发布平台（${esc(BASE.replace(/^https?:\/\//, ''))}）<br>收录自各地公共资源交易网，仅供参考，以官方公告为准。</p>
 </section>`;
 
