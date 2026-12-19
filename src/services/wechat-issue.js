@@ -481,7 +481,7 @@ export function selectIssue({ size = 8, date = '', dryRun = false, theme = '', e
 /* ------------------------------------------------------------------ */
 
 function articleUrl(item) {
-  return `${SITE}/#/listing/${item.id}`;
+  return `${SITE}/#/detail/${item.id}`;
 }
 
 /** 单条图文正文（HTML，内联样式，公众号可直接粘贴） */
