@@ -10,10 +10,19 @@ import { data, queryOf, fail } from './_util.js';
 import { currentUser } from '../services/auth.js';
 import mpArticle from '../services/mp-article.js';
 import mpPush from '../services/mp-push.js';
+import { configuredAccounts } from '../services/mp-sync.js';
 
 import { config } from '../config.js';
 export default function registerMpRoutes(app) {
-  /** 一键把文章推到公众号草稿箱（发表仍要人去后台点） */
+  /**
+   * 一键把文章推到公众号草稿箱（发表仍要人去后台点）
+   *
+   * POST /api/mp/push-draft
+   *   { date?, article?, account?: 'service'|'sub'|'both', coverBase64?, author? }
+   *
+   * - account 默认 service；'both' = 服务号和订阅号各建一份草稿
+   * - coverBase64 给了就直接用（服务器没装 Pillow 也能推）
+   */
   app.post('/api/mp/push-draft', async (req, res) => {
     const user = currentUser(req);
     if (!user) return fail(res, '请先登录', 401, 'unauthorized');
@@ -26,11 +35,39 @@ export default function registerMpRoutes(app) {
         body.article && body.article.html
           ? body.article
           : await mpArticle.getDailyArticle({ date: body.date, siteHost: host });
-      const r = await mpPush.pushToDraft(art);
-      return data(res, { pushed: true, mediaId: r.mediaId, date: art.date, title: art.title });
+      const r = await mpPush.pushToDraft(art, {
+        account: body.account || 'service',
+        coverBase64: body.coverBase64 || '',
+        author: body.author || '',
+      });
+      const failed = (r.results || []).filter((x) => !x.ok);
+      return data(res, {
+        pushed: true,
+        // 部分成功也要如实告诉调用方：哪个号成了、哪个号没成、为什么
+        partial: failed.length > 0,
+        results: r.results,
+        failed,
+        mediaId: r.mediaId,
+        coverFallback: Boolean(r.coverFallback),
+        coverFallbackReason: r.coverFallbackReason || '',
+        date: art.date,
+        title: art.title,
+      });
     } catch (e) {
-      return fail(res, e.message || '推送失败', 500, e.code || 'mp_push_failed');
+      // 失败时把「每个号分别为什么失败」一起返回，管理端能直接照着改
+      return res.status(500).json({
+        ok: false,
+        error: e.message || '推送失败',
+        code: e.code || 'mp_push_failed',
+        data: { results: e.results || null, accounts: e.status || null },
+      });
     }
+  });
+
+  /** 双号配置现状（哪个号配好了、AppID 打码） */
+  app.get('/api/mp/accounts', (req, res) => {
+    if (!currentUser(req)) return fail(res, '请先登录', 401, 'unauthorized');
+    return data(res, { accounts: configuredAccounts() });
   });
 
   app.get('/api/mp/list', (req, res) => {

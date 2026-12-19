@@ -16,7 +16,9 @@ import fs from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { ROOT } from '../config.js';
-import { getAccessToken, mpConfigured } from './mp-sync.js';
+import {
+  getAccessToken, mpConfigured, accountCreds, configuredAccounts, MP_ACCOUNTS,
+} from './mp-sync.js';
 
 const execFileAsync = promisify(execFile);
 const API = 'https://api.weixin.qq.com';
@@ -24,6 +26,8 @@ const API = 'https://api.weixin.qq.com';
 /**
  * 用脚本生成 900×383 封面。
  * mp-daily-cover.py 需要 <date-dir>/article.json 存在，所以先把文章落盘。
+ *
+ * @returns {Promise<{path:string, fallback:boolean, reason:string}>}
  */
 async function ensureCover(dateDir, article) {
   await fs.mkdir(dateDir, { recursive: true });
@@ -61,27 +65,69 @@ async function ensureCover(dateDir, article) {
     'utf8',
   );
 
-  if (!needRedraw) return coverPath;
+  if (!needRedraw) return { path: coverPath, fallback: false, reason: '' };
 
   await fs.rm(coverPath, { force: true });
 
   const script = path.join(ROOT, 'scripts', 'mp-daily-cover.py');
-  await execFileAsync('python3', [script, '--date-dir', dateDir, '--title', article.title], {
-    cwd: ROOT,
-    timeout: 60000,
-    maxBuffer: 4 * 1024 * 1024,
-  });
+  try {
+    await execFileAsync('python3', [script, '--date-dir', dateDir, '--title', article.title], {
+      cwd: ROOT,
+      timeout: 60000,
+      maxBuffer: 4 * 1024 * 1024,
+    });
+    await fs.access(coverPath);
+    return { path: coverPath, fallback: false, reason: '' };
+  } catch (err) {
+    /*
+     * 兜底：服务器没装 Pillow（或 python3 不存在）时，别让整条推送死在这。
+     * 用仓库里预置的通用封面顶上 —— 草稿照样建得出来，
+     * 人在后台确认内容时换掉封面即可（比「推不进去」好得多）。
+     */
+    const fallback = path.join(ROOT, 'public', 'static', 'mp', 'default-cover.png');
+    const hasFallback = await fs.access(fallback).then(() => true, () => false);
+    if (!hasFallback) throw err;
+    console.warn(
+      `[mp-push] 封面生成失败（${String(err.message || err).split('\n')[0]}），改用通用封面 ${fallback}`,
+    );
+    return { path: fallback, fallback: true, reason: String(err.message || err).split('\n')[0] };
+  }
+}
 
-  await fs.access(coverPath);
-  return coverPath;
+/**
+ * 客户端直接传封面（base64 PNG）。
+ *
+ * 为什么需要这条路：服务器上的封面是 python + Pillow 画的，
+ * 一旦机器没装 Pillow（2026-12-08 就是），整个推送就卡在生成封面上。
+ * 让调用方把画好的图直接发过来，服务器只负责上传，彻底绕开这个依赖。
+ */
+export async function saveCoverFromBase64(dateDir, b64) {
+  const raw = String(b64 || '').replace(/^data:image\/\w+;base64,/, '');
+  if (!raw) return '';
+  const buf = Buffer.from(raw, 'base64');
+  if (!buf.length) throw Object.assign(new Error('封面 base64 解析为空'), { code: 'mp_bad_cover' });
+  if (buf.length > 10 * 1024 * 1024) {
+    throw Object.assign(new Error('封面超过 10MB（微信上限）'), { code: 'mp_cover_too_big' });
+  }
+  // 只认 PNG/JPEG 魔数，别把别的文件传上去
+  const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  const isJpg = buf[0] === 0xff && buf[1] === 0xd8;
+  if (!isPng && !isJpg) {
+    throw Object.assign(new Error('封面必须是 PNG 或 JPEG'), { code: 'mp_bad_cover' });
+  }
+  await fs.mkdir(dateDir, { recursive: true });
+  const p = path.join(dateDir, isPng ? 'cover.png' : 'cover.jpg');
+  await fs.writeFile(p, buf);
+  return p;
 }
 
 /** 上传图片到永久素材库，拿 thumb_media_id（草稿封面必须用它） */
-async function uploadCover(coverPath) {
-  const token = await getAccessToken();
+async function uploadCover(coverPath, account = 'service') {
+  const token = await getAccessToken(false, account);
   const buf = await fs.readFile(coverPath);
+  const isJpg = /\.jpe?g$/i.test(coverPath);
   const form = new FormData();
-  form.append('media', new Blob([buf], { type: 'image/png' }), 'cover.png');
+  form.append('media', new Blob([buf], { type: isJpg ? 'image/jpeg' : 'image/png' }), path.basename(coverPath));
 
   const res = await fetch(
     `${API}/cgi-bin/material/add_material?access_token=${token}&type=image`,
@@ -89,19 +135,22 @@ async function uploadCover(coverPath) {
   );
   const j = await res.json();
   if (!j.media_id) {
-    throw new Error(`封面素材上传失败：${j.errcode || ''} ${j.errmsg || '未知错误'}`);
+    const e = new Error(`封面素材上传失败：${j.errcode || ''} ${j.errmsg || '未知错误'}`);
+    e.code = 'mp_cover_upload_failed';
+    e.errcode = j.errcode;
+    throw e;
   }
   return j.media_id;
 }
 
 /** 建草稿 */
-async function addDraft({ title, digest, html, thumbMediaId, sourceUrl }) {
-  const token = await getAccessToken();
+async function addDraft({ title, digest, html, thumbMediaId, sourceUrl, author }, account = 'service') {
+  const token = await getAccessToken(false, account);
   const payload = {
     articles: [
       {
         title: String(title || '').slice(0, 64),
-        author: '小鱼来了',
+        author: String(author || '小鱼来了').slice(0, 8),
         digest: String(digest || '').slice(0, 120),
         content: html,
         content_source_url: sourceUrl || '',
@@ -119,26 +168,59 @@ async function addDraft({ title, digest, html, thumbMediaId, sourceUrl }) {
   });
   const j = await res.json();
   if (!j.media_id) {
-    throw new Error(`建草稿失败：${j.errcode || ''} ${j.errmsg || '未知错误'}`);
+    const e = new Error(`建草稿失败：${j.errcode || ''} ${j.errmsg || '未知错误'}`);
+    e.code = 'mp_draft_failed';
+    e.errcode = j.errcode;
+    e.hint = DRAFT_ERROR_HINTS[j.errcode] || '';
+    throw e;
   }
   return j.media_id;
 }
 
+/** 常见错误码翻译成人话，直接给到调用方（管理端会显示） */
+const DRAFT_ERROR_HINTS = {
+  48001: '这个号没有草稿接口权限：未认证的公众号调不了 draft/add，需要认证（个人主体订阅号不支持）',
+  40164: '服务器 IP 不在公众号 IP 白名单里，去「设置与开发 → 基本配置 → IP 白名单」加上',
+  40001: 'access_token 无效（AppSecret 不对，或两个号的 token 串了）',
+  40007: 'thumb_media_id 无效：封面素材没传成功，或用的不是本账号上传的素材',
+  45009: '接口调用太频繁，等配额恢复',
+  53404: '账号已被限制使用该接口（违规运营/未实名）',
+};
+
 /**
  * 一键推送到公众号草稿箱
  *
- * @param {object} article  getDailyArticle() 的返回值
- * @returns {{mediaId:string, coverPath:string, mode:string}}
+ * @param {object} article  getDailyArticle() 的返回值（title/digest/html/content_source_url）
+ * @param {object} [opts]
+ * @param {'service'|'sub'|'both'} [opts.account='service']  推到哪个号
+ * @param {string} [opts.coverBase64]  客户端直接给封面（绕开服务器 Pillow）
+ * @returns {{results:Array<{account,name,ok,mediaId?,error?,code?,errcode?}>, mediaId?:string, coverPath:string}}
  */
-export async function pushToDraft(article) {
-  if (!mpConfigured()) {
-    const e = new Error('公众号 AppID / AppSecret 未配置');
-    e.code = 'mp_not_configured';
-    throw e;
-  }
+export async function pushToDraft(article, opts = {}) {
   if (!article || article.empty || !article.html) {
     const e = new Error('没有可推送的文章内容');
     e.code = 'mp_empty';
+    throw e;
+  }
+
+  const wanted = opts.account === 'both' ? MP_ACCOUNTS.slice() : [opts.account || 'service'];
+  const targets = wanted.filter((a) => {
+    if (!MP_ACCOUNTS.includes(a)) return false;
+    return true;
+  });
+  if (!targets.length) {
+    const e = new Error(`account 只能是 service / sub / both（收到 ${opts.account}）`);
+    e.code = 'mp_bad_account';
+    throw e;
+  }
+
+  const ready = targets.filter((a) => mpConfigured(a));
+  if (!ready.length) {
+    const e = new Error(
+      `公众号未配置：${targets.map((a) => (a === 'sub' ? '订阅号' : '服务号')).join('、')}都缺 AppID / AppSecret`,
+    );
+    e.code = 'mp_not_configured';
+    e.status = configuredAccounts();
     throw e;
   }
 
@@ -148,17 +230,66 @@ export async function pushToDraft(article) {
    */
   const coverKey = article.coverKey || article.date;
   const dateDir = path.join(ROOT, 'data', 'mp', coverKey);
-  const coverPath = await ensureCover(dateDir, article);
-  const thumbMediaId = await uploadCover(coverPath);
-  const mediaId = await addDraft({
-    title: article.title,
-    digest: article.digest,
-    html: article.html,
-    thumbMediaId,
-    sourceUrl: article.content_source_url,
-  });
 
-  return { mediaId, coverPath, mode: 'draft' };
+  let coverInfo;
+  if (opts.coverBase64) {
+    coverInfo = { path: await saveCoverFromBase64(dateDir, opts.coverBase64), fallback: false, reason: '' };
+  } else {
+    coverInfo = await ensureCover(dateDir, article);
+  }
+  const coverPath = coverInfo.path;
+
+  const results = [];
+  for (const account of ready) {
+    const name = account === 'sub' ? '订阅号' : '服务号';
+    try {
+      const thumbMediaId = await uploadCover(coverPath, account);
+      const mediaId = await addDraft(
+        {
+          title: article.title,
+          digest: article.digest,
+          html: article.html,
+          thumbMediaId,
+          sourceUrl: article.content_source_url,
+          author: opts.author,
+        },
+        account,
+      );
+      results.push({ account, name, ok: true, mediaId });
+    } catch (e) {
+      results.push({
+        account,
+        name,
+        ok: false,
+        error: e.message,
+        code: e.code || 'mp_push_failed',
+        errcode: e.errcode,
+        hint: e.hint || '',
+      });
+    }
+  }
+
+  const okOnes = results.filter((r) => r.ok);
+  const out = {
+    results,
+    coverPath,
+    // 用了通用兜底封面要如实回传，管理端好提示「记得换封面」
+    coverFallback: coverInfo.fallback,
+    coverFallbackReason: coverInfo.reason || '',
+    mode: 'draft',
+    mediaId: okOnes[0]?.mediaId,
+  };
+
+  // 一个都没成功 → 抛出去，让接口返回失败态（带上每个号的原因）
+  if (!okOnes.length) {
+    const e = new Error(
+      results.map((r) => `${r.name}：${r.hint || r.error}`).join('；'),
+    );
+    e.code = results[0].code || 'mp_push_failed';
+    e.results = results;
+    throw e;
+  }
+  return out;
 }
 
-export default { pushToDraft };
+export default { pushToDraft, saveCoverFromBase64 };

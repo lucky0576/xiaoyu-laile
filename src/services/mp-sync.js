@@ -23,34 +23,86 @@ const { htmlToText } = webpage;
 
 const API = 'https://api.weixin.qq.com';
 
-let tokenCache = { token: '', expiresAt: 0 };
+/** 按账号分别缓存 token —— 两个号 token 不通用，共用会报 40001 */
+const tokenCache = { service: null, sub: null };
 
-export function mpConfigured() {
-  return Boolean(config.wechat?.appId && config.wechat?.appSecret);
+/*
+ * 双号矩阵：两个公众号是**两套独立的 AppID / AppSecret / access_token**。
+ *
+ *   服务号 service → appId / appSecret        （做功能：网页授权、分享、场景）
+ *   订阅号 sub     → subAppId / subAppSecret  （做内容：每天 1 次群发 × 8 篇）
+ *
+ * 两边的 token 互不通用，缓存也必须分开 —— 共用一个 cache 会出现
+ * 「服务号拿了订阅号的 token，draft/add 报 40001」这种难查的错。
+ */
+export const MP_ACCOUNTS = ['service', 'sub'];
+
+/** 取某个号的凭据；未配置返回 null */
+export function accountCreds(account = 'service') {
+  const w = config.wechat || {};
+  if (account === 'sub') {
+    return w.subAppId && w.subAppSecret
+      ? { id: 'sub', name: '订阅号', appId: w.subAppId, appSecret: w.subAppSecret }
+      : null;
+  }
+  return w.appId && w.appSecret
+    ? { id: 'service', name: '服务号', appId: w.appId, appSecret: w.appSecret }
+    : null;
+}
+
+/** 哪些号已配置（给前端/接口判断用，不返回密钥） */
+export function configuredAccounts() {
+  return MP_ACCOUNTS.map((a) => {
+    const c = accountCreds(a);
+    const raw = a === 'sub' ? config.wechat?.subAppId : config.wechat?.appId;
+    const masked = raw ? String(raw).slice(0, 6) + '****' : '';
+    return { account: a, name: a === 'sub' ? '订阅号' : '服务号', configured: Boolean(c), appIdMasked: masked };
+  });
+}
+
+export function mpConfigured(account = 'service') {
+  if (account === 'all') return MP_ACCOUNTS.some((a) => Boolean(accountCreds(a)));
+  return Boolean(accountCreds(account));
 }
 
 /** 稳定版 access_token（比 /cgi-bin/token 更适合多实例） */
-export async function getAccessToken(force = false) {
-  if (!mpConfigured()) throw new Error('还没配置公众号 AppID / AppSecret');
-  if (!force && tokenCache.token && Date.now() < tokenCache.expiresAt - 60_000) return tokenCache.token;
+export async function getAccessToken(force = false, account = 'service') {
+  const creds = accountCreds(account);
+  if (!creds) {
+    const e = new Error(
+      account === 'sub'
+        ? '还没配置订阅号 AppID / AppSecret（WECHAT_SUB_APP_ID / WECHAT_SUB_APP_SECRET）'
+        : '还没配置服务号 AppID / AppSecret（WECHAT_APP_ID / WECHAT_APP_SECRET）',
+    );
+    e.code = 'mp_not_configured';
+    throw e;
+  }
+
+  const cache = tokenCache[account];
+  if (!force && cache?.token && Date.now() < cache.expiresAt - 60_000) return cache.token;
 
   const res = await fetch(`${API}/cgi-bin/stable_token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       grant_type: 'client_credential',
-      appid: config.wechat.appId,
-      secret: config.wechat.appSecret,
+      appid: creds.appId,
+      secret: creds.appSecret,
       force_refresh: false,
     }),
     signal: AbortSignal.timeout(15000),
   });
   const d = await res.json();
   if (!d.access_token) {
-    throw new Error(`拿不到 access_token：${d.errmsg || '未知错误'}（检查 AppSecret 与 IP 白名单）`);
+    const e = new Error(
+      `${creds.name}拿不到 access_token：${d.errcode || ''} ${d.errmsg || '未知错误'}（检查 AppSecret 与 IP 白名单）`,
+    );
+    e.code = 'mp_token_failed';
+    e.errcode = d.errcode;
+    throw e;
   }
-  tokenCache = { token: d.access_token, expiresAt: Date.now() + (d.expires_in || 7200) * 1000 };
-  return tokenCache.token;
+  tokenCache[account] = { token: d.access_token, expiresAt: Date.now() + (d.expires_in || 7200) * 1000 };
+  return tokenCache[account].token;
 }
 
 /** 拉取已发布图文列表 */
@@ -105,4 +157,7 @@ export function toContent(art) {
   };
 }
 
-export default { mpConfigured, getAccessToken, listPublished, looksLikeBidding, toContent };
+export default {
+  mpConfigured, getAccessToken, listPublished, looksLikeBidding, toContent,
+  accountCreds, configuredAccounts, MP_ACCOUNTS,
+};
