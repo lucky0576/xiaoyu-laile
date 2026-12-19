@@ -8,6 +8,7 @@
 
 import { config } from '../config.js';
 import wechat, { getAccessToken } from './wechat.js';
+import * as mpConfig from './mp-config.js';
 
 const REQUIRED = [
   { key: 'WECHAT_APP_ID', label: '公众号 AppID', desc: '微信公众平台 → 开发 → 基本配置 → AppID' },
@@ -83,25 +84,36 @@ export function wechatAccounts(verify = null) {
     if (!t) return '';
     return t.length <= 8 ? `${t.slice(0, 2)}****` : `${t.slice(0, 6)}****${t.slice(-2)}`;
   };
-  const one = (appId, appSecret, token) => ({
+  /*
+   * 凭据可能来自两处：后台填的（库）或服务器 .env。
+   * 这里必须读「生效值」，否则后台填好后这个状态页还显示未配置。
+   */
+  const eff = (account) => {
+    const c = mpConfig.effectiveCreds(account);
+    return { appId: c?.appId || '', appSecret: c?.appSecret || '', source: c?.source || 'none' };
+  };
+  const one = (appId, appSecret, token, source) => ({
     configured: Boolean(appId && appSecret),
     hasToken: Boolean(token),
     appIdMasked: mask(appId),
+    source: source || 'none',
   });
+  const s = eff('service');
+  const sub = eff('sub');
   return {
     service: {
       name: '服务号',
       role: '功能：网页授权登录 · 自定义分享 · 场景对接',
       contentRule: '群发每自然月 4 次，每次最多 8 篇',
       maxPerMonth: 32,
-      ...one(svc.appId, svc.appSecret, svc.token),
+      ...one(s.appId || svc.appId, s.appSecret || svc.appSecret, svc.token, s.source),
     },
     subscription: {
       name: '订阅号',
       role: '内容：每天 1 次群发 × 8 篇',
       contentRule: '群发每天 1 次，每次最多 8 篇',
       maxPerMonth: 240,
-      ...one(svc.subAppId, svc.subAppSecret, svc.subToken),
+      ...one(sub.appId || svc.subAppId, sub.appSecret || svc.subAppSecret, svc.subToken, sub.source),
     },
     verified: Boolean(verify && verify.verified),
     accountType: (verify && verify.accountType) || '',

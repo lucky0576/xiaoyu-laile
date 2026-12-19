@@ -24,24 +24,24 @@ const STEPS = [
   {
     n: 3,
     t: '设置「JS 接口安全域名」',
-    d: '公众号后台 → 设置与开发 → 公众号设置 → 功能设置 → JS 接口安全域名，填 ${COMPANY.domain}（不带 https://）。',
+    d: `公众号后台 → 设置与开发 → 公众号设置 → 功能设置 → JS 接口安全域名，填 ${COMPANY.domain}（不带 https://）。`,
     warn: '这一步不做，微信会报 invalid signature，分享卡片不会生效。',
   },
   {
     n: 4,
     t: '设置「网页授权域名」（用于微信登录）',
-    d: '同一页面下的「网页授权域名」，同样填 ${COMPANY.domain}。用于微信一键登录。',
+    d: `同一页面下的「网页授权域名」，同样填 ${COMPANY.domain}。用于微信一键登录。`,
   },
   {
     n: 5,
     t: '填写服务器 Token',
-    d: '公众号后台 → 开发 → 基本配置 → 服务器配置。URL 填 https://${COMPANY.domain}/api/wechat/callback，Token 自己定一个字符串。',
+    d: `公众号后台 → 开发 → 基本配置 → 服务器配置。URL 填 https://${COMPANY.domain}/api/wechat/callback，Token 自己定一个字符串。`,
     warn: '服务器配置点「提交」时微信会来校验，Token 必须与服务器 .env 里的 WECHAT_TOKEN 一致。',
   },
   {
     n: 6,
-    t: '把三个值写进服务器 .env 并重启',
-    d: '在 /opt/xiaoyu-laile/.env 里加上 WECHAT_APP_ID / WECHAT_APP_SECRET / WECHAT_TOKEN，然后 systemctl restart xiaoyu-laile。',
+    t: '双号凭据直接在下面的表单里填（不用再改 .env）',
+    d: '服务号 / 订阅号的 AppID 与 AppSecret 都可以在上面「双号凭据」卡片里直接保存并测试。只有服务器 Token 还需要写 .env。',
   },
 ];
 
@@ -61,6 +61,34 @@ export async function renderWechatSetup(ctx) {
   if (!st) {
     return { title: '公众号接入', content: ui.emptyState('🧭', '加载失败，请稍后重试'), showBack: true };
   }
+
+  // 双号凭据（服务号 / 订阅号）——后台可填，保存后立即生效，不用改 .env
+  const mpAcc = await service.adminMpAccounts().catch(() => null);
+  const accounts = mpAcc?.accounts || [];
+
+  const accountCard = (a) => `<div class="card card-pad mt12" data-acc="${ui.esc(a.account)}">
+    <div class="row between mb8">
+      <div class="inv-sec-t" style="margin-bottom:0">${ui.esc(a.name)}　
+        <span class="tiny ${a.configured ? 'ok-text' : 'dim'}">${a.configured ? '✅ 已配置' : a.needSecret ? '⚠ 缺 AppSecret' : '未配置'}</span>
+      </div>
+      <span class="tiny dim">${ui.esc(a.source === 'db' ? '来源：后台填写' : a.source === 'env' ? '来源：.env' : '')}</span>
+    </div>
+    <div class="tiny dim mb8">${ui.esc(a.role || '')}　·　${ui.esc(a.contentRule || '')}</div>
+    <label class="tiny dim">AppID</label>
+    <input class="input mb8" data-k="appId" placeholder="wx…………" value="${ui.esc(a.appId || '')}" autocomplete="off">
+    <label class="tiny dim">AppSecret <span class="tiny">（只写不回读，留空表示不修改${a.secretSet ? '；已有一份' : ''}）</span></label>
+    <input class="input mb8" data-k="appSecret" type="password" placeholder="${a.secretSet ? '已保存，留空不修改' : '粘贴 AppSecret'}" autocomplete="new-password">
+    <div class="row gap8">
+      <button class="btn btn-sm btn-primary" data-act="save">保存</button>
+      <button class="btn btn-sm btn-outline" data-act="test">测试连接</button>
+      <button class="btn btn-sm btn-outline" data-act="clear">回落到 .env</button>
+      <span class="tiny" data-role="msg"></span>
+    </div>
+  </div>`;
+
+  const accountsHtml = accounts.length
+    ? accounts.map(accountCard).join('')
+    : '<div class="tiny dim">接口未启用（服务器是旧版本）</div>';
 
   const envTemplate = `# 微信公众号（分享卡片 + 微信登录）
 WECHAT_APP_ID=${st.filled.WECHAT_APP_ID ? st.appIdMasked : 'wx________________'}
@@ -124,6 +152,8 @@ WECHAT_TOKEN=${st.filled.WECHAT_TOKEN ? '********（已配置）' : '自定义To
         ${fieldRows}
       </div>
 
+      ${accountsHtml}
+
       <div class="card card-pad mt12">
         <div class="row between mb8">
           <div class="inv-sec-t" style="margin-bottom:0">服务器 .env 模板</div>
@@ -156,6 +186,68 @@ WECHAT_TOKEN=${st.filled.WECHAT_TOKEN ? '********（已配置）' : '自定义To
     </div>`,
     showBack: true,
     mount(root) {
+      /* ---- 双号凭据：保存 / 测试 / 回落 ---- */
+      for (const card of root.querySelectorAll('[data-acc]')) {
+        const account = card.getAttribute('data-acc');
+        const msg = card.querySelector('[data-role="msg"]');
+        const say = (text, ok) => {
+          if (!msg) return;
+          msg.textContent = text;
+          // 主题没有 ok-text/err-text 这两个类，直接用变量色，避免样式缺失
+          msg.style.color = ok ? 'var(--ok)' : 'var(--danger)';
+        };
+        const busy = (btn, on, label) => {
+          if (!btn) return;
+          btn.disabled = on;
+          if (on) { btn.dataset.old = btn.textContent; btn.textContent = label; }
+          else if (btn.dataset.old) btn.textContent = btn.dataset.old;
+        };
+
+        card.querySelector('[data-act="save"]')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          const appId = card.querySelector('[data-k="appId"]')?.value.trim() || '';
+          const appSecret = card.querySelector('[data-k="appSecret"]')?.value.trim() || '';
+          if (!appId) { say('AppID 不能为空', false); return; }
+          busy(btn, true, '保存中…');
+          try {
+            await service.saveAdminMpAccount(account, { appId, appSecret });
+            say(appSecret ? '已保存，建议点「测试连接」验证' : '已保存（AppSecret 未改）', true);
+            const inp = card.querySelector('[data-k="appSecret"]');
+            if (inp) inp.value = '';
+          } catch (err) {
+            say(err.message || '保存失败', false);
+          } finally {
+            busy(btn, false);
+          }
+        });
+
+        card.querySelector('[data-act="test"]')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          busy(btn, true, '测试中…');
+          try {
+            const r = await service.testAdminMpAccount(account);
+            say(`连接正常，token ${r?.tokenMasked || '已获取'}`, true);
+          } catch (err) {
+            say(err.message || '测试失败', false);
+          } finally {
+            busy(btn, false);
+          }
+        });
+
+        card.querySelector('[data-act="clear"]')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          busy(btn, true, '清除中…');
+          try {
+            await service.clearAdminMpAccount(account);
+            say('已清空库内配置（回落到 .env）', true);
+          } catch (err) {
+            say(err.message || '清除失败', false);
+          } finally {
+            busy(btn, false);
+          }
+        });
+      }
+
       root.querySelector('#wx-copy-env')?.addEventListener('click', async () => {
         const ok = await ui.copyText(envTemplate);
         ui.toast(ok ? '已复制 .env 模板' : '复制失败', ok ? 'ok' : 'err');

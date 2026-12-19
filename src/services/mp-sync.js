@@ -18,6 +18,7 @@
 
 import { config } from '../config.js';
 import webpage from '../lib/webpage.js';
+import { effectiveCreds } from './mp-config.js';
 
 const { htmlToText } = webpage;
 
@@ -37,26 +38,29 @@ const tokenCache = { service: null, sub: null };
  */
 export const MP_ACCOUNTS = ['service', 'sub'];
 
-/** 取某个号的凭据；未配置返回 null */
+/**
+ * 取某个号的凭据；未配置返回 null。
+ * 走 mp-config：**后台填的优先，其次环境变量** —— 这样换号不用登服务器改 .env。
+ */
 export function accountCreds(account = 'service') {
-  const w = config.wechat || {};
-  if (account === 'sub') {
-    return w.subAppId && w.subAppSecret
-      ? { id: 'sub', name: '订阅号', appId: w.subAppId, appSecret: w.subAppSecret }
-      : null;
-  }
-  return w.appId && w.appSecret
-    ? { id: 'service', name: '服务号', appId: w.appId, appSecret: w.appSecret }
-    : null;
+  const eff = effectiveCreds(account);
+  if (!eff || !eff.appId || !eff.appSecret) return null;
+  return eff;
 }
 
 /** 哪些号已配置（给前端/接口判断用，不返回密钥） */
 export function configuredAccounts() {
   return MP_ACCOUNTS.map((a) => {
     const c = accountCreds(a);
-    const raw = a === 'sub' ? config.wechat?.subAppId : config.wechat?.appId;
+    const raw = c?.appId || (a === 'sub' ? config.wechat?.subAppId : config.wechat?.appId) || '';
     const masked = raw ? String(raw).slice(0, 6) + '****' : '';
-    return { account: a, name: a === 'sub' ? '订阅号' : '服务号', configured: Boolean(c), appIdMasked: masked };
+    return {
+      account: a,
+      name: a === 'sub' ? '订阅号' : '服务号',
+      configured: Boolean(c),
+      appIdMasked: masked,
+      source: c ? (c.source || 'env') : 'none',
+    };
   });
 }
 

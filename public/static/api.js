@@ -516,6 +516,13 @@ export const service = {
   wechatShare: (id, url) => api.get('/api/wechat/share-config', { id, url }),
   wechatStatus: () => api.get('/api/wechat/status'),
   wechatJsConfig: (url) => api.get('/api/wechat/jsconfig', { url }),
+
+  /* 公众号双号凭据（后台可填，不用改服务器 .env） */
+  mpAccounts: () => api.get('/api/mp/accounts'),
+  adminMpAccounts: () => api.get('/api/admin/mp/accounts'),
+  saveAdminMpAccount: (account, body) => api.put(`/api/admin/mp/accounts/${account}`, body),
+  clearAdminMpAccount: (account) => api.del(`/api/admin/mp/accounts/${account}`),
+  testAdminMpAccount: (account) => api.post(`/api/admin/mp/accounts/${account}/test`, {}),
   qrUrl: (text, size) => `/api/share/qrcode?text=${encodeURIComponent(text)}&size=${size || 320}`,
 
   follow: (targetType, targetId, meta) => api.post('/api/follow', { targetType, targetId, meta }),
