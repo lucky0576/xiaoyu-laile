@@ -468,6 +468,7 @@ export async function pushDigest({ maxItems = 30, topN = 5, force = false } = {}
     const total = pending.length;
 
     notify({
+      userId: u.id,
       type: 'news',
       title: `📰 今日行业资讯 ${total} 条，${list[0].title.slice(0, 28)}${total > 1 ? ' 等' : ''}`,
       body: `${lines}${total > list.length ? `\n…共 ${total} 条` : ''}\n\n点击查看全部资讯`,
@@ -554,6 +555,36 @@ export function newsStats() {
  * 抓取来的新闻有 urlKey 去重；用户发的是原创内容，urlKey 留空即可。
  * 字段跟抓取来的保持一致，这样列表页 / 详情页不用区分来源。
  */
+/**
+ * 用户发布的新闻 → 立刻全员推送（2026-12-19 用户要求：所有新发布的信息，其他人都能收到，暂不分兴趣）
+ *
+ * 之前 createNews 只入库、不通知任何人；新闻通知只靠 pushDigest 每日摘要（20 小时才一次），
+ * 用户发完当天谁也收不到。现在用户手动发布的新闻立刻全员通知（站内 + 有邮箱的会员邮件）。
+ * 采集来的新闻不经过 createNews（refresh 里直接入库），仍走每日摘要，避免每轮抓取都全员轰炸。
+ * 发布者也留一条「已发布」站内通知，和项目发布一致；尊重 settings.notifyNews === false 的开关。
+ */
+export function fanOutNews(row) {
+  if (!row || !row.id) return 0;
+  const title = String(row.title || '').slice(0, 60);
+  const summary = String(row.summary || row.text || '').replace(/\s+/g, ' ').slice(0, 200);
+  let sent = 0;
+  for (const u of db.collection('users').all()) {
+    if (!u || u.disabled || u.banned) continue;
+    if (u.settings?.notifyNews === false) continue;
+    const isAuthor = u.id === row.authorId;
+    notify({
+      userId: u.id,
+      type: 'news',
+      title: isAuthor ? `📰 资讯已发布：${title}` : `📰 新资讯：${title}`,
+      body: isAuthor ? '你的资讯已发布，点开查看。' : summary,
+      link: `#/news/${row.id}`,
+      meta: { newsId: row.id, byUser: true, author: isAuthor },
+    });
+    sent++;
+  }
+  return sent;
+}
+
 export function createNews({
   user,
   title,
@@ -604,6 +635,19 @@ export function createNews({
     fromUser: true,
   };
   store.insert(row);
+
+  /*
+   * 用户手动发布的新闻：立刻全员通知（2026-12-19 用户要求，暂不分兴趣）。
+   * 发完全员通知后给这条打上 pushedAt，避免下一次每日摘要再重复推一遍。
+   */
+  try {
+    const sent = fanOutNews(row);
+    if (sent > 0) store.update(row.id, { pushedAt: now });
+    console.log('[news] 用户发布资讯，已全员通知', sent, '人');
+  } catch (e) {
+    console.warn('[news] 用户资讯全员通知失败:', e.message);
+  }
+
   return row;
 }
 

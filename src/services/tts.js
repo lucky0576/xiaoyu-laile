@@ -57,9 +57,30 @@ export function splitText(text, max = MAX_CHUNK) {
   return out.filter(Boolean);
 }
 
+/**
+ * 年份按位念：2027 → 二零二七（念「贰零贰七」，不是「两千零二十七」）
+ *
+ * 2026-12-19 用户反馈：视频里「2027硬科技路演项目征集」的 2027 被读成了
+ * 「二千零二十七」，年份应该拆成单字念。
+ *
+ * 只动 19xx / 20xx 的四位数，且后面跟着数量单位（万/元/吨…）时不改 ——
+ * 「2000万元」仍然按「两千万」念，不能被转成「二零零零万元」。
+ * 后面的「年 / 年度 / 届」等照常保留，结果是「二零二七年」「二零二七年度」。
+ */
+const YEAR_UNIT_CHARS = '万亿元吨米平方米公里公顷亩人个家条台套件所次天月日号位项张份倍度%％';
+const CN_DIGITS = '零一二三四五六七八九';
+
+export function speakYears(text) {
+  return String(text || '').replace(/(^|[^\d])((?:19|20)\d{2})(?!\d)/g, (m, pre, y, offset, all) => {
+    const next = all[offset + m.length] || '';
+    if (next && YEAR_UNIT_CHARS.includes(next)) return m;
+    return pre + [...y].map((d) => CN_DIGITS[Number(d)]).join('');
+  });
+}
+
 /** 清洗：把竖线、多余标点换成适合朗读的文本 */
 export function cleanForSpeech(text) {
-  return String(text || '')
+  return speakYears(text)
     .replace(/[｜|]/g, '，')
     .replace(/[———]+/g, '，')
     .replace(/[（(]/g, '，')
