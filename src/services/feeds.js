@@ -419,7 +419,23 @@ export function baseUrlOf() {
   return config.publicBaseUrl || '';
 }
 
+/**
+ * 视频库 —— 给「我的 → 我的视频」用（2026-12-19 用户要求）
+ *
+ *   scope='all'   所有已发布的短视频（登录用户都能在「我的」里看）
+ *   scope='mine'  只看自己发布的
+ * 已下架(status=removed)的不返回；按时间倒序；上限 1000 条。
+ */
+export function listVideos({ scope = 'all', userId = '', limit = 1000 } = {}) {
+  let list = feeds().all().filter((f) => f.type === 'short' && f.status !== 'removed');
+  if (scope === 'mine') list = list.filter((f) => f.ownerId === userId);
+  list.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  const n = Math.min(1000, Math.max(1, Number(limit) || 1000));
+  return list.slice(0, n).map((f) => feedPublic(f, userId || null));
+}
+
 export default {
+  listVideos,
   adminListFeeds,
   setFeedStatus,
   getFeedForViewer,

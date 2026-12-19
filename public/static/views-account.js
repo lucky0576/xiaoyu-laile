@@ -1519,6 +1519,7 @@ export async function renderMe(ctx, query) {
 
     <div class="card mt12" style="overflow:hidden">
       <a class="item" href="#/my-listings"><div class="avatar">📁</div><div class="item-body"><div class="item-title">我的发布</div><div class="item-sub">草稿、在线中、已过期与已下架的信息</div></div><span class="dim">›</span></a>
+      <a class="item" href="#/my-videos"><div class="avatar">🎬</div><div class="item-body"><div class="item-title">我的视频</div><div class="item-sub">所有已发布的视频，可转发到视频号</div></div><span class="dim">›</span></a>
       <a class="item" href="#/my-registrations"><div class="avatar">🎪</div><div class="item-body"><div class="item-title">我的报名</div><div class="item-sub">已报名参加的活动与课程</div></div><span class="dim">›</span></a>
       <a class="item" href="#/chat"><div class="avatar">💬</div><div class="item-body"><div class="item-title">项目群聊与会议</div><div class="item-sub">${data.rooms || 0} 个群聊</div></div><span class="dim">›</span></a>
       <a class="item" href="#/contacts"><div class="avatar">📇</div><div class="item-body"><div class="item-title">通讯录</div><div class="item-sub">导入微信 / 手机通讯录，邀请好友注册</div></div><span class="dim">›</span></a>

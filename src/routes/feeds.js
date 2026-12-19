@@ -36,6 +36,25 @@ export default function registerFeedRoutes(app) {
     });
   });
 
+  /**
+   * 我的视频（#/my-videos）—— 所有已发布的视频都能在「我的」里查看，并可转发到视频号
+   *
+   * GET /api/my/videos?scope=all|mine
+   *   scope=all  所有已发布的短视频（登录用户都能看）
+   *   scope=mine 只看自己发布的
+   * 管理员看同一个列表，另有 #/admin-shorts 做下架管理。
+   */
+  app.get('/api/my/videos', (req, res) => {
+    const user = mustAuth(req);
+    const scope = str(req.query.scope, 10) === 'mine' ? 'mine' : 'all';
+    const limit = Math.min(1000, Math.max(1, num(req.query.limit, 1000)));
+    return data(res, {
+      scope,
+      isAdmin: Boolean(user.isAdmin),
+      items: feedsSvc.listVideos({ scope, userId: user.id, limit }),
+    });
+  });
+
   /* ---------------- 管理员：从网址导入短视频 ---------------- */
 
   app.post('/api/admin/feeds/import', async (req, res) => {

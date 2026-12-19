@@ -579,6 +579,8 @@ export const service = {
   // --- 短视频 / 直播 ---
   feeds: (query) => api.get('/api/feeds', query),
   myFeeds: () => api.get('/api/my/feeds'),
+  /** 我的视频：所有已发布的短视频（scope=all）或我发布的（scope=mine） */
+  myVideos: (query) => api.get('/api/my/videos', query),
   feed: (id) => api.get(`/api/feeds/${id}`),
   createFeed: (fd, opts) => api.upload('/api/feeds', fd, { timeoutMs: 600000, ...(opts || {}) }),
   /**

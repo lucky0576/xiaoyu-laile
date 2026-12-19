@@ -107,6 +107,7 @@ const viewsChat = lazyView(() => import('./views-chat.js'));
 const viewsMeeting = lazyView(() => import('./views-meeting.js'));
 const viewsLive = lazyView(() => import('./views-live.js'));
 const viewsShorts = lazyView(() => import('./views-shorts.js'));
+const viewsMyVideos = lazyView(() => import('./views-my-videos.js'));
 const viewsProvider = lazyView(() => import('./views-provider.js'));
 const viewsAdminShorts = lazyView(() => import('./views-admin-shorts.js'));
 const viewsAdminCovers = lazyView(() => import('./views-admin-covers.js'));
@@ -753,6 +754,8 @@ async function resolveView({ segs, query }) {
       return viewsAdminStewards.renderAdminStewards(ctx, { tab: query.tab || '' });
     case 'shorts':
       return viewsShorts.renderShorts(ctx, { id: p1 || query.id || '' });
+    case 'my-videos':
+      return viewsMyVideos.renderMyVideos(ctx, query);
     case 'feeds':
       return viewsLive.renderFeeds(ctx, { type: query.type || '' });
     case 'live':

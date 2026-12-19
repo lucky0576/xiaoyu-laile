@@ -4504,7 +4504,7 @@ function showMpArticleSheet(art, listing, isAdmin) {
  * 发布视频必须走「视频号助手」网页或微信 App 手动上传。
  * 所以这里不做假承诺，只把人力成本降到最低：视频下载 + 文案一键复制 + 步骤提示。
  */
-function showWxCaptionSheet(cap, listing) {
+export function showWxCaptionSheet(cap, listing) {
   const hasVideo = Boolean(cap.hasVideo);
 
   const content = `
