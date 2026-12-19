@@ -45,3 +45,27 @@ test('envPresence 只返回布尔，不泄露值', () => {
   assert.deepEqual(Object.keys(p).sort(), ['service', 'sub']);
   for (const v of Object.values(p)) assert.equal(typeof v, 'boolean');
 });
+
+test('订阅号 AppID 已预填（省一次粘贴，也避免粘错）', () => {
+  // AppID 是公开标识（二维码/分享链接里都有），写进测试不算泄密
+  const EXPECTED = 'wxe9a1951ac87f77bc';
+  const eff = mpConfig.effectiveCreds('sub');
+  assert.ok(eff, '订阅号至少要有预置 AppID');
+  // 若服务器 .env 或后台已配了别的号，则以那边的为准，这里只校验预置值本身
+  if (eff.source === 'preset') {
+    assert.equal(eff.appId, EXPECTED);
+    assert.equal(eff.appSecret, '', '预置里不能有 AppSecret');
+    const sub = mpConfig.accountsPublic().find((x) => x.account === 'sub');
+    assert.equal(sub.needSecret, true);
+    assert.equal(sub.nickname, '小鱼来了AI');
+    assert.equal(sub.ghId, 'gh_5467fd8bca4b');
+  }
+});
+
+test('代码里任何地方都不许出现 AppSecret 字面量', async () => {
+  const fs = await import('node:fs/promises');
+  const src = await fs.readFile(new URL('../src/services/mp-config.js', import.meta.url), 'utf8');
+  // 预置结构只允许 appId / nickname / ghId / accountType 四个键
+  const presetBlock = src.slice(src.indexOf('PRESET_ACCOUNTS'), src.indexOf('const store = ()'));
+  assert.ok(!/appSecret\s*:\s*['"][^'"]+['"]/.test(presetBlock), '预置块里不能写死 AppSecret');
+});

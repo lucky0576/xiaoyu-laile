@@ -43,6 +43,27 @@ export const MP_ACCOUNT_META = {
 
 const store = () => db.collection('settings');
 
+/**
+ * 预置的已知账号信息（**只含 AppID，不含 AppSecret**）。
+ *
+ * AppID 是公开标识：它会出现在二维码、分享链接、网页授权 URL 里，
+ * 写进仓库不构成泄密；AppSecret 才是密钥，永远不进代码。
+ *
+ * 作用：后台「双号凭据」卡片直接回填 AppID，人只需要补 AppSecret，
+ * 少一次复制粘贴就少一次粘贴错的机会。
+ *
+ * 优先级：库 > .env > 这里的预置值。
+ */
+export const PRESET_ACCOUNTS = {
+  sub: {
+    // 订阅号 · 昵称「小鱼来了AI」· account_type=1 · 原始ID gh_5467fd8bca4b
+    appId: 'wxe9a1951ac87f77bc',
+    nickname: '小鱼来了AI',
+    ghId: 'gh_5467fd8bca4b',
+    accountType: 1,
+  },
+};
+
 function readStored() {
   const rec = store().get(STORE_ID);
   const pick = (a) => ({
@@ -74,6 +95,7 @@ export function effectiveCreds(account = 'service') {
 
   const stored = readStored()[account];
   const env = envCreds(account);
+  const preset = PRESET_ACCOUNTS[account] || { appId: '' };
 
   // 数据库里两项都齐才算数；只填了一半不生效（否则会拿半套配置去换 token 报错）
   if (stored.appId && stored.appSecret) {
@@ -82,14 +104,15 @@ export function effectiveCreds(account = 'service') {
   if (env.appId && env.appSecret) {
     return { id: account, name: meta.name, appId: env.appId, appSecret: env.appSecret, source: 'env' };
   }
-  // 只填了 AppID（常见：拿了 ID 还没找到 Secret）也要能识别出来，好提示用户
-  if (stored.appId || env.appId) {
+  // 只填了 AppID（常见：拿了 ID 还没找到 Secret）也要能识别出来，好提示用户。
+  // 预置的 AppID 也走这条：后台会回填，人只需补 Secret。
+  if (stored.appId || env.appId || preset.appId) {
     return {
       id: account,
       name: meta.name,
-      appId: stored.appId || env.appId,
+      appId: stored.appId || env.appId || preset.appId,
       appSecret: '',
-      source: stored.appId ? 'db' : 'env',
+      source: stored.appId ? 'db' : env.appId ? 'env' : 'preset',
     };
   }
   return null;
@@ -107,9 +130,14 @@ export function accountsPublic() {
   return Object.values(MP_ACCOUNT_META).map((meta) => {
     const eff = effectiveCreds(meta.id);
     const hasSecret = Boolean(eff?.appSecret);
+    const preset = PRESET_ACCOUNTS[meta.id] || {};
     return {
       account: meta.id,
       name: meta.name,
+      // 已知的昵称/原始ID（仅用于页面展示，帮人确认「填的是哪个号」）
+      nickname: preset.nickname || '',
+      ghId: preset.ghId || '',
+      accountType: preset.accountType || 0,
       role: meta.role,
       contentRule: meta.contentRule,
       appId: eff?.appId || '',

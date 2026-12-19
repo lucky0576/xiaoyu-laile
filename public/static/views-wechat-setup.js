@@ -69,11 +69,17 @@ export async function renderWechatSetup(ctx) {
   const accountCard = (a) => `<div class="card card-pad mt12" data-acc="${ui.esc(a.account)}">
     <div class="row between mb8">
       <div class="inv-sec-t" style="margin-bottom:0">${ui.esc(a.name)}　
+        ${a.nickname ? `<span class="tiny">「${ui.esc(a.nickname)}」</span>　` : ''}
         <span class="tiny ${a.configured ? 'ok-text' : 'dim'}">${a.configured ? '✅ 已配置' : a.needSecret ? '⚠ 缺 AppSecret' : '未配置'}</span>
       </div>
-      <span class="tiny dim">${ui.esc(a.source === 'db' ? '来源：后台填写' : a.source === 'env' ? '来源：.env' : '')}</span>
+      <span class="tiny dim">${ui.esc(
+        a.source === 'db' ? '来源：后台填写'
+          : a.source === 'env' ? '来源：.env'
+            : a.source === 'preset' ? '来源：预置（待补 Secret）' : '',
+      )}</span>
     </div>
     <div class="tiny dim mb8">${ui.esc(a.role || '')}　·　${ui.esc(a.contentRule || '')}</div>
+    ${a.ghId ? `<div class="tiny dim mb8">原始ID ${ui.esc(a.ghId)}${a.accountType === 1 ? '　·　类型：订阅号' : ''}</div>` : ''}
     <label class="tiny dim">AppID</label>
     <input class="input mb8" data-k="appId" placeholder="wx…………" value="${ui.esc(a.appId || '')}" autocomplete="off">
     <label class="tiny dim">AppSecret <span class="tiny">（只写不回读，留空表示不修改${a.secretSet ? '；已有一份' : ''}）</span></label>
