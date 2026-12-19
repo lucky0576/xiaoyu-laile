@@ -240,6 +240,22 @@ export async function pushToDraft(article, opts = {}) {
   const coverPath = coverInfo.path;
 
   const results = [];
+
+  // 要求推、但没配密钥的号，也如实列出来（否则调用方以为两个号都成了）
+  for (const a of targets) {
+    if (ready.includes(a)) continue;
+    results.push({
+      account: a,
+      name: a === 'sub' ? '订阅号' : '服务号',
+      ok: false,
+      code: 'mp_not_configured',
+      error: a === 'sub'
+        ? '订阅号未配置：服务器 .env 缺 WECHAT_SUB_APP_ID / WECHAT_SUB_APP_SECRET'
+        : '服务号未配置：服务器 .env 缺 WECHAT_APP_ID / WECHAT_APP_SECRET',
+      skipped: true,
+    });
+  }
+
   for (const account of ready) {
     const name = account === 'sub' ? '订阅号' : '服务号';
     try {
