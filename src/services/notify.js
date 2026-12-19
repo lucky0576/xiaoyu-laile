@@ -243,11 +243,16 @@ function listingMatchesInterests(u, listing) {
  * 2026-11 改造前：精准关注者 ∪ **全体会员**
  *   → 919 条信息 × 329 用户，30 天产生 235,130 条通知。
  *
- * 改造后：精准关注者 ∪ 兴趣匹配的会员
+ * 2026-11 改造后：精准关注者 ∪ 兴趣匹配的会员
  *   - 关注者：关注了该信息 / 发布者 / 行业 / 城市的人（明确表达过兴趣）
  *   - 兴趣会员：profile 里设了行业或城市的，且与本条信息匹配
- *   - 没设兴趣的会员：不再收到单条项目推送（可去「项目」页浏览，
- *     或在资料页设置关注的行业/地区）
+ *   - 没设兴趣的会员：不再收到单条项目推送
+ *
+ * 2026-12-19 起（用户要求）：**所有新发布的信息，其他人都能收到，暂不分兴趣**。
+ *   - 关注者：收到「您关注的领域有新动态」
+ *   - 其他会员：收到「新项目上线」（不再要求行业/城市命中）
+ *   - 仍尊重个人开关 wantsNewProjectNotice（可在设置里关闭），发布者本人不通知
+ *   - 以后要恢复按兴趣分发，把 members 循环里被注释的那行恢复即可
  */
 export function newListingAudience(listing) {
   const followers = new Set();
@@ -268,7 +273,8 @@ export function newListingAudience(listing) {
   for (const u of users().all()) {
     if (!u || !wantsNewProjectNotice(u)) continue;
     if (u.id === listing.ownerId) continue;
-    if (!listingMatchesInterests(u, listing)) continue;
+    // 2026-12-19：暂不分兴趣，所有新发布信息全员可收（恢复按兴趣分发时取消下面这行注释）
+    // if (!listingMatchesInterests(u, listing)) continue;
     members.add(u.id);
   }
 
