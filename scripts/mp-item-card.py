@@ -18,7 +18,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-W, H = 900, 500
+W, H = 900, 383
 DEEP = (10, 34, 80)
 BLUE = (28, 96, 190)
 
@@ -79,18 +79,19 @@ def main():
     img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
     d = ImageDraw.Draw(img)
 
-    f_kick = font(24)
-    d.text((56, 48), args.kicker, font=f_kick, fill=(206, 222, 250))
-    d.line([(56, 92), (140, 92)], fill=(255, 255, 255), width=3)
+    # 900×383 是公众号封面的 2.35:1；版面按这个高度重排，别顶到页脚
+    f_kick = font(22)
+    d.text((52, 30), args.kicker, font=f_kick, fill=(206, 222, 250))
+    d.line([(52, 66), (124, 66)], fill=(255, 255, 255), width=3)
 
-    f_title = font(46, bold=True)
-    lines = wrap(d, args.title, f_title, W - 112, 4)
-    y = 130
+    f_title = font(38, bold=True)
+    lines = wrap(d, args.title, f_title, W - 104, 3)
+    y = 96
     for line in lines:
-        d.text((56, y), line, font=f_title, fill=(255, 255, 255))
-        y += 62
+        d.text((52, y), line, font=f_title, fill=(255, 255, 255))
+        y += 52
 
-    d.text((56, H - 62), "xiaoyulaile.online", font=font(22), fill=(226, 236, 255))
+    d.text((52, H - 44), "xiaoyulaile.online", font=font(18), fill=(226, 236, 255))
 
     os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
     img.save(args.out, "PNG", optimize=True)

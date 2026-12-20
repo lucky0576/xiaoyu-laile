@@ -1,0 +1,332 @@
+#!/usr/bin/env node
+/**
+ * 一次 8 篇：每条信息独立成文（公众号多图文）
+ *
+ * 用户 2026-12-20：「每次可以发布 8 条信息，不要放在一起」
+ *   → 不是把 8 条塞进一篇长文，而是 8 篇各自独立，微信一次群发最多 8 篇。
+ *
+ * 组稿结构（按紧迫度）：
+ *   快截止招投标（投标截止 ≤N 天） + 本月项目/合作 + 今日新闻，凑满 8 篇
+ *
+ * 每篇产出：标题 / 摘要 / 正文（含图）/ 阅读原文（该条详情页）/ 封面图
+ *
+ * 用法：
+ *   node scripts/mp-issue-8.mjs --date=2026-12-20 [--owner=use_xxx] [--force] [--days=7]
+ *   node scripts/mp-issue-8.mjs --date=2026-12-20 --dry
+ */
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const BASE = (process.env.XYL_BASE || 'https://www.xiaoyulaile.icu').replace(/\/+$/, '');
+const LEDGER = path.join(ROOT, 'data', 'mp-ledger.json');
+const DAY = 86400000;
+const SLOTS = 8;
+
+const argv = process.argv.slice(2);
+const arg = (n, d = '') => {
+  const hit = argv.find((a) => a === `--${n}` || a.startsWith(`--${n}=`));
+  if (!hit) return d;
+  const i = hit.indexOf('=');
+  return i === -1 ? '1' : hit.slice(i + 1);
+};
+const DRY = argv.includes('--dry');
+const FORCE = argv.includes('--force');
+const todayCn = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const date = arg('date') || todayCn;
+const month = date.slice(0, 7);
+const DAYS = Number(arg('days') || 7);
+const OWNER = arg('owner') || '';
+const PY = process.env.XYL_PYTHON
+  || 'C:/Users/Administrator/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/python.exe';
+
+/* ---------------------------- 小工具 ---------------------------- */
+const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const clip = (s, n) => {
+  const t = String(s || '').replace(/\s+/g, ' ').trim();
+  return t.length > n ? `${t.slice(0, n)}…` : t;
+};
+const cityOf = (x) => x?.cities?.[0]?.name || '';
+const money = (text) => {
+  let best = 0;
+  for (const m of String(text || '').matchAll(/([\d]+(?:\.\d+)?)\s*(亿元|亿|万元|万)/g)) {
+    const n = Number(m[1]);
+    if (Number.isFinite(n)) best = Math.max(best, /亿/.test(m[2]) ? n * 10000 : n);
+  }
+  return best;
+};
+const fmtMoney = (w) => (!w ? '' : w >= 10000 ? `${(w / 10000).toFixed(2).replace(/\.?0+$/, '')} 亿元` : `${Math.round(w)} 万元`);
+
+function shortTitle(s, n = 999) {
+  let t = String(s || '').replace(/^关于/, '').trim();
+  const at = Math.max(t.lastIndexOf('['), t.lastIndexOf('【'));
+  if (at > 4 && (t.endsWith(']') || t.endsWith('】'))) t = t.slice(0, at).trim();
+  t = t
+    .replace(/(公开招标公告|招标公告|中标结果公告|采购公告|更正公告|成交公告|候选人公示|结果公告|公示)\s*$/, '')
+    .replace(/的\s*$/, '')
+    .replace(/[，,、。；;：:]\s*$/, '');
+  return t.length > n ? `${t.slice(0, n)}…` : t;
+}
+
+function badTitle(t) {
+  const s = String(t || '').trim();
+  if (s.length < 8) return true;
+  if (/从链接导入|未命名|无标题|测试|占位|undefined|null/.test(s)) return true;
+  if (!/[\u4e00-\u9fa5]{4,}/.test(s)) return true;
+  return false;
+}
+
+async function getJson(p) {
+  const r = await fetch(BASE + p, { signal: AbortSignal.timeout(30000) });
+  const t = await r.text();
+  try { return JSON.parse(t); } catch { return null; }
+}
+
+function deadlineLeft(x) {
+  const raw = x?.bidding?.bidDeadline || '';
+  if (!raw) return null;
+  const t = Date.parse(String(raw).replace(/\//g, '-').replace(/\s+/, 'T'));
+  return Number.isFinite(t) ? (t - Date.now()) / DAY : null;
+}
+
+/* ---------------------------- 台账 ---------------------------- */
+async function readJson(p, f) {
+  try { return JSON.parse(await fs.readFile(p, 'utf8')); } catch { return f; }
+}
+const ledger = await readJson(LEDGER, { ids: [], log: [] });
+let ids = [...(ledger.ids || [])];
+let log = [...(ledger.log || [])];
+if (FORCE) {
+  const prev = log.filter((x) => x.date === date);
+  if (prev.length) {
+    const others = new Set(log.filter((x) => x.date !== date).flatMap((x) => x.ids || []));
+    for (const id of new Set(prev.flatMap((x) => x.ids || []))) if (!others.has(id)) ids = ids.filter((x) => x !== id);
+    log = log.filter((x) => x.date !== date);
+    console.log(`[force] 释放 ${date} 上一版占用的条目`);
+  }
+}
+const used = new Set(ids);
+
+/* ---------------------------- 选题 ---------------------------- */
+const picks = []; // { kind, item, label, left? }
+
+// 1) 快截止招投标：最多 4 篇，最紧迫优先
+const all = [];
+for (let p = 1; p <= 8; p += 1) {
+  const d = await getJson(`/api/listings?status=published&sort=latest&pageSize=100&page=${p}`);
+  const items = (d && d.data && d.data.items) || [];
+  all.push(...items);
+  if (items.length < 100) break;
+}
+const closing = all
+  .filter((x) => x.category === 'bidding')
+  .map((x) => ({ x, left: deadlineLeft(x) }))
+  .filter((r) => r.left != null && r.left >= 0 && r.left <= DAYS && !used.has(r.x.id) && !badTitle(r.x.title))
+  .sort((a, b) => a.left - b.left)
+  .slice(0, 4);
+for (const r of closing) picks.push({ kind: 'bidding', item: r.x, label: '招投标', left: r.left });
+
+// 2) 本月项目与合作：填到 6 篇
+const CATS = [['project', '项目'], ['invest', '招商投资'], ['trade', '供需'], ['event', '活动服务'], ['tech', '科技成果'], ['subsidy', '政策补贴']];
+for (const [cat, label] of CATS) {
+  if (picks.length >= 6) break;
+  const q = OWNER ? `&ownerId=${encodeURIComponent(OWNER)}` : '';
+  const d = await getJson(`/api/listings?status=published&category=${cat}&sort=latest&pageSize=100&page=1${q}`);
+  for (const x of (d && d.data && d.data.items) || []) {
+    if (picks.length >= 6) break;
+    if (!String(x.publishedAt || x.createdAt || '').startsWith(month)) continue;
+    const exp = Date.parse(x.expiresAt || '');
+    if (Number.isFinite(exp) && exp < Date.now()) continue;
+    if (used.has(x.id) || badTitle(x.title)) continue;
+    if (picks.some((p) => p.item.id === x.id)) continue;
+    picks.push({ kind: 'delta', item: x, label });
+  }
+}
+
+// 3) 今日新闻：补满 8 篇
+if (picks.length < SLOTS) {
+  const nws = await getJson('/api/news?pageSize=40&page=1');
+  for (const n of (nws && nws.data && nws.data.items) || []) {
+    if (picks.length >= SLOTS) break;
+    const p = String(n.publishedAt || n.createdAt || '');
+    if (!p.startsWith(date)) continue;
+    if (used.has(n.id) || badTitle(n.title)) continue;
+    picks.push({ kind: 'news', item: n, label: '行业新闻' });
+  }
+}
+
+if (!picks.length) {
+  console.error('没有可用条目');
+  process.exit(2);
+}
+
+/* ---------------------------- 图片 ---------------------------- */
+const outDir = path.join(ROOT, 'data', 'mp-8', date);
+const imgDir = path.join(outDir, 'images');
+
+async function makeCard(title, tag, kicker) {
+  if (DRY) return '';
+  const out = path.join(imgDir, `${tag}.png`);
+  try {
+    await fs.mkdir(imgDir, { recursive: true });
+    await execFileAsync(PY, ['-X', 'utf8', path.join(ROOT, 'scripts', 'mp-item-card.py'),
+      '--title', title, '--kicker', kicker, '--out', out], { cwd: ROOT, timeout: 60000, maxBuffer: 4e6 });
+    await fs.access(out);
+    return `images/${tag}.png`;
+  } catch {
+    return '';
+  }
+}
+
+async function coverFor(p, idx) {
+  const tag = `a${idx + 1}`;
+  const raw = p.item.coverUrl || (p.item.cover && p.item.cover.url) || '';
+  if (raw) {
+    const url = raw.startsWith('http') ? raw : BASE + raw;
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+      if (r.ok) {
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (buf.length > 1024) {
+          const ext = /\.png$/i.test(raw) ? 'png' : /\.gif$/i.test(raw) ? 'gif' : 'jpg';
+          await fs.mkdir(imgDir, { recursive: true });
+          const src = path.join(imgDir, `${tag}-src.${ext}`);
+          await fs.writeFile(src, buf);
+          // 平台封面比例五花八门（1200×630、1707×1280…），统一裁成 900×383
+          const fitted = await fitCover(src, path.join(imgDir, `${tag}.png`));
+          await fs.rm(src, { force: true });
+          if (fitted) return `images/${tag}.png`;
+        }
+      }
+    } catch { /* 落到卡片 */ }
+  }
+  // 没有可用封面 → 画一张 900×383 的公众号封面（注意：草稿封面要 2.35:1）
+  return makeCard(`${p.label}｜${shortTitle(p.item.title, 22)}`, tag, '小鱼来了 · 每日精选');
+}
+
+/** 把任意图裁成 900×383（2.35:1） */
+async function fitCover(src, dst) {
+  if (DRY) return true;
+  try {
+    await execFileAsync(PY, ['-X', 'utf8', path.join(ROOT, 'scripts', 'mp-fit-cover.py'),
+      '--in', src, '--out', dst], { cwd: ROOT, timeout: 60000, maxBuffer: 4e6 });
+    await fs.access(dst);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* ---------------------------- 单篇正文 ---------------------------- */
+const S = {
+  wrap: 'max-width:677px;margin:0 auto;padding:0 4px;font-size:16px;line-height:1.8;color:#2b2b2b;',
+  h2: 'margin:24px 0 10px;padding-left:10px;border-left:4px solid #1f6feb;font-size:17px;font-weight:700;color:#111;',
+  p: 'margin:0 0 12px;font-size:15px;color:#3d3d3d;',
+  card: 'margin:0 0 14px;padding:14px 16px;border:1px solid #ececec;border-radius:12px;background:#fbfcfd;',
+  img: 'display:block;width:100%;height:auto;border-radius:10px;margin:0 0 14px;',
+  meta: 'margin:0 0 8px;font-size:13px;color:#8a8a8a;line-height:1.7;',
+  urg: 'margin:0 0 14px;padding:12px 14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;',
+  foot: 'margin:26px 0 0;padding-top:14px;border-top:1px solid #eee;font-size:12.5px;color:#9a9a9a;line-height:1.7;',
+};
+
+function factsOf(p) {
+  const x = p.item;
+  const amt = money(`${x.title || ''} ${x.summary || ''}`);
+  const rows = [];
+  const c = cityOf(x);
+  if (c) rows.push(['地区', c]);
+  if (x.typeName) rows.push(['类型', x.typeName]);
+  const t = (x.industries || []).map((i) => i.name).filter(Boolean).join(' / ');
+  if (t) rows.push(['行业', t]);
+  if (amt) rows.push(['金额', fmtMoney(amt)]);
+  if (p.left != null) rows.push(['投标截止', `${x.bidding?.bidDeadline || ''}（剩 ${Math.max(1, Math.ceil(p.left))} 天）`]);
+  if (x.bidding?.tenderer) rows.push(['招标人', x.bidding.tenderer]);
+  if (x.sourceName) rows.push(['来源', x.sourceName]);
+  return rows;
+}
+
+function articleFor(p, idx, img) {
+  const x = p.item;
+  const isNews = p.kind === 'news';
+  const facts = factsOf(p);
+  const detail = isNews
+    ? (x.url || `${BASE}/#/news/${x.id}`)
+    : `${BASE}/#/detail/${x.id}`;
+  const title = shortTitle(x.title, 56);
+  const digest = clip(
+    isNews ? (x.summary || x.title) : `${facts.map((f) => f.join('：')).join(' · ')}`,
+    120,
+  );
+
+  const html = `<section style="${S.wrap}">
+  ${img ? `<img src="${esc(img)}" style="${S.img}" alt="${esc(title)}">` : ''}
+  ${p.left != null ? `<section style="${S.urg}">
+    <p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#c2410c;">⏰ 距投标截止 ${Math.max(1, Math.ceil(p.left))} 天</p>
+    <p style="margin:0;font-size:13.5px;color:#8a5a00;">截止 ${esc(x.bidding?.bidDeadline || '')}，要投的抓紧准备材料</p>
+  </section>` : ''}
+
+  <p style="${S.h2}">这条信息说了什么</p>
+  <p style="${S.p}">${esc(clip(isNews ? (x.summary || '') : (x.summary || x.subtitle || ''), 220))}</p>
+
+  ${facts.length ? `<section style="${S.card}">
+    ${facts.map(([k, v]) => `<p style="${S.meta}"><b style="color:#3d3d3d;">${esc(k)}</b>　${esc(v)}</p>`).join('')}
+  </section>` : ''}
+
+  <p style="${S.p}">完整内容、联系方式与附件，点左下角「阅读原文」查看。</p>
+
+  <p style="${S.foot}">来源：小鱼来了 AI 信息发布平台（${esc(BASE.replace(/^https?:\/\//, ''))}）<br>
+  ${isNews ? '资讯来自公开渠道整理，仅供参考。' : '招投标信息收录自各地公共资源交易网与政府采购网，以官方公告为准。'}</p>
+</section>`;
+
+  return { title: title.slice(0, 64), digest, html, content_source_url: detail, kind: p.kind, label: p.label, cover: img };
+}
+
+/* ---------------------------- 生成 ---------------------------- */
+const articles = [];
+for (let i = 0; i < picks.length; i += 1) {
+  const img = DRY ? '' : await coverFor(picks[i], i);
+  articles.push(articleFor(picks[i], i, img));
+}
+
+if (DRY) {
+  console.log(`[dry] 共 ${articles.length} 篇：`);
+  articles.forEach((a, i) => console.log(`  ${i + 1}. [${a.label}] ${a.title}  (${a.title.length}/64)`));
+  process.exit(0);
+}
+
+await fs.mkdir(outDir, { recursive: true });
+const payload = {
+  date,
+  month,
+  generatedAt: new Date().toISOString(),
+  count: articles.length,
+  articles,
+};
+await fs.writeFile(path.join(outDir, 'articles.json'), JSON.stringify(payload, null, 2), 'utf8');
+await fs.writeFile(
+  path.join(outDir, 'summary.md'),
+  `# ${date} · 一次 ${articles.length} 篇（公众号多图文）
+
+${articles.map((a, i) => `${i + 1}. [${a.label}] ${a.title}
+   标题 ${a.title.length}/64　摘要 ${a.digest.length}/120
+   封面 ${a.cover || '（无）'}
+   原文 ${a.content_source_url}`).join('\n\n')}
+`,
+  'utf8',
+);
+
+if (!argv.includes('--no-ledger')) {
+  const picked = picks.map((p) => p.item.id);
+  ledger.ids = [...new Set([...ids, ...picked])];
+  ledger.log = [...log, { date, at: new Date().toISOString(), ids: picked, kind: 'multi-8', count: articles.length }];
+  await fs.mkdir(path.dirname(LEDGER), { recursive: true });
+  await fs.writeFile(LEDGER, JSON.stringify(ledger, null, 2), 'utf8');
+}
+
+console.log(`已生成 ${articles.length} 篇：${path.relative(ROOT, outDir)}`);
+articles.forEach((a, i) => console.log(`  ${i + 1}. [${a.label}] ${a.title.slice(0, 40)}  ${a.cover || '无图'}`));
