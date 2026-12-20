@@ -56,7 +56,8 @@ function cardHtml(x) {
     ...(x.cities || []).map((c) => c.name),
     ...(x.industries || []).map((i) => i.name),
   ].filter(Boolean);
-  const summary = x.subtitle || x.summary || '';
+  /* 赛事等按原文展示：优先副标题，没有就用原文正文开头（不用 AI 摘要） */
+  const summary = String(x.subtitle || x.text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
   return `<a class="startup-card" href="#/detail/${ui.esc(x.id)}">
     <div class="startup-card-top">
       <span class="startup-badge" style="color:${cat.color};background:${cat.bg}">${cat.icon} ${cat.name}</span>
