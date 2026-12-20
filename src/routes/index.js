@@ -28,6 +28,8 @@ import registerTrainingRoutes from './training.js';
 import registerSupplierRoutes from './suppliers.js';
 import registerAmbassadorRoutes from './ambassador.js';
 import registerKfqRoutes from './kfq.js';
+import registerShortVideoProfileRoutes from './short-video-profile.js';
+import registerAdsRoutes from './ads.js';
 
 export default function registerRoutes(app) {
   registerCoreRoutes(app);
@@ -56,6 +58,8 @@ export default function registerRoutes(app) {
   registerSupplierRoutes(app);
   registerAmbassadorRoutes(app);
   registerKfqRoutes(app);
+  registerShortVideoProfileRoutes(app);
   registerMpRoutes(app);
+  registerAdsRoutes(app);
   return app;
 }
