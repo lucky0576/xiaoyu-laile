@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录 · 小鱼来了 GEO 系统</title>
+<link rel="stylesheet" href="./assets/geo.css">
+</head>
+<body>
+
+<div class="auth-wrap">
+  <div class="auth">
+    <h1>登录 GEO 系统</h1>
+    <p class="sub">用小鱼来了平台的账号登录；没有账号可以先看 <a href="./test.html">测试页</a>。</p>
+
+    <form id="form" autocomplete="on">
+      <label class="f"><i>账号 / 手机号</i>
+        <input id="account" name="account" autocomplete="username" placeholder="请输入账号" required>
+      </label>
+      <label class="f"><i>密码</i>
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="请输入密码" required>
+      </label>
+      <div id="err" class="note err" style="display:none"></div>
+      <button class="btn" id="submit" type="submit" style="width:100%">登录</button>
+    </form>
+
+    <div class="foot">
+      <a href="./test.html">先看看测试页</a>　·　<a href="../#/geo">GEO 服务介绍</a>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { api, saveSession, token, $ } from './assets/geo.js';
+
+// 已登录就直接进系统
+const next = new URLSearchParams(location.search).get('next');
+if (token()) location.replace(next || './index.html');
+
+$('#form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#submit');
+  const err = $('#err');
+  err.style.display = 'none';
+
+  const account = $('#account').value.trim();
+  const password = $('#password').value;
+  if (!account || !password) {
+    err.textContent = '账号和密码都要填';
+    err.style.display = '';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>登录中…';
+  try {
+    const d = await api('/api/auth/login', { method: 'POST', body: { account, password } });
+    if (!d || !d.token) throw new Error('登录成功但没拿到凭证，请联系管理员');
+    saveSession(d.token, d.user || { account });
+    location.replace(next || './index.html');
+  } catch (e2) {
+    const msg = String(e2.message || '');
+    err.textContent = /401|密码|账号/.test(msg) ? '账号或密码不对，请重新输入' : msg;
+    err.style.display = '';
+    btn.disabled = false;
+    btn.textContent = '登录';
+  }
+});
+</script>
+</body>
+</html>

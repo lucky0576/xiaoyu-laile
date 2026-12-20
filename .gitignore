@@ -81,3 +81,7 @@ data-video/*
 data-promo/*
 !data-promo/narration/
 !data-promo/screens/
+
+# 公众号粘贴包（生成物，随时可重生成）
+公众号粘贴包/
+

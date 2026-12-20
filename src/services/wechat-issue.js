@@ -202,21 +202,48 @@ function keyFacts(item) {
 /* 选品                                                                */
 /* ------------------------------------------------------------------ */
 
-/** 最近 N 天内已经推过的 listing id */
+/**
+ * 已经推过的 listing id。
+ * @param {number} days 只算最近 N 天；**传 0 表示不限时间（发过就永不再发）**
+ */
 function recentlyPushedIds(days = 7) {
-  const cutoff = new Date(nowMs() - days * DAY).toISOString();
+  const cutoff = days > 0 ? new Date(nowMs() - days * DAY).toISOString() : '';
   const ids = new Set();
   for (const issue of issuesCol().all()) {
-    if (String(issue.date || '') < cutoff.slice(0, 10)) continue;
+    if (cutoff && String(issue.date || '') < cutoff.slice(0, 10)) continue;
     for (const it of issue.items || []) if (it.id) ids.add(it.id);
   }
   return ids;
 }
 
+/**
+ * 快到期的加权。
+ *
+ * 为什么要给「快到期」加分：信息默认 30 天到期自动下架，
+ * 一条还剩 3 天的信息，再过几天就永远没机会被看到了；
+ * 一条刚发的还能活 30 天。同样的曝光位，给快到期的那条价值更高。
+ *
+ * @param {object} item
+ * @param {number} expiringDays 0 = 关闭该加权
+ */
+function expiringBonus(item, expiringDays) {
+  if (!expiringDays) return 0;
+  const exp = Date.parse(item.expiresAt || '');
+  if (!Number.isFinite(exp)) return 0;
+  const leftDays = (exp - nowMs()) / DAY;
+  if (leftDays < 0 || leftDays > expiringDays) return 0;
+  // 越临近到期加得越多：7 天内 +20，3 天内 +45，1 天内 +70
+  if (leftDays <= 1) return 70;
+  if (leftDays <= 3) return 45;
+  return 20;
+}
+
 /** 单条打分 */
-function scoreItem(item, dayStart) {
+function scoreItem(item, dayStart, expiringDays = 0) {
   let s = 0;
   const created = Date.parse(item.createdAt || item.publishedAt || '') || 0;
+
+  s += expiringBonus(item, expiringDays);
 
   // 新鲜度：今天发布的 +40，昨天 +25，3 天内 +12
   if (created >= dayStart) s += 40;
@@ -363,11 +390,13 @@ function selectThemedIssue({ candidates, themeCfg, size, d }) {
  *   date      期号日期 YYYY-MM-DD（默认今天）
  *   dryRun    不去重（预览用）
  */
-export function selectIssue({ size = 8, date = '', dryRun = false, theme = '', excludeIds = null } = {}) {
+export function selectIssue({ size = 8, date = '', dryRun = false, theme = '', excludeIds = null,
+  onceOnly = false, expiringDays = 0 } = {}) {
   const d = date || new Date().toISOString().slice(0, 10);
   const dayStart = Date.parse(d + 'T00:00:00Z') || nowMs();
   // 按月排产时同一主题的相邻期可能隔 7 天以上，去重窗口放宽到 20 天
-  const pushed = dryRun ? new Set() : recentlyPushedIds(theme ? 20 : 7);
+  // onceOnly=true：不限时间窗口，**发过的永不再发**（用户 2026-12-20 要求）
+  const pushed = dryRun ? new Set() : recentlyPushedIds(onceOnly ? 0 : theme ? 20 : 7);
   // 每日排产时，前面几天已经排掉的条目也要排除，避免同一周反复推同一条
   if (excludeIds && excludeIds.size) for (const id of excludeIds) pushed.add(id);
   const themeCfg = themeByKey(theme);
@@ -383,7 +412,7 @@ export function selectIssue({ size = 8, date = '', dryRun = false, theme = '', e
     })
     .filter((x) => CATEGORY_META[x.category])
     .map((x) => {
-      let sc = scoreItem(x, dayStart);
+      let sc = scoreItem(x, dayStart, expiringDays);
       // 主题优先：命中本期主题类型的加权，其余降权
       if (themeCats) sc += themeCats.includes(x.category) ? 120 : -80;
       return { item: x, score: sc };

@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEO 系统 · 小鱼来了</title>
+<link rel="stylesheet" href="./assets/geo.css">
+</head>
+<body>
+
+<div class="top">
+  <button class="burger" id="burger">☰</button>
+  <div class="logo">小鱼来了 <span>GEO</span></div>
+  <div class="sp"></div>
+  <span class="who" id="who"></span>
+  <button class="btn sm ghost" id="logout">退出</button>
+</div>
+
+<div class="shell">
+  <aside class="side" id="side">
+    <div class="nav on" data-p="kb">① 企业知识库</div>
+    <div class="nav" data-p="diag">② AI 诊断</div>
+    <div class="nav" data-p="content">③ 内容生产</div>
+    <div class="nav" data-p="board">④ 数据看板</div>
+    <div class="nav" data-p="publish">⑤ 多平台发布</div>
+    <div style="margin:14px 10px 0;padding-top:12px;border-top:1px solid var(--line)">
+      <a class="nav" href="./test.html" style="color:var(--dim)">↗ 测试页（演示）</a>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- ① 企业知识库 -->
+    <section class="page on" id="p-kb">
+      <div class="card">
+        <div class="card-h"><h3>企业知识库</h3><span class="tag" id="kb-score-tag">完整度 0%</span></div>
+        <p class="muted" style="margin-top:0">
+          这块是地基：诊断要用它生成问题，内容要用它写卖点。填得越全，后面两步越准。
+        </p>
+        <div class="bar" style="margin-bottom:14px"><i id="kb-bar" style="width:0%"></i></div>
+        <div id="kb-missing" class="note warn" style="display:none"></div>
+
+        <div class="grid2">
+          <label class="f"><i>品牌 / 公司名 *</i><input id="kb-brand" placeholder="工商全名或对外品牌"></label>
+          <label class="f"><i>行业词 *（用于生成问题，如「污水处理设备」）</i><input id="kb-industry" placeholder="不要写「我们做环保」这种大词"></label>
+          <label class="f"><i>所在城市</i><input id="kb-city" placeholder="如：杭州"></label>
+          <label class="f"><i>官网 / 落地页</i><input id="kb-site" placeholder="https://"></label>
+          <label class="f"><i>别名 / 简称（逗号分隔）</i><input id="kb-aliases" placeholder="AI 可能这么叫你，如：博引、博引科技"></label>
+          <label class="f"><i>主要竞品（逗号分隔）</i><input id="kb-comps" placeholder="用于对比，如：某某环保、另一家"></label>
+        </div>
+
+        <label class="f"><i>产品线（一行一个：名称 | 一句话说明 | 参考价）</i>
+          <textarea id="kb-products" placeholder="市政污水处理设备 | 日处理 500-5000 吨，含安装调试 | 30-200 万&#10;工业废水零排放 | 电镀/印染行业，回用率 75% | 面议"></textarea>
+        </label>
+        <label class="f"><i>资质 / 证书（一行一个）</i>
+          <textarea id="kb-quals" placeholder="环保工程专业承包二级&#10;ISO9001&#10;高新技术企业"></textarea>
+        </label>
+        <label class="f"><i>代表案例（一行一个）</i>
+          <textarea id="kb-cases" placeholder="绍兴某印染厂 2000 吨/日 废水回用&#10;杭州某园区 污水处理站提标改造"></textarea>
+        </label>
+
+        <div class="row">
+          <button class="btn" id="kb-save">保存知识库</button>
+          <button class="btn ghost" id="kb-goto-diag">保存并去诊断 →</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>为什么这些字段能提升 GEO 效果</h3></div>
+        <table><tbody>
+          <tr><td style="width:130px"><b>行业词</b></td><td>AI 被问的是「XX哪家好」，行业词决定你出现在哪些问题里。写太宽的词，竞争不过全国品牌。</td></tr>
+          <tr><td><b>别名</b></td><td>AI 提到你时可能用简称，不登记别名会把「提过」误判成「没提」。</td></tr>
+          <tr><td><b>产品线</b></td><td>客户问「多少钱、适不适合我」，AI 要有结构化信息才答得出来。</td></tr>
+          <tr><td><b>资质 / 案例</b></td><td>AI 采信可验证的信源；只有你自己网站上说过，可信度低。</td></tr>
+        </tbody></table>
+      </div>
+    </section>
+
+    <!-- ② AI 诊断 -->
+    <section class="page" id="p-diag">
+      <div class="card">
+        <div class="card-h"><h3>跑一次真实诊断</h3><span class="tag" id="diag-model">—</span></div>
+        <div class="note info" style="margin-bottom:14px">
+          做法：用固定的一批决策类问题，逐个去问 AI，再记录每条回答里有没有你。
+          <b>不是查资料，是真的调用模型</b>；每题一次调用，8 题大约 30–60 秒。
+        </div>
+        <div class="grid2">
+          <label class="f"><i>品牌</i><input id="dg-brand" readonly></label>
+          <label class="f"><i>行业词</i><input id="dg-industry" readonly></label>
+          <label class="f"><i>城市</i><input id="dg-city" readonly></label>
+          <label class="f"><i>题数（越多越准，也越慢）</i>
+            <select id="dg-limit">
+              <option value="5">5 题（快速看有没有位子）</option>
+              <option value="8" selected>8 题（推荐）</option>
+              <option value="12">12 题</option>
+              <option value="20">20 题（管理员，最完整）</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn" id="dg-run">开始诊断</button>
+          <button class="btn ghost" id="dg-refresh-kb">从知识库刷新</button>
+          <span class="muted" id="dg-tip"></span>
+        </div>
+        <div id="dg-result" style="margin-top:16px"></div>
+      </div>
+    </section>
+
+    <!-- ③ 内容生产 -->
+    <section class="page" id="p-content">
+      <div class="card">
+        <div class="card-h"><h3>把诊断结论变成一篇文章</h3><span class="tag grey">基于最近一次诊断</span></div>
+        <p class="muted" style="margin-top:0">
+          逻辑：先讲客户在 AI 里遇到的现象，再摆你的诊断数据当证据，最后给可执行的建议。
+          <b>不吹排名、不承诺位次</b>——这类承诺在 GEO 行业里是红线。
+        </p>
+        <div class="row">
+          <button class="btn" id="ct-gen">生成文章</button>
+          <button class="btn ghost" id="ct-copy" disabled>复制正文</button>
+        </div>
+        <div id="ct-out" style="margin-top:16px"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>推到公众号草稿箱</h3></div>
+        <div class="note warn">
+          需要管理员账号 + 公众号 IP 白名单已包含服务器 IP。推到草稿箱后<b>不会自动发布</b>，
+          你在公众号后台确认内容后再点发表。
+        </div>
+        <div class="grid2">
+          <label class="f"><i>推到哪个号</i>
+            <select id="ct-account">
+              <option value="service">服务号（小鱼来了AI产业平台）</option>
+              <option value="sub">订阅号（小鱼来了AI）</option>
+              <option value="both">两个号都推</option>
+            </select>
+          </label>
+          <label class="f"><i>作者署名</i><input id="ct-author" value="小鱼来了"></label>
+        </div>
+        <div class="row">
+          <button class="btn" id="ct-push" disabled>推送到草稿箱</button>
+          <span class="muted" id="ct-push-tip"></span>
+        </div>
+        <div id="ct-push-out" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- ④ 数据看板 -->
+    <section class="page" id="p-board">
+      <div class="card">
+        <div class="card-h"><h3>诊断历史</h3><button class="btn sm ghost" id="bd-refresh">刷新</button></div>
+        <div class="note info" style="margin-bottom:12px">
+          同一个客户要<b>用同一批问题</b>反复跑，数字才有可比性。换问题集 = 换了一把尺子。
+        </div>
+        <div id="bd-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>趋势</h3></div>
+        <canvas id="bd-chart" width="900" height="220" style="width:100%;max-width:900px"></canvas>
+        <p class="muted" style="margin:10px 0 0">横轴为诊断时间，纵轴为提及率（%）。至少两次诊断才画得出来。</p>
+      </div>
+    </section>
+
+    <!-- ⑤ 多平台发布 -->
+    <section class="page" id="p-publish">
+      <div class="card">
+        <div class="card-h"><h3>各平台能力对照（诚实版）</h3></div>
+        <p class="muted" style="margin-top:0">
+          这张表是我们实测过的：<b>哪些能自动发、哪些只能人工发</b>。不把「模拟登录」包装成能力。
+        </p>
+        <table>
+          <thead><tr><th>平台</th><th>自动发布</th><th>怎么发</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><b>微信公众号</b></td><td><span class="tag ok">可以（草稿）</span></td><td>API 建草稿 → 人工点发表</td><td>认证号可用；群发占次数（服务号 4 次/月，订阅号 1 次/天），「发表」不限次</td></tr>
+            <tr><td><b>视频号</b></td><td><span class="tag bad">不可以</span></td><td>人工上传</td><td>官方无内容发布接口（只有电商/直播数据接口）</td></tr>
+            <tr><td><b>小红书</b></td><td><span class="tag bad">不可以</span></td><td>人工发 / 第三方 RPA</td><td>无官方发布 API；模拟登录有风控风险</td></tr>
+            <tr><td><b>抖音</b></td><td><span class="tag bad">不可以</span></td><td>人工发 / 企业号开放平台</td><td>需企业号权限，个人号无接口</td></tr>
+            <tr><td><b>头条 / 百家号 / 知乎</b></td><td><span class="tag warn">仅第三方工具</span></td><td>人工发</td><td>同样没有对外的发布 API</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>公众号推送</h3></div>
+        <div class="grid2">
+          <label class="f"><i>目标账号</i>
+            <select id="pb-account">
+              <option value="service">服务号</option>
+              <option value="sub">订阅号</option>
+              <option value="both">两个都推</option>
+            </select>
+          </label>
+          <label class="f"><i>用哪篇文章</i>
+            <select id="pb-article"><option value="">先去「内容生产」生成一篇</option></select>
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn" id="pb-push" disabled>推送草稿</button>
+          <span class="muted" id="pb-tip"></span>
+        </div>
+        <div id="pb-out" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>我们不做的事</h3></div>
+        <ul style="margin:0;padding-left:20px;color:#4a5568;line-height:1.9">
+          <li>不用浏览器自动化去模拟登录各平台 —— 平台 UI 一改就失效，还有账号被封的风险</li>
+          <li>不承诺固定排名位次 —— AI 答案每次都可能不同，谁承诺谁在糊弄</li>
+          <li>不刷量、不「投毒」 —— 被识别会进低信任源名单，恢复代价远大于收益</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script type="module">
+import {
+  requireLogin, user, logout, api, esc, toast, spinner, fmtPct, fmtDate,
+  $, $$, loadKB, saveKB, kbScore, splitList,
+} from './assets/geo.js';
+
+if (!requireLogin()) throw new Error('need login');
+
+const me = user() || {};
+$('#who').textContent = me.nickname || me.account || me.name || '已登录';
+$('#logout').addEventListener('click', logout);
+$('#burger').addEventListener('click', () => $('#side').classList.toggle('open'));
+
+/* ------------------------ 路由 ------------------------ */
+const PAGES = ['kb', 'diag', 'content', 'board', 'publish'];
+function go(p) {
+  if (!PAGES.includes(p)) p = 'kb';
+  $$('.page').forEach((el) => el.classList.toggle('on', el.id === 'p-' + p));
+  $$('.side .nav[data-p]').forEach((el) => el.classList.toggle('on', el.dataset.p === p));
+  location.hash = '#' + p;
+  if (p === 'board') loadBoard();
+  if (p === 'diag') syncDiagForm();
+}
+$$('.side .nav[data-p]').forEach((el) => el.addEventListener('click', () => go(el.dataset.p)));
+go((location.hash || '#kb').slice(1));
+
+/* ------------------------ ① 知识库 ------------------------ */
+let kb = loadKB();
+
+function kbToForm() {
+  $('#kb-brand').value = kb.brand || '';
+  $('#kb-industry').value = kb.industry || '';
+  $('#kb-city').value = kb.city || '';
+  $('#kb-site').value = kb.site || '';
+  $('#kb-aliases').value = (kb.aliases || []).join('、');
+  $('#kb-comps').value = (kb.competitors || []).join('、');
+  $('#kb-products').value = (kb.products || []).map((p) => [p.name, p.desc, p.price].filter(Boolean).join(' | ')).join('\n');
+  $('#kb-quals').value = (kb.quals || []).join('\n');
+  $('#kb-cases').value = (kb.cases || []).join('\n');
+  paintScore();
+}
+
+function formToKB() {
+  const lines = (v) => String(v || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  return {
+    brand: $('#kb-brand').value.trim(),
+    industry: $('#kb-industry').value.trim(),
+    city: $('#kb-city').value.trim(),
+    site: $('#kb-site').value.trim(),
+    aliases: splitList($('#kb-aliases').value),
+    competitors: splitList($('#kb-comps').value),
+    products: lines($('#kb-products').value).map((l) => {
+      const [name, desc, price] = l.split('|').map((x) => (x || '').trim());
+      return { name, desc, price };
+    }),
+    quals: lines($('#kb-quals').value),
+    cases: lines($('#kb-cases').value),
+  };
+}
+
+function paintScore() {
+  const s = kbScore(kb);
+  $('#kb-score-tag').textContent = `完整度 ${s.score}%`;
+  $('#kb-score-tag').className = 'tag ' + (s.score >= 80 ? 'ok' : s.score >= 50 ? 'warn' : 'bad');
+  $('#kb-bar').style.width = s.score + '%';
+  const miss = s.items.filter((x) => !x.ok).map((x) => x.k);
+  const box = $('#kb-missing');
+  if (miss.length) {
+    box.style.display = '';
+    box.innerHTML = `还差：<b>${miss.map(esc).join('、')}</b>　—　这些项直接影响诊断准不准。`;
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+$('#kb-save').addEventListener('click', () => {
+  kb = saveKB(formToKB());
+  paintScore();
+  syncDiagForm();
+  toast('知识库已保存', 'ok');
+});
+$('#kb-goto-diag').addEventListener('click', () => {
+  kb = saveKB(formToKB());
+  paintScore();
+  syncDiagForm();
+  go('diag');
+});
+kbToForm();
+
+/* ------------------------ ② 诊断 ------------------------ */
+function syncDiagForm() {
+  kb = loadKB();
+  $('#dg-brand').value = kb.brand || '';
+  $('#dg-industry').value = kb.industry || '';
+  $('#dg-city').value = kb.city || '';
+  const ok = kb.brand && kb.industry;
+  $('#dg-run').disabled = !ok;
+  $('#dg-tip').textContent = ok ? '' : '先回「企业知识库」填品牌名和行业词';
+}
+$('#dg-refresh-kb').addEventListener('click', () => { syncDiagForm(); toast('已从知识库刷新', 'ok'); });
+
+api('/api/geo/diagnoses').then((d) => {
+  $('#diag-model').textContent = d.model ? `模型：${d.model}` : '模型未知';
+  lastModel = d.model;
+}).catch(() => { /* 忽略 */ });
+
+let lastModel = '';
+
+$('#dg-run').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  const brand = $('#dg-brand').value.trim();
+  const industry = $('#dg-industry').value.trim();
+  const limit = Number($('#dg-limit').value);
+  spinner(btn, true, '诊断中…（每题一次真实调用）');
+  $('#dg-result').innerHTML = '';
+  try {
+    const rep = await api('/api/geo/diagnose', {
+      method: 'POST',
+      body: {
+        brand, industry,
+        city: $('#dg-city').value.trim(),
+        aliases: kb.aliases || [],
+        competitors: kb.competitors || [],
+        limit,
+      },
+    });
+    latestReport = rep;
+    renderDiag(rep);
+    toast('诊断完成', 'ok');
+  } catch (err) {
+    $('#dg-result').innerHTML = `<div class="note err">${esc(err.message)}</div>`;
+    toast(err.message || '诊断失败', 'err');
+  } finally {
+    spinner(btn, false);
+  }
+});
+
+let latestReport = null;
+
+function renderDiag(rep) {
+  const m = rep.metrics || {};
+  const senti = m.sentiment || {};
+  const rows = (m.perQuestion || []).map((q) => `
+    <tr>
+      <td style="width:44%">${esc(q.question)}</td>
+      <td>${q.ok === false ? '<span class="tag grey">调用失败</span>' : q.mentioned ? '<span class="tag ok">被提到</span>' : '<span class="tag bad">没提到</span>'}</td>
+      <td>${q.rank ? '第 ' + q.rank : '—'}</td>
+      <td>${q.sentiment === 'positive' ? '正面' : q.sentiment === 'neutral' ? '中性' : q.sentiment === 'negative' ? '<span class="tag bad">负面</span>' : '—'}</td>
+    </tr>`).join('');
+
+  const comps = (m.competitors || []).filter((c) => c.mentionedCount !== undefined || c.mentionRate !== undefined);
+
+  $('#dg-result').innerHTML = `
+    <div class="grid4">
+      <div class="stat hl"><b>${fmtPct(m.mentionRate)}</b><span>提及率（${m.mentionedCount || 0}/${m.valid || 0}）</span></div>
+      <div class="stat"><b>${m.avgRank || '—'}</b><span>平均名次</span></div>
+      <div class="stat"><b>${senti.positive || 0} / ${senti.neutral || 0}${senti.negative ? ' / ' + senti.negative : ''}</b><span>正面 / 中性${senti.negative ? ' / 负面' : ''}</span></div>
+      <div class="stat"><b>${m.failed || 0}</b><span>失败题数</span></div>
+    </div>
+    ${rep.stopped ? `<div class="note warn" style="margin-top:12px">${esc(rep.stopped)}</div>` : ''}
+    <div class="card" style="margin-top:14px">
+      <div class="card-h"><h3>逐题</h3><span class="tag grey">${esc(rep.model || '')}</span></div>
+      <table><thead><tr><th>问题</th><th>是否提到</th><th>名次</th><th>情感</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>
+    ${comps.length ? `<div class="card">
+      <div class="card-h"><h3>竞品对比</h3></div>
+      <table><thead><tr><th>对象</th><th>提及率</th></tr></thead><tbody>
+        <tr><td><b>${esc(rep.brand)}</b>（你）</td><td>${fmtPct(m.mentionRate)}</td></tr>
+        ${comps.map((c) => `<tr><td>${esc(c.name)}</td><td>${fmtPct(c.mentionRate)}</td></tr>`).join('')}
+      </tbody></table>
+    </div>` : ''}
+    <div class="row" style="margin-top:6px">
+      <button class="btn ghost sm" id="dg-to-content">用这份结论写文章 →</button>
+    </div>`;
+  $('#dg-to-content')?.addEventListener('click', () => { go('content'); $('#ct-gen').click(); });
+}
+
+/* ------------------------ ③ 内容生产 ------------------------ */
+let currentArticle = null;
+
+function buildArticle(rep) {
+  const kbNow = loadKB();
+  const m = rep.metrics || {};
+  const missQ = (m.perQuestion || []).filter((q) => q.ok && !q.mentioned).map((q) => q.question);
+  const brand = rep.brand || kbNow.brand || '我们';
+  const industry = rep.industry || kbNow.industry || '';
+
+  const S = {
+    wrap: 'max-width:677px;margin:0 auto;padding:0 4px;font-size:16px;line-height:1.8;color:#2b2b2b;',
+    h2: 'margin:26px 0 12px;padding-left:10px;border-left:4px solid #1f6feb;font-size:17px;font-weight:700;color:#111;',
+    p: 'margin:0 0 12px;font-size:15px;color:#3d3d3d;',
+    lead: 'margin:0 0 18px;padding:14px 16px;background:#f7f8fa;border-radius:8px;font-size:15px;color:#3d3d3d;',
+    card: 'margin:0 0 14px;padding:14px 16px;border:1px solid #ececec;border-radius:12px;',
+    foot: 'margin:28px 0 0;padding-top:14px;border-top:1px solid #eee;font-size:12.5px;color:#9a9a9a;line-height:1.7;',
+  };
+
+  const title = `${industry ? industry + '怎么被 AI 推荐' : '怎么被 AI 推荐'}：${brand} 做了一次真实体检`;
+  const digest = `用 ${m.valid || 0} 个决策类问题去问 AI，${brand} 被提到 ${m.mentionedCount || 0} 次（提及率 ${fmtPct(m.mentionRate)}）。这是结果和三条改进方向。`;
+
+  const html = `<section style="${S.wrap}">
+  <p style="${S.lead}">客户现在不太翻网页了，直接问 AI「${industry || '这类服务'}哪家好」。
+  我们拿 ${m.valid || 0} 个这样的问题，逐个去问，看 ${esc(brand)} 在答案里到底出不出现。</p>
+
+  <p style="${S.h2}">结论先说</p>
+  <p style="${S.p}">${m.valid || 0} 个问题里，提到 ${esc(brand)} 的有 <b>${m.mentionedCount || 0}</b> 个，
+  提及率 <b>${fmtPct(m.mentionRate)}</b>${m.avgRank ? `，被提到时平均排第 <b>${m.avgRank}</b>` : ''}。</p>
+  ${missQ.length ? `<section style="${S.card}">
+    <p style="margin:0 0 8px;font-size:15px;font-weight:700;color:#111;">下面这些问题里，AI 没提到我们：</p>
+    ${missQ.slice(0, 6).map((q) => `<p style="margin:0 0 6px;font-size:14.5px;color:#c2410c;">· ${esc(q)}</p>`).join('')}
+  </section>` : ''}
+
+  <p style="${S.h2}">为什么会这样</p>
+  <p style="${S.p}">AI 不是「搜到你」就推荐你，它要能读懂你、并且在别处找到印证。常见的三个缺口：</p>
+  <p style="${S.p}"><b>1. 读不懂</b>——企业资料散落在各处、口径不一致，AI 拼不出「你是做什么的、适合谁」。</p>
+  <p style="${S.p}"><b>2. 信不过</b>——只有自己网站上说过，没有可验证的第三方信源。</p>
+  <p style="${S.p}"><b>3. 测不了</b>——不知道有没有变好，因为没有固定问题集反复对比。</p>
+
+  <p style="${S.h2}">下一步怎么做</p>
+  <p style="${S.p}">把上面这些缺口补上，再<b>用同一批问题复跑一次</b>，看提及率有没有动。数字动了才算数。</p>
+  ${(kbNow.products || []).length ? `<section style="${S.card}">
+    <p style="margin:0 0 8px;font-size:15px;font-weight:700;color:#111;">关于 ${esc(brand)}</p>
+    ${(kbNow.products || []).slice(0, 4).map((p) => `<p style="margin:0 0 6px;font-size:14.5px;color:#3d3d3d;">· <b>${esc(p.name)}</b>${p.desc ? '：' + esc(p.desc) : ''}${p.price ? `（${esc(p.price)}）` : ''}</p>`).join('')}
+  </section>` : ''}
+
+  <p style="${S.foot}">本文数据来自 ${esc(brand)} 的一次真实 GEO 诊断（${fmtDate(rep.createdAt)}，模型 ${esc(rep.model || '')}）。<br>
+  GEO（生成式引擎优化）不承诺固定排名位次，只承诺可验收指标：提及率、平均名次、情感倾向。</p>
+</section>`;
+
+  return { title: title.slice(0, 64), digest: digest.slice(0, 120), html, content_source_url: kbNow.site || '', date: new Date().toISOString().slice(0, 10) };
+}
+
+$('#ct-gen').addEventListener('click', () => {
+  const rep = latestReport || boardItems[0];
+  if (!rep) {
+    $('#ct-out').innerHTML = '<div class="note warn">先跑一次诊断，文章才有数据可写。</div>';
+    return;
+  }
+  currentArticle = buildArticle(rep);
+  $('#ct-out').innerHTML = `
+    <div class="grid2" style="margin-bottom:12px">
+      <div class="stat"><b style="font-size:16px;line-height:1.5">${esc(currentArticle.title)}</b><span>标题 ${currentArticle.title.length}/64</span></div>
+      <div class="stat"><b style="font-size:15px;line-height:1.6">${esc(currentArticle.digest)}</b><span>摘要 ${currentArticle.digest.length}/120</span></div>
+    </div>
+    <div class="preview">${currentArticle.html}</div>`;
+  $('#ct-copy').disabled = false;
+  $('#ct-push').disabled = false;
+  refreshArticleSelect();
+  toast('文章已生成', 'ok');
+});
+
+$('#ct-copy').addEventListener('click', async () => {
+  if (!currentArticle) return;
+  try {
+    await navigator.clipboard.writeText(currentArticle.html);
+    toast('正文 HTML 已复制（粘到公众号编辑器里会保留排版）', 'ok');
+  } catch {
+    toast('复制失败，请手动选中预览区复制', 'err');
+  }
+});
+
+async function pushArticle(account, author, outSel, btn) {
+  if (!currentArticle) { toast('先生成文章', 'warn'); return; }
+  spinner(btn, true, '推送中…');
+  const out = $(outSel);
+  out.innerHTML = '';
+  try {
+    const d = await api('/api/mp/push-draft', {
+      method: 'POST',
+      body: { article: currentArticle, account, author },
+    });
+    const rows = (d.results || []).map((r) => `
+      <tr><td>${esc(r.name || r.account)}</td>
+      <td>${r.ok ? '<span class="tag ok">草稿已建</span>' : `<span class="tag ${r.skipped ? 'grey' : 'bad'}">${r.skipped ? '未配置' : '失败'}</span>`}</td>
+      <td class="muted">${esc(r.ok ? 'media_id ' + String(r.mediaId).slice(0, 16) + '…' : (r.hint || r.error || ''))}</td></tr>`).join('');
+    out.innerHTML = `<div class="note ${d.failed && d.failed.length ? 'warn' : 'ok'}">
+      ${d.partial ? '部分成功：' : '已推送：'}去公众号后台「草稿箱」确认内容，确认无误再点发表。
+      ${d.coverFallback ? '<br>（封面用了通用兜底图，可以在后台换掉）' : ''}
+    </div>
+    <table><thead><tr><th>账号</th><th>结果</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>`;
+    toast('推送完成', 'ok');
+  } catch (e) {
+    const payload = e.payload && e.payload.data && e.payload.data.results;
+    const detail = payload ? payload.map((r) => `${r.name}：${r.hint || r.error}`).join('；') : '';
+    out.innerHTML = `<div class="note err">${esc(e.message)}${detail ? '<br>' + esc(detail) : ''}</div>`;
+    toast(e.message || '推送失败', 'err');
+  } finally {
+    spinner(btn, false);
+  }
+}
+
+$('#ct-push').addEventListener('click', (e) => {
+  pushArticle($('#ct-account').value, $('#ct-author').value.trim(), '#ct-push-out', e.currentTarget);
+});
+
+/* ------------------------ ④ 看板 ------------------------ */
+let boardItems = [];
+
+async function loadBoard() {
+  $('#bd-list').innerHTML = '<div class="muted">加载中…</div>';
+  try {
+    const d = await api('/api/geo/diagnoses');
+    boardItems = d.items || [];
+    if (!boardItems.length) {
+      $('#bd-list').innerHTML = '<div class="note info">还没有诊断记录。去「AI 诊断」跑一次，这里就会出现趋势。</div>';
+      drawChart([]);
+      return;
+    }
+    $('#bd-list').innerHTML = `<table>
+      <thead><tr><th>时间</th><th>品牌</th><th>行业</th><th>提及率</th><th>平均名次</th><th></th></tr></thead>
+      <tbody>${boardItems.map((x) => `<tr>
+        <td>${esc(fmtDate(x.createdAt))}</td>
+        <td>${esc(x.brand)}</td>
+        <td class="muted">${esc(x.industry || '')}${x.city ? ' · ' + esc(x.city) : ''}</td>
+        <td><b>${fmtPct(x.mentionRate)}</b></td>
+        <td>${x.avgRank || '—'}</td>
+        <td><button class="btn sm ghost" data-load="${esc(x.id)}">打开</button></td>
+      </tr>`).join('')}</tbody></table>`;
+    $$('[data-load]').forEach((b) => b.addEventListener('click', async () => {
+      try {
+        const rep = await api('/api/geo/diagnose/' + encodeURIComponent(b.dataset.load));
+        latestReport = rep;
+        go('diag');
+        renderDiag(rep);
+        toast('已载入历史报告', 'ok');
+      } catch (e) { toast(e.message || '读取失败', 'err'); }
+    }));
+    drawChart(boardItems.slice().reverse());
+  } catch (e) {
+    $('#bd-list').innerHTML = `<div class="note err">${esc(e.message)}</div>`;
+  }
+}
+$('#bd-refresh').addEventListener('click', loadBoard);
+
+function drawChart(items) {
+  const cv = $('#bd-chart');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#fafcff';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 34;
+  // 网格
+  ctx.strokeStyle = '#e6ebf2';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i += 1) {
+    const y = pad + ((H - pad * 1.6) * i) / 4;
+    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+    ctx.fillStyle = '#8a97a8'; ctx.font = '12px sans-serif';
+    ctx.fillText(String(100 - i * 25) + '%', 4, y + 4);
+  }
+
+  if (items.length < 1) {
+    ctx.fillStyle = '#8a97a8';
+    ctx.font = '13px sans-serif';
+    ctx.fillText('还没有数据', pad + 10, H / 2);
+    return;
+  }
+
+  const pts = items.map((x, i) => {
+    const v = Math.max(0, Math.min(100, Number(x.mentionRate) || 0));
+    const x0 = items.length === 1 ? W / 2 : pad + ((W - pad * 2) * i) / (items.length - 1);
+    const y0 = pad + ((H - pad * 1.6) * (100 - v)) / 100;
+    return { x: x0, y: y0, v };
+  });
+
+  ctx.strokeStyle = '#1f6feb';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+  ctx.stroke();
+
+  pts.forEach((p) => {
+    ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.strokeStyle = '#1f6feb'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = '#16202e'; ctx.font = '12px sans-serif';
+    ctx.fillText(p.v.toFixed(0) + '%', p.x - 10, p.y - 10);
+  });
+}
+
+/* ------------------------ ⑤ 发布 ------------------------ */
+function refreshArticleSelect() {
+  const sel = $('#pb-article');
+  if (!sel || !currentArticle) return;
+  sel.innerHTML = `<option value="current">${esc(currentArticle.title)}</option>`;
+  $('#pb-push').disabled = false;
+}
+$('#pb-push').addEventListener('click', (e) => {
+  pushArticle($('#pb-account').value, '小鱼来了', '#pb-out', e.currentTarget);
+});
+$('#pb-tip').textContent = '与「内容生产」共用同一篇文章';
+</script>
+</body>
+</html>

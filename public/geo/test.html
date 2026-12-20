@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEO 系统 · 测试页（免注册体验）</title>
+<link rel="stylesheet" href="./assets/geo.css">
+</head>
+<body>
+
+<div class="top">
+  <div class="logo">小鱼来了 <span>GEO</span></div>
+  <span class="tag grey">测试页</span>
+  <div class="sp"></div>
+  <span class="who">演示数据，不消耗额度</span>
+  <a class="btn sm ghost" href="./login.html">登录 →</a>
+</div>
+
+<div class="main" style="max-width:1080px;margin:0 auto">
+  <div class="note info" style="margin-top:18px">
+    <b>这是测试页</b>：不用注册、不用登录，随便填一个品牌和行业，就能看到 GEO 诊断报告长什么样。
+    这里用的是<b>演示数据</b>；真实诊断会真的去问 AI，需要登录后使用。
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>先跑一份演示诊断</h3><span class="tag">10 秒</span></div>
+    <div class="grid2">
+      <label class="f"><i>品牌 / 公司名 *</i>
+        <input id="brand" placeholder="例如：杭州博引科技有限公司" value="杭州博引科技有限公司">
+      </label>
+      <label class="f"><i>行业词 *（决定问什么问题）</i>
+        <input id="industry" placeholder="例如：污水处理设备" value="污水处理设备">
+      </label>
+      <label class="f"><i>城市</i>
+        <input id="city" placeholder="例如：杭州" value="杭州">
+      </label>
+      <label class="f"><i>竞品（逗号分隔，可留空）</i>
+        <input id="comps" placeholder="例如：某某环保、另一家">
+      </label>
+    </div>
+    <div class="row">
+      <button class="btn" id="run">生成演示报告</button>
+      <button class="btn ghost" id="fill">换一个例子</button>
+    </div>
+  </div>
+
+  <div id="result"></div>
+
+  <div class="card" id="cta-card" style="display:none">
+    <div class="card-h"><h3>想看真实数据？</h3></div>
+    <p class="muted" style="margin-top:0">
+      演示报告是按输入生成的样例。真实诊断要做三件事：
+      <b>固定 20 个决策类问题 → 逐个去问 AI → 记录每条回答里你的位置</b>，
+      所以数字会随模型和时间变化，我们每次都会留档，方便你前后对比。
+    </p>
+    <div class="row">
+      <a class="btn" href="./login.html">登录后跑真实诊断</a>
+      <a class="btn ghost" href="../#/geo">看 GEO 服务介绍</a>
+    </div>
+  </div>
+
+  <p class="muted" style="text-align:center;margin:28px 0 10px">
+    小鱼来了 · AI 产业信息平台　|　本页为测试页，数据仅用于演示
+  </p>
+</div>
+
+<script type="module">
+import { demoReport, esc, fmtPct, splitList, $ } from './assets/geo.js';
+
+const EXAMPLES = [
+  { brand: '杭州博引科技有限公司', industry: '污水处理设备', city: '杭州' },
+  { brand: '宁波某某精密', industry: '精密零件加工', city: '宁波' },
+  { brand: '绍兴某某纺织', industry: '功能性面料', city: '绍兴' },
+  { brand: '某某科技', industry: '企业管理软件', city: '杭州' },
+];
+
+function render(rep) {
+  const m = rep.metrics;
+  const rankBadge = m.avgRank ? `第 ${m.avgRank} 名` : '未上榜';
+  const rows = m.perQuestion.map((q) => `
+    <tr>
+      <td style="width:46%">${esc(q.question)}</td>
+      <td>${q.mentioned ? '<span class="tag ok">被提到</span>' : '<span class="tag bad">没提到</span>'}</td>
+      <td>${q.rank ? `第 ${q.rank}` : '—'}</td>
+      <td>${q.sentiment === 'positive' ? '正面' : q.sentiment === 'neutral' ? '中性' : q.sentiment === 'negative' ? '负面' : '—'}</td>
+    </tr>`).join('');
+
+  $('#result').innerHTML = `
+    <div class="grid4" style="margin-bottom:16px">
+      <div class="stat hl"><b>${fmtPct(m.mentionRate)}</b><span>提及率（越高越容易被找到）</span></div>
+      <div class="stat"><b>${rankBadge}</b><span>平均名次（已知名单内）</span></div>
+      <div class="stat"><b>${m.sentiment.positive} / ${m.sentiment.neutral}</b><span>正面 / 中性回答</span></div>
+      <div class="stat"><b>${m.valid}</b><span>有效提问数</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h3>逐题结果</h3><span class="tag grey">演示数据</span></div>
+      <table><thead><tr><th>问题</th><th>是否提到</th><th>名次</th><th>情感</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+      <p class="muted" style="margin:12px 0 0">
+        名次是「在你和竞品这个已知名单里排第几」，不是全网排名 —— 全网排名没人能给准数，别信。
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h3>竞品对比</h3></div>
+      <table><thead><tr><th>对象</th><th>提及率</th><th>相对位置</th></tr></thead><tbody>
+        <tr><td><b>${esc(rep.brand)}</b>（你）</td><td>${fmtPct(m.mentionRate)}</td><td>基准</td></tr>
+        ${m.competitors.map((c) => `<tr><td>${esc(c.name)}</td><td>${fmtPct(c.mentionRate)}</td>
+          <td>${c.mentionRate > m.mentionRate ? '<span class="tag warn">比你高</span>' : '<span class="tag ok">比你低</span>'}</td></tr>`).join('')}
+      </tbody></table>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h3>报告怎么读</h3></div>
+      <p class="muted" style="margin-top:0">三个最常见的结论，你对号入座：</p>
+      <ul style="margin:0;padding-left:20px;color:#4a5568;font-size:14.5px;line-height:1.9">
+        <li><b>提及率低于 30%</b>：先别谈排名，你在多数决策问题里根本不存在。要补知识底座和信源。</li>
+        <li><b>提及率还行但名次靠后</b>：能被想到但排不上号，缺的是权威信源和内容量。</li>
+        <li><b>情感是中性或负面</b>：AI 说到你但没说好话，这比不出现更糟，要优先处理。</li>
+      </ul>
+    </div>`;
+  $('#cta-card').style.display = '';
+}
+
+$('#run').addEventListener('click', () => {
+  const brand = $('#brand').value.trim();
+  const industry = $('#industry').value.trim();
+  if (!brand || !industry) { alert('品牌名和行业词都要填，否则问题生成不出来'); return; }
+  const comps = splitList($('#comps').value);
+  const rep = demoReport({ brand, industry, city: $('#city').value.trim(), competitors: comps });
+  // 演示数据也要体现竞品输入
+  if (comps.length) rep.metrics.competitors = comps.slice(0, 3).map((n, i) => ({ name: n, mentionRate: Math.min(100, rep.metrics.mentionRate + (i === 0 ? 20 : -10)) }));
+  render(rep);
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+$('#fill').addEventListener('click', () => {
+  const e = EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)];
+  $('#brand').value = e.brand;
+  $('#industry').value = e.industry;
+  $('#city').value = e.city;
+});
+
+// 首屏先给一份，省得空白
+$('#run').click();
+</script>
+</body>
+</html>
