@@ -589,13 +589,14 @@ function isOriginalFirst(item) {
 
 /** 原文里的元信息行（摘要不要从这些行里取，要从正文里取） */
 const DIGEST_META =
-  /^(项目名称|项目编号|公告类型|发布单位|发布时间|采购人|采购方式|预算金额|开标时间|招标方|来源|原文链接|地\s*址|联系方式|供应商|中标|成交|代理机构|联系人|招标人|[一二三四五六七八九十]+、\s*(合同编号|合同名称|项目编号|项目名称))[：:]/;
+  /^(项目名称|项目编号|公告类型|发布单位|发布时间|采购人|采购方式|预算金额|开标时间|招标方|来源|原文链接|地\s*址|联系方式|供应商|中标|成交|代理机构|联系人|招标人|传\s*真|名\s*称|电\s*话|原公告|采购项目|合同编号|合同名称|[一二三四五六七八九十]+、\s*(合同编号|合同名称|项目编号|项目名称))/;
 
 /** 原文摘要：取清理后的原文正文里第一段像样的正文（不用 AI 摘要） */
 function originalDigest(item, max = 120) {
-  const lines = detailLines(item, 1500).filter((l) => !DIGEST_META.test(l));
-  const meaningful = lines.find((l) => l.length >= 20) || lines[0] || '';
-  const text = String(meaningful || '').replace(/\s+/g, ' ').trim();
+  const lines = detailLines(item, 1500).filter(
+    (l) => !DIGEST_META.test(l) && !/[|｜]/.test(l) && !/[：:]$/.test(l) && l.length >= 20,
+  );
+  const text = String(lines[0] || '').replace(/\s+/g, ' ').trim();
   return truncate(text || String(item.subtitle || item.title || ''), max);
 }
 
