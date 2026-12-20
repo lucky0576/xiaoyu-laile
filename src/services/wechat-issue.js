@@ -494,19 +494,33 @@ const DETAIL_JUNK =
 
 /** 正文详情：去掉界面垃圾行，最多 max 字（按行切段） */
 function detailLines(item, max = 1400) {
-  const raw = String(item.text || item.textFromFiles || '')
+  /*
+   * 两个来源都要用：
+   *   · item.text         抓取/粘贴的正文（有的条目是一串微信界面垃圾，比如「商务部创投中国」那条）
+   *   · item.textFromFiles 附件（图片/PDF）OCR 出来的正文 —— 上面那条的「2027 路演征集」细则就在这里
+   * 先合在一起再清洗；【图片 1】【网页图片-1.png】（图片） 这类图片占位行直接删掉。
+   */
+  const raw = [item.text, item.textFromFiles]
+    .filter(Boolean)
+    .join('\n')
     .replace(/\r/g, '\n')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ');
+    .replace(/&nbsp;/g, ' ')
+    .replace(/【[^】]{0,20}图片[^】]{0,20}】/g, '')
+    .replace(/【图片\s*\d+】/g, '');
   const lines = raw
     .split(/\n+/)
     .map((s) => s.replace(/[ \t]+/g, ' ').trim())
     .filter(Boolean)
-    .filter((l) => l.length >= 6 && !DETAIL_JUNK.test(l));
+    .filter((l) => l.length >= 4 && !DETAIL_JUNK.test(l));
+  const seen = new Set();
   const out = [];
   let len = 0;
   for (const l of lines) {
     if (len >= max) break;
+    const key = l.replace(/\s+/g, '');
+    if (seen.has(key)) continue;
+    seen.add(key);
     const seg = l.length > max - len ? l.slice(0, max - len) + '…' : l;
     out.push(seg);
     len += seg.length;
