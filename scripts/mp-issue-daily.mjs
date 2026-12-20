@@ -86,6 +86,20 @@ async function fetchDetail(id) {
 }
 
 /**
+ * 抓到的值经常「串到下一个字段」：
+ *   资质要求：… 三级  从业人员资格要求：…二级  提醒 本项目不需要到场答辩 …
+ * 所以在下一个字段名处截断，否则要点会越写越长、还夹着无关内容。
+ */
+const NEXT_LABEL = /(交易方式|交易组织形式|评标办法|资金来源|提疑截止|项目编号|工程名称|从业人员资格|提醒|是否需要到场答辩|公告期限|联系方式|报名时间|竞价|开标地点)/;
+function cutAtNextLabel(s) {
+  const t = String(s || '').trim();
+  const i = t.search(NEXT_LABEL);
+  // 只要出现下一个字段名就截断（哪怕位置很靠前，如「环山乡 交易方式 …」）
+  const cut = i > 0 ? t.slice(0, i) : t;
+  return cut.replace(/[，,、；;：:\s]+$/, '').trim();
+}
+
+/**
  * 从公告原文里抠「人话要点」。
  *
  * 为什么要抠：列表里的 summary 是 AI 生成的套话（「所属…行业；位于…；金额未披露」），
@@ -96,7 +110,7 @@ function extractPoints(full) {
   const b = full?.bidding || {};
   const out = [];
   const push = (k, v) => {
-    const val = String(v || '').trim();
+    const val = cutAtNextLabel(v);
     if (!val) return;
     if (out.some((x) => x.startsWith(`${k}：`))) return;
     out.push(`${k}：${val}`);
@@ -113,10 +127,10 @@ function extractPoints(full) {
   push('开标时间', b.bidOpenAt);
   push('招标编号', b.tenderNo);
 
-  // 原文里的关键项（有就写，没有不硬凑）
+  // 原文里的关键项（有就写，没有不硬凑）；先掐掉尾部的下一个字段
   const grab = (label, re) => {
     const m = txt.match(re);
-    if (m && m[1] && m[1].length <= 120) push(label, m[1].trim());
+    if (m && m[1]) push(label, m[1]);
   };
   grab('资质要求', /(?:资质要求|投标人资格要求|资格要求)[:：]?\s*([^。]{6,110})/);
   grab('工期/服务期', /(?:工期|服务期|监理服务期)[:：]?\s*([^。]{2,40})/);
@@ -138,7 +152,9 @@ const NAV_WORDS = /(首页|通知公告|交易信息|主体资信|曝光台|政�
 function leadParagraph(full, fallback, title = '') {
   const txt = String(full?.text || '').replace(/\s+/g, ' ').trim();
   if (txt) {
+    // 面包屑导航（首页 > 小额交易 > 招标公告 …）整段丢掉
     let cleaned = txt.replace(NAV_WORDS, ' ').replace(/\s+/g, ' ').trim();
+    cleaned = cleaned.replace(/^(?:[^<>]{0,30}>\s*)+/, ' ').replace(/\s+/g, ' ').trim();
     // 标题常在开头重复两三次，去掉
     const t = String(title || full?.title || '').trim();
     if (t) {
@@ -146,8 +162,13 @@ function leadParagraph(full, fallback, title = '') {
         cleaned = cleaned.replace(t, ' ').replace(/\s+/g, ' ').trim();
       }
     }
-    const segs = cleaned.split(/(?<=[。；])/).map((s) => s.trim()).filter((s) => s.length >= 24);
-    const good = segs.find((s) => !/^[\d\s/年月日]+$/.test(s) && !/(签章版|\.pdf|本项目需要项目负责人到场答辩)/.test(s));
+    const segs = cleaned
+      .split(/(?<=[。；])/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 24);
+    // 仍带字段标签/日期的片段不是正文，跳过
+    const LABELS = /(工程名称|项目编号|提疑截止|交易方式|评标办法|资金来源|公告期限|从业人员资格|签章版|\.pdf)/;
+    const good = segs.find((s) => !LABELS.test(s) && !/^[\d\s/年月日：:]+$/.test(s));
     if (good) return clip(good, 150);
   }
   const fb = String(fallback || '').replace(/\s+/g, ' ').trim();
@@ -180,7 +201,29 @@ async function readJson(p, fallback) {
 }
 const ledger = await readJson(LEDGER, { ids: [], log: [] });
 const published = await readJson(PUBLISHED, { service: [], sub: [] });
-const usedIds = new Set(ledger.ids || []);
+
+/*
+ * --force：同一天重新生成。
+ * 语义是「替换今天这一期」，不是「再发一期」——
+ * 所以要先把今天上一版占用的 id 从台账里释放，否则重跑会跳过错过的条目，
+ * 越重跑内容越差。只释放「仅被今天用过」的 id，别的日期的记录不动。
+ */
+const FORCE = argv.includes('--force');
+let effectiveIds = [...(ledger.ids || [])];
+let effectiveLog = [...(ledger.log || [])];
+if (FORCE) {
+  const prev = effectiveLog.filter((x) => x.date === date);
+  if (prev.length) {
+    const usedByOthers = new Set(
+      effectiveLog.filter((x) => x.date !== date).flatMap((x) => x.ids || []),
+    );
+    const release = new Set(prev.flatMap((x) => x.ids || []));
+    for (const id of release) if (!usedByOthers.has(id)) effectiveIds = effectiveIds.filter((x) => x !== id);
+    effectiveLog = effectiveLog.filter((x) => x.date !== date);
+    console.log(`[force] 释放 ${date} 上一版占用的 ${release.size} 条（其余日期不受影响）`);
+  }
+}
+const usedIds = new Set(effectiveIds);
 
 /* ---------------------------- 取材 ---------------------------- */
 async function fetchAll(limit = 800) {
@@ -238,6 +281,7 @@ const ranked = fresh.map((it) => ({ it, score: score(it), dl: deadlineLeft(it) }
 /* 「即将截止」板块：投标截止在窗口内，独立于头条 */
 const closing = ranked
   .filter((r) => r.dl != null && r.dl >= 0 && r.dl <= DEADLINE_DAYS)
+  .filter((r) => r !== ranked[0]) // 头条已经单独展示，别在下面重复一遍
   .sort((a, b) => a.dl - b.dl)
   .slice(0, 8);
 
@@ -339,11 +383,12 @@ const S = {
 /** ① 开头关注引导（涨粉用） */
 function followBlock() {
   return `<section style="${S.follow}">
-  <p style="${S.followT}">👆 先点上方「关注」，每天收一份精选产业信息</p>
+  <p style="${S.followT}">👆 点上方「关注」，每天早上收一份精选产业信息</p>
   <p style="${S.followD}">
     小鱼来了每天从各地公共资源交易网、政府采购网、园区与商协会渠道，
     整理出<strong>还在有效期内</strong>的项目、招投标、政策补贴与供需信息。<br>
-    关注后你会在每天早上收到一份，<strong>过期的一条都不发，发过的绝不重复</strong>。
+    关注后你会在每天早上收到一份，<strong>过期的一条都不发，发过的绝不重复</strong>。<br>
+    公众号：<strong>小鱼来了AI</strong>（每天更新）· <strong>小鱼来了AI产业平台</strong>（深度内容）
   </p>
 </section>`;
 }
@@ -366,17 +411,17 @@ function detailCard({ it, full, img, emphasize = false }) {
     dl != null && dl >= 0 ? `⏰ 距投标截止 ${Math.max(1, Math.ceil(dl))} 天` : '',
   ].filter(Boolean).join('　');
 
-  const lead = leadParagraph(src0, it.summary || it.subtitle || '');
+  const lead = leadParagraph(src0, it.summary || it.subtitle || '', it.title);
   const points = extractPoints(src0);
 
   return `<section style="${S.card}">
     ${img ? `<img src="${esc(img)}" style="${S.img}" alt="${esc(shortTitle(it.title, 30))}">` : ''}
     <p style="${S.h3}">${esc(shortTitle(it.title, 60))}</p>
     <p style="${S.meta}">${facts}</p>
-    ${lead ? `<p style="${S.p}">${esc(lead)}</p>` : ''}
+    ${points.length >= 3 ? '' : (lead ? `<p style="${S.p}">${esc(lead)}</p>` : '')}
     ${points.length ? `<section style="margin:0 0 10px;padding:10px 12px;background:#fbfcfd;border:1px solid #eef1f5;border-radius:8px;">
       ${points.map((p) => `<p style="margin:0 0 6px;font-size:14.5px;color:#333;line-height:1.75;">· ${esc(p)}</p>`).join('\n      ')}
-    </section>` : ''}
+    </section>` : (lead ? `<p style="${S.p}">${esc(lead)}</p>` : '')}
     ${src ? `<p style="${S.meta}">来源：${esc(src)}${src0.bidding?.publishAt ? ` · 发布于 ${esc(src0.bidding.publishAt)}` : ''}</p>` : ''}
     <p style="${S.meta}">完整公告与联系方式，点左下角「阅读原文」。</p>
   </section>`;
@@ -551,8 +596,8 @@ ${closing.map((c) => `- 剩 ${Math.max(1, Math.ceil(c.dl))} 天 · ${c.it.title}
 
 /* 台账 */
 if (!argv.includes('--no-ledger')) {
-  ledger.ids = [...new Set([...(ledger.ids || []), ...pickedIds])];
-  ledger.log = [...(ledger.log || []), { date, at: new Date().toISOString(), ids: pickedIds, title }];
+  ledger.ids = [...new Set([...effectiveIds, ...pickedIds])];
+  ledger.log = [...effectiveLog, { date, at: new Date().toISOString(), ids: pickedIds, title }];
   await fs.mkdir(path.dirname(LEDGER), { recursive: true });
   await fs.writeFile(LEDGER, JSON.stringify(ledger, null, 2), 'utf8');
 }
