@@ -28,7 +28,7 @@ const execFileAsync = promisify(execFile);
 
 const W = 720;
 const H = 1280;
-const DURATION = 12; // 秒（12 秒够看完标题+扫码，编码时间也短）
+const DURATION = 20; // 秒（默认 20 秒；发布页可选 20/40/60/90）
 const FPS = 20;
 
 const FONT_CANDIDATES = [
@@ -204,7 +204,7 @@ function coverImageOf(listing) {
  * @param {object} p.listing 信息（新闻也能传：只要有 id/title/subtitle/text）
  * @param {object} p.user 发布者
  * @param {string} p.baseUrl 站点地址（保留参数，视频已不含二维码）
- * @param {number} p.seconds 目标时长：5 / 10 / 30（默认 12）
+ * @param {number} p.seconds 目标时长：20 / 40 / 60 / 90（默认 20）
  * @param {boolean} p.voice 是否配旁白（默认 true）
  * @param {string} [p.coverPathOverride] 指定底图本地路径（新闻用封面图时传）
  * @returns {Promise<{record:object, width:number, height:number, duration:number, voiceApplied:boolean}|null>}
@@ -332,7 +332,7 @@ export async function renderListingVideo({
      * 否则语音会被硬切掉半句。
      */
     const target = Math.max(Number(seconds) || DURATION, voiceApplied ? Math.ceil(audioDuration) + 1 : 0);
-    const total = Math.min(Math.max(target, 5), isBidding ? 10 : 90);
+    const total = Math.min(Math.max(target, 5), 90);
 
     const filter = [
       // 底图：铺满 + 轻微压暗；带标题的封面当底图时先重模糊，避免出现第二套字
@@ -468,7 +468,7 @@ export async function renderListingVideo({
  * @param {object} p.listing
  * @param {object} p.user
  * @param {string} p.baseUrl
- * @param {number} p.seconds 5 / 10 / 30
+ * @param {number} p.seconds 20 / 40 / 60 / 90
  * @param {boolean} p.voice 是否配旁白
  */
 export async function makeShortForListing({ listing, user, baseUrl = '', seconds = DURATION, voice = true, voiceGender = 'auto', force = false, scene = '' }) {
@@ -719,7 +719,7 @@ export async function makeShortForListing({ listing, user, baseUrl = '', seconds
  *   · 视频里不出现二维码和联系方式
  *   · 封面优先用资讯自己的封面图；没有就本地生成一张资讯卡片
  */
-export async function makeShortFromNews({ news, user, baseUrl = '', seconds = 10, voice = true, voiceGender = 'auto', scene = '' }) {
+export async function makeShortFromNews({ news, user, baseUrl = '', seconds = 20, voice = true, voiceGender = 'auto', scene = '' }) {
   if (!news) throw httpError(404, '资讯不存在');
   const feedsCol = db.collection('feeds');
   const existing = feedsCol.findOne((f) => f.newsId === news.id && f.type === 'short' && f.autoMade);

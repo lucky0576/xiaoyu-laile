@@ -239,8 +239,8 @@ export default function registerListingRoutes(app) {
     if (!rl.ok) return fail(res, `操作太频繁，请 ${rl.retryAfter} 秒后再试`, 429, 'rate_limited');
     try {
       const svc = await import('../services/make-short.js');
-      const rawSeconds = Number(req.body?.seconds) || 12;
-      const seconds = [5, 10, 20, 30, 60].includes(rawSeconds) ? rawSeconds : 12;
+      const rawSeconds = Number(req.body?.seconds) || 20;
+      const seconds = [20, 40, 60, 90].includes(rawSeconds) ? rawSeconds : 20;
       const voice = req.body?.voice !== false;
       const rawGender = String(req.body?.voiceGender || 'auto').toLowerCase();
       const voiceGender = ['auto', 'female', 'male'].includes(rawGender) ? rawGender : 'auto';

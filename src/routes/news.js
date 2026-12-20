@@ -166,7 +166,7 @@ export default function registerNewsRoutes(app) {
 
   /**
    * 资讯一键生成短视频（和项目发布后的短视频同一套能力）
-   * POST /api/news/:id/make-short  { seconds: 5|10|30, voice: boolean }
+   * POST /api/news/:id/make-short  { seconds: 20|40|60|90, voice: boolean }
    */
   app.post('/api/news/:id/make-short', async (req, res) => {
     const user = mustAuth(req);
@@ -180,8 +180,8 @@ export default function registerNewsRoutes(app) {
     if (!rl.ok) return fail(res, `操作太频繁，请 ${rl.retryAfter} 秒后再试`, 429, 'rate_limited');
     try {
       const svc = await import('../services/make-short.js');
-      const rawSeconds = Number(req.body?.seconds) || 10;
-      const seconds = [5, 10, 20, 30, 60].includes(rawSeconds) ? rawSeconds : 10;
+      const rawSeconds = Number(req.body?.seconds) || 20;
+      const seconds = [20, 40, 60, 90].includes(rawSeconds) ? rawSeconds : 20;
       const voice = req.body?.voice !== false;
       const rawGender = String(req.body?.voiceGender || 'auto').toLowerCase();
       const voiceGender = ['auto', 'female', 'male'].includes(rawGender) ? rawGender : 'auto';

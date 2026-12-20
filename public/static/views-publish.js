@@ -1360,12 +1360,12 @@ async function renderPublishNews(ctx) {
 
       /*
        * 资讯发布成功后：问一句要不要生成短视频。
-       * 和项目发布同一套选择（5/10/30 秒 + 旁白），走 /api/news/:id/make-short。
+       * 和项目发布同一套选择（20/40/60/90 秒 + 旁白），走 /api/news/:id/make-short。
        */
       const askNewsShort = (newsId) =>
         new Promise((resolve) => {
           if (!newsId) return resolve(false);
-          let seconds = 10;
+          let seconds = 20;
           let voiceGender = 'auto';
           let scene = '';
           const mask = document.createElement('div');
@@ -1379,7 +1379,7 @@ async function renderPublishNews(ctx) {
               <button class="cbook-x" type="button" aria-label="关闭">✕</button>
             </div>
             <div style="display:flex;gap:8px;margin:12px 0 6px">
-              ${[5, 10, 30]
+              ${[20, 40, 60, 90]
                 .map(
                   (s) =>
                     `<button class="btn btn-sm ${s === seconds ? 'btn-primary' : ''}" type="button" data-nsec="${s}" style="flex:1">${s} 秒</button>`,
@@ -1429,7 +1429,7 @@ async function renderPublishNews(ctx) {
           });
           mask.querySelectorAll('[data-nsec]').forEach((b) => {
             b.addEventListener('click', () => {
-              seconds = Number(b.getAttribute('data-nsec')) || 10;
+              seconds = Number(b.getAttribute('data-nsec')) || 20;
               mask.querySelectorAll('[data-nsec]').forEach((x) => x.classList.toggle('btn-primary', x === b));
             });
           });
@@ -5076,13 +5076,13 @@ const removedFileIds = new Set();
 
       /*
        * 发布成功后问一句「要不要生成短视频」。
-       * 用户诉求：项目发布后可选 5 / 10 / 30 秒，并且配语音。
+       * 用户诉求：项目发布后可选 20 / 40 / 60 / 90 秒，并且配语音。
        * 生成在后台做（十几到几十秒），所以这里给出明确进度提示。
        */
       const askShortVideo = (listing) =>
         new Promise((resolve) => {
           if (!listing || !listing.id) return resolve(false);
-          let seconds = 10;
+          let seconds = 20;
           let voice = true;
           let voiceGender = 'auto';
           let scene = '';
@@ -5097,7 +5097,7 @@ const removedFileIds = new Set();
               <button class="cbook-x" type="button" aria-label="关闭">✕</button>
             </div>
             <div style="display:flex;gap:8px;margin:12px 0 6px">
-              ${[5, 10, 30]
+              ${[20, 40, 60, 90]
                 .map(
                   (s) =>
                     `<button class="btn btn-sm ${s === seconds ? 'btn-primary' : ''}" type="button" data-sec="${s}" style="flex:1">${s} 秒</button>`,
@@ -5154,7 +5154,7 @@ const removedFileIds = new Set();
           });
           mask.querySelectorAll('[data-sec]').forEach((b) => {
             b.addEventListener('click', () => {
-              seconds = Number(b.getAttribute('data-sec')) || 10;
+              seconds = Number(b.getAttribute('data-sec')) || 20;
               mask.querySelectorAll('[data-sec]').forEach((x) => x.classList.toggle('btn-primary', x === b));
             });
           });
