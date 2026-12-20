@@ -225,6 +225,67 @@ function orderFields(fields) {
   return [...fields].sort((a, b) => rank(a[0]) - rank(b[0]));
 }
 
+/**
+ * 要点表格（微信认内联样式，不能用 class）。
+ * 用户 2026-12-20：「招投标做成表格+图片，现在文字全堆一起太乱」
+ * → 左列字段名、右列值，手机上一眼扫完。
+ */
+function fieldsTable(fields, maxRows = 18) {
+  const rows = orderFields(fields).slice(0, maxRows);
+  if (!rows.length) return '';
+  return `<table style="width:100%;border-collapse:collapse;margin:0 0 14px;font-size:14px;">
+    ${rows
+      .map(
+        ([k, v]) => `<tr>
+      <td style="width:100px;padding:8px 10px;background:#f5f8fc;border:1px solid #e6ecf4;color:#6b7686;font-size:13px;vertical-align:top;line-height:1.6;">${esc(k)}</td>
+      <td style="padding:8px 10px;border:1px solid #e6ecf4;color:#2b2b2b;line-height:1.7;">${esc(v)}</td>
+    </tr>`,
+      )
+      .join('')}
+  </table>`;
+}
+
+/** 招投标要点卡图片（三秒看懂：什么项目、谁招的、什么时候截止） */
+async function bidCard(p, imgTag) {
+  if (DRY) return '';
+  const fields = p.mergedFields || [];
+  const get = (labels) => {
+    for (const l of labels) {
+      const hit = fields.find((f) => f[0] === l);
+      if (hit && hit[1]) return hit[1];
+    }
+    return '';
+  };
+  const lines = [
+    ['建设单位', get(['建设单位', '招标人', '采购人', '发包人'])],
+    ['项目编号', get(['项目编号', '招标编号'])],
+    ['投标截止', get(['竞标截止时间（开标时间）', '投标截止时间', '竞标截止时间']) || p.item?.bidding?.bidDeadline || ''],
+    ['开标时间', get(['开标时间'])],
+    ['资质要求', get(['资质要求', '资格要求', '投标人资格要求'])],
+    ['代理公司', get(['代理公司', '代理机构'])],
+  ]
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}|${String(v).slice(0, 42)}`);
+
+  if (!lines.length) return '';
+  const out = path.join(imgDir, `${imgTag}-card.png`);
+  try {
+    await execFileAsync(
+      PY,
+      ['-X', 'utf8', path.join(ROOT, 'scripts', 'mp-bid-card.py'),
+        '--out', out,
+        '--title', shortTitle(p.item.title, 26),
+        '--kicker', `招投标${p.left != null ? ` · 剩余 ${Math.max(1, Math.ceil(p.left))} 天` : ''}`,
+        '--lines', ...lines],
+      { cwd: ROOT, timeout: 60000, maxBuffer: 4e6 },
+    );
+    await fs.access(out);
+    return `images/${imgTag}-card.png`;
+  } catch {
+    return '';
+  }
+}
+
 /** 拉单条详情（拿公告原文 text） */
 async function fetchDetail(id) {
   const j = await getJson(`/api/listings/${encodeURIComponent(id)}`);
@@ -492,6 +553,7 @@ function articleFor(p, idx, img) {
   const x = p.item;
   const isNews = p.kind === 'news';
   const facts = factsOf(p);
+  const isBid = p.kind === 'bidding';
   const detail = isNews
     ? (x.url || `${BASE}/#/news/${x.id}`)
     : `${BASE}/#/detail/${x.id}`;
@@ -534,6 +596,9 @@ function articleFor(p, idx, img) {
     <p style="margin:0;font-size:13.5px;color:#8a5a00;">截止 ${esc(x.bidding?.bidDeadline || '')}，要投的抓紧准备材料</p>
   </section>` : ''}
 
+  ${isBid && parsed.fields.length ? `<p style="${S.h2}">关键信息</p>\n  ${fieldsTable(parsed.fields)}` : ''}
+  ${isBid && p.cardImg ? `<img src="${esc(p.cardImg)}" style="${S.img}" alt="要点卡">` : ''}
+
   <p style="${S.h2}">${isNews ? '新闻正文' : '公告原文'}</p>
   ${renderBody(p, isNews, parsed, facts)}
 
@@ -561,8 +626,19 @@ for (let i = 0; i < picks.length; i += 1) {
       picks[i].sourceText = srcText;                     // 原文全文（正文照发用）
       picks[i].sourceParsed = parseAnnouncement(srcText); // 字段清单（兜底用）
     }
+    // 合并字段（原文页优先）→ 表格与要点卡都用它
+    const pf = parseAnnouncement(picks[i].detail && picks[i].detail.text);
+    const merged = [];
+    const seenKey = new Set();
+    for (const [k, v] of [...((picks[i].sourceParsed && picks[i].sourceParsed.fields) || []), ...pf.fields]) {
+      if (seenKey.has(k)) continue;
+      seenKey.add(k);
+      merged.push([k, maskPhones(v)]);
+    }
+    picks[i].mergedFields = merged;
   }
   const img = DRY ? '' : await coverFor(picks[i], i);
+  if (picks[i].kind === 'bidding') picks[i].cardImg = await bidCard(picks[i], `a${i + 1}`);
   articles.push(articleFor(picks[i], i, img));
 }
 
