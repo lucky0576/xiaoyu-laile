@@ -65,6 +65,47 @@ if (removeIdx) {
 const title = arg('title');
 const url = arg('url');
 const acc = arg('account', 'service');
+const importFile = arg('import');
+
+/**
+ * 批量导入：一行一篇，格式「标题 | 链接」或「标题 链接」。
+ * 为什么支持文件：公众号后台的「发表记录」一页能复制十几条，
+ * 一条条敲命令太慢，也容易漏。
+ */
+if (importFile) {
+  let txt;
+  try {
+    txt = await fs.readFile(importFile, 'utf8');
+  } catch {
+    console.error(`读不到文件：${importFile}`);
+    process.exit(1);
+  }
+  const rows = txt
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'))
+    .map((l) => {
+      const m = l.match(/^(.+?)\s*[|｜\t]\s*(\S+)$/) || l.match(/^(.+?)\s+(https?:\/\/\S+)$/);
+      return m ? { title: m[1].trim(), url: m[2].trim() } : { title: l, url: '' };
+    });
+
+  if (!rows.length) {
+    console.error('文件里没有可导入的行（一行一篇：标题 | 链接）');
+    process.exit(1);
+  }
+
+  const today = arg('date') || new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  for (const r of rows) {
+    data[acc] = [...(data[acc] || []), { ...r, date: today, at: new Date().toISOString() }];
+  }
+  await fs.mkdir(path.dirname(FILE), { recursive: true });
+  await fs.writeFile(FILE, JSON.stringify(data, null, 2), 'utf8');
+  console.log(`已从 ${importFile} 导入 ${rows.length} 条到 ${acc === 'service' ? '服务号' : '订阅号'}`);
+  rows.forEach((r, i) => console.log(`  ${i + 1}. ${r.title}${r.url ? '\n     ' + r.url : '（没链接，只显示标题）'}`));
+  console.log(`\n合计 ${data[acc].length} 条；下次生成文章时文末「往期精选」自动带最近 5 条。`);
+  process.exit(0);
+}
+
 if (!title) {
   console.error('缺 --title=（也可以 --list 查看已登记）');
   process.exit(1);
