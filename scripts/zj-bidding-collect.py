@@ -317,6 +317,57 @@ def zfcg_date(row):
         return ""
 
 
+def html_to_text(html):
+    """详情页 HTML → 可读纯文本（块级标签转换行）。"""
+    h = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", str(html or ""), flags=re.I)
+    h = re.sub(r"<br\s*/?>", "\n", h, flags=re.I)
+    h = re.sub(r"</(p|div|tr|li|h[1-6]|table|section|article)>", "\n", h, flags=re.I)
+    h = re.sub(r"</t[dh]>", "  ", h, flags=re.I)
+    h = re.sub(r"<[^>]+>", "", h)
+    h = (h.replace("&nbsp;", " ").replace("&#160;", " ").replace("&amp;", "&")
+          .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"')
+          .replace("&#39;", "'").replace("\u3000", " "))
+    lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in h.split("\n")]
+    out = [ln for ln in lines if ln]
+    # 去掉重复行、明显导航行
+    seen, uniq = set(), []
+    for ln in out:
+        if ln in seen:
+            continue
+        seen.add(ln)
+        uniq.append(ln)
+    return "\n".join(uniq)
+
+
+def fetch_zfcg_detail(article_id, timeout=20):
+    """浙江政府采购网详情正文：/portal/detail JSON 的 content 字段（HTML）。
+
+    2026-12-20：列表接口只给元信息，公告原文在详情接口里。
+    抓不到就返回空串，不影响列表采集。
+    """
+    if not article_id:
+        return ""
+    url = ("https://zfcg.czt.zj.gov.cn/portal/detail?articleId="
+           + urllib.parse.quote(str(article_id), safe="") + "&parentId=600007")
+    req = urllib.request.Request(url, headers={
+        "User-Agent": UA,
+        "Referer": "https://zfcg.czt.zj.gov.cn/",
+        "Accept": "application/json, text/plain, */*",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = json.loads(resp.read().decode("utf-8", "ignore"))
+    except ssl.SSLError:
+        with urllib.request.urlopen(req, timeout=timeout, context=ssl._create_unverified_context()) as resp:
+            raw = json.loads(resp.read().decode("utf-8", "ignore"))
+    d = (raw.get("result") or {}).get("data") or {}
+    content = str(d.get("content") or "")
+    if not content:
+        return ""
+    body = html_to_text(content)
+    return body[:3000]
+
+
 def collect_zfcg_api(src, limit):
     """浙江政府采购网：直接 POST /portal/category，拉最新 100 条。"""
     result = {
@@ -389,6 +440,14 @@ def collect_zfcg_api(src, limit):
                     f"原文链接：{link}",
                 ]
             )
+            # 抓详情页正文（2026-12-20 用户要求：招投标要显示原文链接里的内容）
+            try:
+                detail = fetch_zfcg_detail(article_id)
+            except Exception:
+                detail = ""
+            if detail:
+                text = text + "\n\n" + detail
+
             items.append(
                 {
                     "title": title,
