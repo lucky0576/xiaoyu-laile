@@ -276,6 +276,7 @@ function makeHtml({ date, items, headline, briefs, readMore, siteHost }) {
   }
 
   return `<section style="${S.wrap}">
+  <p style="margin:0 0 12px;padding:9px 12px;background:#eef5ff;border-radius:8px;font-size:13px;color:#1f6feb;line-height:1.7;">👆 点击上方蓝字「小鱼来了」关注 · 每天收到最新招投标速览</p>
   <p style="${S.kicker}">小鱼来了 · 每日招投标速览</p>
   <p style="${S.lead}">${esc(cnDate(date))}平台新增 ${items.length} 条招投标信息${
     briefs.length ? `，这里挑 ${briefs.length + 1} 条给你` : ''

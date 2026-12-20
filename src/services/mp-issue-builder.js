@@ -22,7 +22,7 @@
  */
 import db from '../store/db.js';
 import { config } from '../config.js';
-import { buildArticle, buildCta } from './wechat-issue.js';
+import { buildArticle, buildCta, FOLLOW_LINE, readMoreLine } from './wechat-issue.js';
 
 const SITE = `https://${config.siteDomain}`;
 
@@ -87,6 +87,7 @@ const S = {
 
 function wrapHtml({ kicker = '小鱼来了 · 服务号', lead = '', body = '', tail = '' }) {
   return `<section style="${S.wrap}">
+  <p style="margin:0 0 12px;padding:9px 12px;background:#eef5ff;border-radius:8px;font-size:13px;color:#1f6feb;line-height:1.7;">${esc(FOLLOW_LINE)}</p>
   <p style="${S.kicker}">${esc(kicker)}</p>
   ${lead ? `<p style="${S.lead}">${esc(lead)}</p>` : ''}
 ${body}

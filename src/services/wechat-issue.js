@@ -484,6 +484,54 @@ function articleUrl(item) {
   return `${SITE}/#/detail/${item.id}`;
 }
 
+/**
+ * 微信页面抓下来的正文里常见的界面垃圾行 —— 发公众号文章前必须过滤掉：
+ * 比如「在小说阅读器读本章 / 去阅读 / 预览时标签不可点 / 微信扫一扫 / 轻点两下取消赞…」
+ * （「商务部创投中国」那条信息的 text 就是一串这种界面文字）
+ */
+const DETAIL_JUNK =
+  /小说阅读器|沉浸阅读|预览时标签不可点|不喜欢|微信扫一扫|关注该公众号|知道了|使用小程序|使用完整服务|轻点两下|取消赞|^推荐$|^分享$|^留言$|^收藏$|^听过$|^视频$|^小程序$|^取消$|^允许$|^分析$|^赞$|^×$|^[：，。、；\s]+$/;
+
+/** 正文详情：去掉界面垃圾行，最多 max 字（按行切段） */
+function detailLines(item, max = 1400) {
+  const raw = String(item.text || item.textFromFiles || '')
+    .replace(/\r/g, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ');
+  const lines = raw
+    .split(/\n+/)
+    .map((s) => s.replace(/[ \t]+/g, ' ').trim())
+    .filter(Boolean)
+    .filter((l) => l.length >= 6 && !DETAIL_JUNK.test(l));
+  const out = [];
+  let len = 0;
+  for (const l of lines) {
+    if (len >= max) break;
+    const seg = l.length > max - len ? l.slice(0, max - len) + '…' : l;
+    out.push(seg);
+    len += seg.length;
+  }
+  return out;
+}
+
+/** 是不是「报名 / 申报」类信息（阅读原文要引导去平台报名） */
+function isSignupItem(item, title) {
+  return (
+    /^(报名|申报)/.test(String(title || '').trim()) ||
+    /^(报名|申报)/.test(String(item.title || '').trim()) ||
+    /报名|申报/.test(String(item.typeName || ''))
+  );
+}
+
+/** 开头关注引导（每篇图文都放在最前面） */
+export const FOLLOW_LINE =
+  '👆 点击上方蓝字「小鱼来了」关注 · 每天收到最新产业信息';
+
+/** 结尾阅读原文引导（微信正文外链不可点，唯一出口是每篇的「阅读原文」） */
+export function readMoreLine(signup = false) {
+  return `👉 点左下角「阅读原文」进入小鱼来了，查看完整信息${signup ? '并报名' : '与联系方式'}。`;
+}
+
 /** 单条图文正文（HTML，内联样式，公众号可直接粘贴） */
 export function buildArticle(item) {
   const cat = CATEGORY_META[item.category] || { name: '信息', icon: '📌', color: '#1a6dff' };
@@ -492,6 +540,9 @@ export function buildArticle(item) {
   const digest = displayDigest(item, 120);
   const facts = keyFacts(item);
   const url = articleUrl(item);
+  const signup = isSignupItem(item, title);
+  const aiSummary = String(item.ai?.summary || '').replace(/\s+/g, ' ').trim();
+  const detail = detailLines(item, 1400);
 
   const factRows = facts
     .map(
@@ -501,8 +552,20 @@ export function buildArticle(item) {
     )
     .join('');
 
+  const summaryHtml =
+    aiSummary && aiSummary.length > digest.length
+      ? `<p style="margin:0 0 12px;padding:12px 14px;background:#f6f8fb;border-radius:8px;font-size:14px;line-height:1.85;color:#44526b;"><b>AI 摘要：</b>${escapeHtml(aiSummary)}</p>`
+      : '';
+  const detailHtml = detail.length
+    ? `<p style="margin:0 0 10px;font-size:15px;font-weight:bold;color:#0d2b4e;">📄 详细内容</p>\n` +
+      detail
+        .map((l) => `<p style="margin:0 0 10px;font-size:15px;line-height:1.9;color:#333d4d;">${escapeHtml(l)}</p>`)
+        .join('\n')
+    : '';
+
   const html = `
 <section style="margin:0 0 20px;">
+  <p style="margin:0 0 12px;padding:9px 12px;background:#eef5ff;border-radius:8px;font-size:13px;color:#1f6feb;line-height:1.7;">${escapeHtml(FOLLOW_LINE)}</p>
   <p style="margin:0 0 8px;">
     <span style="display:inline-block;padding:2px 10px;border-radius:4px;background:${cat.color};color:#fff;font-size:12px;font-weight:bold;">${cat.icon} ${cat.name}</span>
   </p>
@@ -510,9 +573,9 @@ export function buildArticle(item) {
   ${sub ? `<p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#7a8798;">${escapeHtml(sub)}</p>` : ''}
   ${factRows ? `<table style="width:100%;border-collapse:separate;border-spacing:0 4px;margin:0 0 14px;">${factRows}</table>` : ''}
   <p style="margin:0 0 16px;font-size:15px;line-height:1.85;color:#333d4d;">${escapeHtml(digest)}</p>
-  <p style="margin:0 0 4px;">
-    <a href="${url}" style="display:inline-block;padding:9px 22px;background:${cat.color};color:#fff;font-size:14px;font-weight:bold;text-decoration:none;border-radius:6px;">查看完整信息 →</a>
-  </p>
+  ${summaryHtml}
+  ${detailHtml}
+  <p style="margin:16px 0 0;padding:12px 14px;background:#f0f7ff;border-radius:8px;font-size:14px;line-height:1.8;color:#0d2b4e;">${escapeHtml(readMoreLine(signup))}</p>
 </section>`.trim();
 
   return {
