@@ -617,6 +617,7 @@ function originalDigest(item, max = 120) {
       !/[：:]$/.test(l) &&
       !/^[一二三四五六七八九十]+、/.test(l) &&
       !/^(规格型号|服务范围|主要标的|标项名称|货物类|服务类|数量|单价)/.test(l) &&
+      !/\.(pdf|docx?|xlsx?|zip|rar|png|jpe?g)$/i.test(l) &&
       l.length >= 20,
   );
   const text = String(prose[0] || '').replace(/\s+/g, ' ').trim();
