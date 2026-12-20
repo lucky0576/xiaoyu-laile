@@ -659,7 +659,15 @@ function articleFor(p, idx, img) {
   const detail = isNews
     ? (x.url || `${BASE}/#/news/${x.id}`)
     : `${BASE}/#/detail/${x.id}`;
-  const title = shortTitle(x.title, 56);
+  /*
+   * 标题前缀（用户 2026-12-20）：
+   *   招投标 → 「招投标｜xxx」，和其他条目的「招商｜」「供应｜」保持同一种眼感，
+   *   读者在话题列表里一眼能分出内容类型。前缀占 4 字，正文标题留 56 字余量。
+   */
+  const baseTitle = shortTitle(x.title, isBid ? 56 : 56);
+  const title = isBid
+    ? `招投标｜${baseTitle}`.slice(0, 64)
+    : baseTitle.slice(0, 64);
 
   // 招投标/项目类：原文页解析优先（更全），平台收录的字段兜底
   const parsedPlatform = isNews ? { fields: [], rest: '' } : parseAnnouncement(p.detail && p.detail.text);
