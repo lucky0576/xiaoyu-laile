@@ -575,16 +575,37 @@ export function readMoreLine(signup = false) {
   return `👉 点左下角「阅读原文」进入小鱼来了，查看完整信息${signup ? '并报名' : '与联系方式'}。`;
 }
 
+/**
+ * 是不是「原文来自外部链接」的信息（招投标、带原文链接的转载/报名等）：
+ * 2026-12-20 用户要求：链接招投标、新闻的，不要 AI 分析，以原文为主。
+ * 这类信息标题一律用原文标题、摘要用原文开头，不出「AI 摘要」。
+ */
+function isOriginalFirst(item) {
+  if (!item) return false;
+  if (item.category === 'bidding') return true;
+  if (String(item.link || '').trim()) return true;
+  return false;
+}
+
+/** 原文摘要：取清理后的原文正文里第一段像样的文字（不用 AI 摘要） */
+function originalDigest(item, max = 120) {
+  const lines = detailLines(item, 1200);
+  const meaningful = lines.find((l) => l.length >= 20) || lines[0] || '';
+  const text = String(meaningful || '').replace(/\s+/g, ' ').trim();
+  return truncate(text || String(item.subtitle || item.title || ''), max);
+}
+
 /** 单条图文正文（HTML，内联样式，公众号可直接粘贴） */
 export function buildArticle(item) {
   const cat = CATEGORY_META[item.category] || { name: '信息', icon: '📌', color: '#1a6dff' };
-  const title = displayTitle(item);
-  const sub = displaySubtitle(item);
-  const digest = displayDigest(item, 120);
+  const originalFirst = isOriginalFirst(item);
+  const title = originalFirst ? String(item.title || '').trim() : displayTitle(item);
+  const sub = originalFirst ? String(item.subtitle || '').trim() : displaySubtitle(item);
+  const digest = originalFirst ? originalDigest(item) : displayDigest(item, 120);
   const facts = keyFacts(item);
   const url = articleUrl(item);
   const signup = isSignupItem(item, title);
-  const aiSummary = String(item.ai?.summary || '').replace(/\s+/g, ' ').trim();
+  const aiSummary = originalFirst ? '' : String(item.ai?.summary || '').replace(/\s+/g, ' ').trim();
   const detail = detailLines(item, 1400);
 
   const factRows = facts
