@@ -582,7 +582,8 @@ export function readMoreLine(signup = false) {
  */
 function isOriginalFirst(item) {
   if (!item) return false;
-  if (item.category === 'bidding') return true;
+  // 招投标 / 赛事 / 活动（含赛事类）—— 2026-12-20 用户要求「发布赛事信息，也要按照原文展现」
+  if (item.category === 'bidding' || item.category === 'contest' || item.category === 'event') return true;
   if (String(item.link || '').trim()) return true;
   return false;
 }

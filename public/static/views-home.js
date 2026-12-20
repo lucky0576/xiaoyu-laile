@@ -2620,8 +2620,8 @@ export async function renderDetail(ctx, params) {
             <div class="tiny dim center mt8">当前仅展示摘要：${ui.esc(listing.subtitle || '')}</div>
           </div>` : ''}
 
-          ${(listing.category === 'bidding' || listing.link) ? '' : (listing.aiVisible && listing.ai ? aiCardHtml(listing.ai) : '')}
-          ${!(listing.category === 'bidding' || listing.link) && !listing.aiVisible && listing.aiLocked ? `<div class="card card-pad mb12 ai-locked" id="ai-locked">
+          ${(listing.category === 'bidding' || listing.category === 'contest' || listing.category === 'event' || listing.link) ? '' : (listing.aiVisible && listing.ai ? aiCardHtml(listing.ai) : '')}
+          ${!(listing.category === 'bidding' || listing.category === 'contest' || listing.category === 'event' || listing.link) && !listing.aiVisible && listing.aiLocked ? `<div class="card card-pad mb12 ai-locked" id="ai-locked">
             <div class="row between mb8">
               <div class="strong">🤖 AI 项目解析</div>
               <span class="badge gray">需发布方授权</span>
@@ -2639,7 +2639,7 @@ export async function renderDetail(ctx, params) {
           ${(isOwner || isAdmin) ? '<div id="file-access-panel"></div>' : ''}
           ${(isOwner || isAdmin) ? '<div id="ai-access-panel"></div>' : ''}
 
-          ${(listing.gated || listing.category === 'bidding' || listing.link) ? '' : autoInfoCard(listing.autoInfo)}
+          ${(listing.gated || listing.category === 'bidding' || listing.category === 'contest' || listing.category === 'event' || listing.link) ? '' : autoInfoCard(listing.autoInfo)}
 
           ${projectBlock}
           ${eventBlock}
