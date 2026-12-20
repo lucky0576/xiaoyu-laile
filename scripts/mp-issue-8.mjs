@@ -104,6 +104,34 @@ function newsScore(n) {
   return s;
 }
 
+/**
+ * 标题前缀表：每类内容一个固定前缀。
+ * 原文标题里常自带「招商｜」「供应｜」，先剥掉再按分类重新加，避免出现「招商｜招商｜…」。
+ */
+const TITLE_PREFIX = {
+  bidding: '招投标',
+  project: '项目',
+  invest: '招商',
+  trade: '供需',
+  event: '活动',
+  tech: '科技',
+  subsidy: '政策',
+  contest: '赛事',
+  news: '资讯',
+};
+
+function withPrefix(category, kind, raw) {
+  const label = TITLE_PREFIX[category] || (kind === 'news' ? '资讯' : '');
+  let t = String(raw || '').trim();
+  // 剥掉原文自带的前缀（2~6 个汉字 + 竖线）
+  t = t.replace(/^[\u4e00-\u9fa5]{1,6}[｜|]\s*/, '').replace(/^[\u4e00-\u9fa5]{1,6}[｜|]\s*/, '');
+  if (!label) return t.slice(0, 64);
+  const prefix = `${label}｜`;
+  const room = 64 - prefix.length;
+  if (t.length > room) t = `${t.slice(0, room - 1)}…`;
+  return `${prefix}${t}`;
+}
+
 async function getJson(p) {
   const r = await fetch(BASE + p, { signal: AbortSignal.timeout(30000) });
   const t = await r.text();
@@ -661,13 +689,10 @@ function articleFor(p, idx, img) {
     : `${BASE}/#/detail/${x.id}`;
   /*
    * 标题前缀（用户 2026-12-20）：
-   *   招投标 → 「招投标｜xxx」，和其他条目的「招商｜」「供应｜」保持同一种眼感，
-   *   读者在话题列表里一眼能分出内容类型。前缀占 4 字，正文标题留 56 字余量。
+   *   每一篇都要带「对应类型」的前缀，不依赖原文标题里本来有没有。
+   *   读者在话题列表里一眼分出内容类型。
    */
-  const baseTitle = shortTitle(x.title, isBid ? 56 : 56);
-  const title = isBid
-    ? `招投标｜${baseTitle}`.slice(0, 64)
-    : baseTitle.slice(0, 64);
+  const title = withPrefix(x.category || (isNews ? 'news' : ''), p.kind, shortTitle(x.title, 60));
 
   // 招投标/项目类：原文页解析优先（更全），平台收录的字段兜底
   const parsedPlatform = isNews ? { fields: [], rest: '' } : parseAnnouncement(p.detail && p.detail.text);
