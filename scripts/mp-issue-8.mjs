@@ -81,6 +81,29 @@ function badTitle(t) {
   return false;
 }
 
+/*
+ * 新闻的行业相关性筛选。
+ *
+ * 用户 2026-12-20 要求去掉「马斯克…」「华为阔直屏…」这类稿子。
+ * 根因不是这两条本身，而是原来按时间抓新闻，消费电子/娱乐八卦都会进来。
+ * 平台是产业信息+招投标，读者要的是「跟我生意有关」的内容：
+ *   · 产业侧：园区、招商、开工、投产、扩产、融资、产业链、政策补贴
+ *   · 硬科技：半导体、储能、光伏、氢能、智能制造、新材料、工程
+ *   · 消费电子、手机新品、游戏、明星八卦、车企交付 → 剔除或降权
+ */
+const NEWS_BLOCK = /(马斯克|李飞飞|齐刷屏|补货|次日达|京东|阔直板|阔直屏|手机|新机|游戏|明星|吃瓜|综艺|电影|票房|球赛|夺冠|罗宾汉|Robinhood|交付突破|新车|车型|试驾|降价|促销|双十一|双十二)/;
+const NEWS_PREFER = /(产业园|经开区|高新区|开发区|招商|落地|签约|开工|投产|扩产|增资|融资|IPO|上市|产值|产业链|供应链|半导体|芯片|储能|光伏|氢能|风电|锂电|智能制造|机器人|新材料|环保|水务|市政|工程|项目|政策|补贴|专项|申报|EPC|招标|采购|中标|国资|并购|重组|产能)/g;
+
+/** 新闻与业务的相关性分；≤0 直接不要 */
+function newsScore(n) {
+  const blob = `${n.title || ''} ${n.summary || ''}`;
+  if (NEWS_BLOCK.test(blob)) return -10;
+  const hits = blob.match(NEWS_PREFER);
+  let s = hits ? hits.length * 2 : 0;
+  if (n.hot) s += 1;
+  return s;
+}
+
 async function getJson(p) {
   const r = await fetch(BASE + p, { signal: AbortSignal.timeout(30000) });
   const t = await r.text();
@@ -494,13 +517,45 @@ for (const [cat, label] of CATS) {
 
 // 3) 今日新闻：补满 8 篇
 if (picks.length < SLOTS) {
-  const nws = await getJson('/api/news?pageSize=40&page=1');
-  for (const n of (nws && nws.data && nws.data.items) || []) {
+  const nws = await getJson('/api/news?pageSize=60&page=1');
+  const pool = ((nws && nws.data && nws.data.items) || [])
+    .filter((n) => {
+      const p = String(n.publishedAt || n.createdAt || '');
+      if (!p.startsWith(date)) return false;
+      if (used.has(n.id) || badTitle(n.title)) return false;
+      return newsScore(n) > 0; // 与产业无关的直接不要
+    })
+    .map((n) => ({ n, s: newsScore(n) }))
+    // 相关性优先，其次保持原顺序（接口已按时间倒序）
+    .sort((a, b) => b.s - a.s);
+
+  for (const { n } of pool) {
     if (picks.length >= SLOTS) break;
-    const p = String(n.publishedAt || n.createdAt || '');
-    if (!p.startsWith(date)) continue;
-    if (used.has(n.id) || badTitle(n.title)) continue;
-    picks.push({ kind: 'news', item: n, label: '行业新闻' });
+    picks.push({ kind: 'news', item: n, label: '产业新闻' });
+  }
+}
+
+/*
+ * 4) 兜底补位：新闻筛完不够 8 篇时，用「其他招投标」补。
+ * 与其凑不相关的消费电子新闻，不如多给一条能投的公告 —— 读者的目的就是找活。
+ */
+if (picks.length < SLOTS) {
+  const pickedIds = new Set(picks.map((p) => p.item.id));
+  const extra = all
+    .filter((x) => x.category === 'bidding')
+    .filter((x) => !pickedIds.has(x.id) && !used.has(x.id) && !badTitle(x.title))
+    .map((x) => ({ x, left: deadlineLeft(x) }))
+    // 有截止时间的优先，且越近越先；没有截止时间的按发布时间
+    .sort((a, b) => {
+      const av = a.left == null ? 999 : a.left;
+      const bv = b.left == null ? 999 : b.left;
+      if (av !== bv) return av - bv;
+      return Date.parse(b.x.publishedAt || '') - Date.parse(a.x.publishedAt || '');
+    });
+
+  for (const { x, left } of extra) {
+    if (picks.length >= SLOTS) break;
+    picks.push({ kind: 'bidding', item: x, label: '招投标', left: left != null && left >= 0 ? left : undefined });
   }
 }
 
