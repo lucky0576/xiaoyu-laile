@@ -178,6 +178,32 @@ function parseAnnouncement(raw) {
   return { fields, rest: clip(rest, 400) };
 }
 
+/**
+ * 正文渲染：**原文照发**，不挑字段、不摘要。
+ * 优先级：原文页全文 → 平台收录的 text → （都没有才）字段清单 → 摘要。
+ */
+function renderBody(p, isNews, parsed, facts) {
+  const source = maskPhones(p.sourceText || '');
+  if (source && source.length >= 80) return toParagraphs(source);
+
+  const platformText = maskPhones((p.detail && p.detail.text) || '');
+  if (!isNews && platformText && platformText.length >= 80) return toParagraphs(platformText);
+
+  if (isNews) {
+    return `<p style="margin:0 0 12px;font-size:15px;line-height:1.9;color:#3d3d3d;">${esc(clip(p.item.summary || p.item.title || '', 400))}</p>`;
+  }
+  if (parsed.fields.length) {
+    return `<section style="${S.card}">
+    ${orderFields(parsed.fields).slice(0, 16)
+      .map(([k, v]) => `<p style="${S.meta}"><b style="color:#3d3d3d;">${esc(k)}</b>　${esc(v)}</p>`)
+      .join('')}
+  </section>`;
+  }
+  return `<section style="${S.card}">
+    ${(facts || []).map(([k, v]) => `<p style="${S.meta}"><b style="color:#3d3d3d;">${esc(k)}</b>　${esc(v)}</p>`).join('')}
+  </section>`;
+}
+
 /** 字段展示优先级：先把「能不能投、投给谁、什么时候开」摆出来 */
 const FIELD_ORDER = [
   '建设单位', '招标人', '采购人', '发包人', '项目编号', '招标编号',
@@ -232,10 +258,29 @@ async function fetchSourceText(url) {
       .replace(/&amp;/g, '&')
       .replace(/\s+/g, ' ')
       .trim();
-    // 页面上的时间戳、导航残留
+    /*
+     * 只清「页面导航」，不动公告正文：
+     *   · 面包屑链（首页 > A > B > 招标公告）
+     *   · 顶部/侧栏栏目名（首页、交易信息、主体资信、曝光台…）
+     *   · 页面时间戳、注释符号
+     * 其余逐字保留 —— 用户要求「直接用链接内的东西，不要简化」。
+     */
     t = t
       .replace(/当前时间[:：][^。]{0,60}?(星期[一二三四五六日]\s*\d{2}:\d{2}:\d{2})/g, ' ')
-      .replace(/下载专区|新闻动态|通知公告|-->|返回列表/g, ' ')
+      .replace(/首页\s*>[^。]{0,180}?(招标公告|交易公告|采购公告|结果公告|中标公告|变更公告)/g, ' ')
+      .replace(/(?:首页|交易信息|主体资信|曝光台|下载专区|新闻动态|通知公告|政策法规|办事指南|返回列表|打印本页|关闭窗口|-->)/g, ' ')
+      .replace(/\s*>\s*(?=>)/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    /*
+     * 侧栏/推荐位残留：页面右下角常挂「相关公告」「常见问题…」列表，
+     * 里面是别的公告标题和几年前的老日期，跟本篇无关，清掉。
+     */
+    t = t
+      .replace(/([^\s，。；]{6,40})\s*>\s*\1/g, '$1')                    // 标题重复：A > A
+      .replace(/[^\s，。；]{0,40}常见问题及解决办法[^\s。；]{0,20}/g, ' ')
+      .replace(/\b20(?:1\d|2[0-3])-\d{2}-\d{2}\b/g, ' ')                // 2020-09-14 这类旧日期
       .replace(/\s{2,}/g, ' ')
       .trim();
     return t;
@@ -247,6 +292,37 @@ async function fetchSourceText(url) {
 /** 手机号打码：138****8888 */
 function maskPhones(s) {
   return String(s || '').replace(/\b(1[3-9]\d)\d{4}(\d{4})\b/g, '$1****$2');
+}
+
+/**
+ * 把整段原文按标点切成 HTML 段落。
+ *
+ * 用户 2026-12-20：「就直接用链接内的东西，不需要调整简化」
+ *   → 不再挑字段、不再摘要，原文照发；这里只做「切段」这一件排版的事，
+ *     不删内容、不改写、不重排顺序。
+ */
+function toParagraphs(raw, per = 160) {
+  const t = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  const out = [];
+  let buf = '';
+  // 先按句末标点切成句子，再攒成小段，避免出现一屏一行的长条
+  const sentences = t.split(/(?<=[。！？；])/);
+  for (const s of sentences) {
+    if (!s.trim()) continue;
+    if ((buf + s).length > per && buf) {
+      out.push(buf.trim());
+      buf = '';
+    }
+    buf += s;
+    // 极长无标点的段（公告里的表格文字）按 per 硬切，只为可读性，不改字
+    while (buf.length > per * 3) {
+      out.push(buf.slice(0, per * 2).trim());
+      buf = buf.slice(per * 2);
+    }
+  }
+  if (buf.trim()) out.push(buf.trim());
+  return out.map((p) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.9;color:#3d3d3d;">${esc(p)}</p>`).join('\n  ');
 }
 
 function deadlineLeft(x) {
@@ -458,21 +534,8 @@ function articleFor(p, idx, img) {
     <p style="margin:0;font-size:13.5px;color:#8a5a00;">截止 ${esc(x.bidding?.bidDeadline || '')}，要投的抓紧准备材料</p>
   </section>` : ''}
 
-  <p style="${S.h2}">${isNews ? '这条新闻说了什么' : '公告要点'}</p>
-  ${
-    isNews
-      ? `<p style="${S.p}">${esc(clip(x.summary || x.title || '', 240))}</p>`
-      : (parsed.rest
-        ? `<p style="${S.p}">${esc(parsed.rest)}</p>`
-        // 公告原文里没有「前言」时不要拿 AI 套话凑数（「所属…行业；金额未披露」读者看腻了）
-        : (parsed.fields.length ? '' : `<p style="${S.p}">${esc(clip(x.summary || x.subtitle || '', 220))}</p>`))
-  }
-
-  ${(parsed.fields.length ? orderFields(parsed.fields).slice(0, 16) : facts).length ? `<section style="${S.card}">
-    ${(parsed.fields.length ? orderFields(parsed.fields).slice(0, 16) : facts)
-      .map(([k, v]) => `<p style="${S.meta}"><b style="color:#3d3d3d;">${esc(k)}</b>　${esc(v)}</p>`)
-      .join('')}
-  </section>` : ''}
+  <p style="${S.h2}">${isNews ? '新闻正文' : '公告原文'}</p>
+  ${renderBody(p, isNews, parsed, facts)}
 
   ${x.link ? `<p style="${S.meta}">原文出处：${esc(x.sourceName || '')}${x.link ? `　${esc(x.link)}` : ''}</p>` : ''}
 
@@ -494,7 +557,10 @@ for (let i = 0; i < picks.length; i += 1) {
     // 再尝试抓原文页（平台把联系方式脱敏、项目编号截断了，原文更全）
     const srcUrl = picks[i].item.link || (picks[i].detail && picks[i].detail.link) || '';
     const srcText = await fetchSourceText(srcUrl);
-    if (srcText) picks[i].sourceParsed = parseAnnouncement(srcText);
+    if (srcText) {
+      picks[i].sourceText = srcText;                     // 原文全文（正文照发用）
+      picks[i].sourceParsed = parseAnnouncement(srcText); // 字段清单（兜底用）
+    }
   }
   const img = DRY ? '' : await coverFor(picks[i], i);
   articles.push(articleFor(picks[i], i, img));
