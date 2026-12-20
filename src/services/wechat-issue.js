@@ -615,10 +615,11 @@ function originalDigest(item, max = 120) {
       !DIGEST_META.test(l) &&
       !/[|｜]/.test(l) &&
       !/[：:]$/.test(l) &&
+      !/^[一二三四五六七八九十]+、/.test(l) &&
       !/^(规格型号|服务范围|主要标的|标项名称|货物类|服务类|数量|单价)/.test(l) &&
       l.length >= 20,
   );
-  const text = String(prose[0] || '').replace(/\s+/g, ' ').trim();
+  const text = String(prose[0] || lines.find((l) => !DIGEST_META.test(l) && l.length >= 20) || '').replace(/\s+/g, ' ').trim();
   return truncate(text || String(item.subtitle || item.title || ''), max);
 }
 
