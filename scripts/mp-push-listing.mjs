@@ -153,6 +153,7 @@ const digest = clip(
 );
 
 const html = `<section style="max-width:677px;margin:0 auto;padding:0 4px;font-size:16px;line-height:1.8;color:#2b2b2b;">
+  <p style="margin:0 0 12px;padding:10px 14px;background:#eef5ff;border-left:3px solid #1f6feb;border-radius:8px;font-size:14px;font-weight:600;color:#1f6feb;line-height:1.6;">👆 关注小鱼来了，获取更多信息</p>
   <img src="${esc(cover)}" style="display:block;width:100%;height:auto;border-radius:10px;margin:0 0 14px;" alt="${esc(title)}">
   <p style="margin:24px 0 10px;padding-left:10px;border-left:4px solid #1f6feb;font-size:17px;font-weight:700;color:#111;">公告原文</p>
   ${toParagraphs(body) || `<p style="margin:0 0 12px;font-size:15px;color:#3d3d3d;">${esc(clip(x.summary || '', 400))}</p>`}

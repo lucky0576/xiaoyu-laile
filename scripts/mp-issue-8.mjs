@@ -524,6 +524,8 @@ async function fitCover(src, dst) {
 /* ---------------------------- 单篇正文 ---------------------------- */
 const S = {
   wrap: 'max-width:677px;margin:0 auto;padding:0 4px;font-size:16px;line-height:1.8;color:#2b2b2b;',
+  /* 每篇第一行的关注引导（用户 2026-12-20 要求） */
+  followBar: 'margin:0 0 12px;padding:10px 14px;background:#eef5ff;border-left:3px solid #1f6feb;border-radius:8px;font-size:14px;font-weight:600;color:#1f6feb;line-height:1.6;',
   h2: 'margin:24px 0 10px;padding-left:10px;border-left:4px solid #1f6feb;font-size:17px;font-weight:700;color:#111;',
   p: 'margin:0 0 12px;font-size:15px;color:#3d3d3d;',
   card: 'margin:0 0 14px;padding:14px 16px;border:1px solid #ececec;border-radius:12px;background:#fbfcfd;',
@@ -590,6 +592,7 @@ function articleFor(p, idx, img) {
   const digest = clip(digestParts.filter(Boolean).join(' · '), 120);
 
   const html = `<section style="${S.wrap}">
+  <p style="${S.followBar}">👆 关注小鱼来了，获取更多信息</p>
   ${img ? `<img src="${esc(img)}" style="${S.img}" alt="${esc(title)}">` : ''}
   ${p.left != null ? `<section style="${S.urg}">
     <p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#c2410c;">⏰ 距投标截止 ${Math.max(1, Math.ceil(p.left))} 天</p>
