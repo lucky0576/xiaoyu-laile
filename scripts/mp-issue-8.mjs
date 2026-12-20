@@ -286,6 +286,51 @@ async function bidCard(p, imgTag) {
   }
 }
 
+/**
+ * 文章底部：公司介绍 + 代理业务 + 服务商/主理人入驻入口
+ * （用户 2026-12-20 要求）
+ */
+function companyBlock() {
+  const box = 'margin:0 0 14px;padding:16px;background:#f7faff;border:1px solid #dbe6fb;border-radius:12px;';
+  const h = 'margin:0 0 8px;font-size:15px;font-weight:700;color:#1f6feb;';
+  const p = 'margin:0 0 8px;font-size:14px;line-height:1.8;color:#3d3d3d;';
+  const li = 'margin:0 0 6px;font-size:14px;line-height:1.8;color:#3d3d3d;';
+  const cta = 'margin:0 0 10px;padding:12px 14px;background:#fff;border:1px solid #e6ecf4;border-radius:10px;';
+  return `<p style="margin:28px 0 10px;padding-left:10px;border-left:4px solid #1f6feb;font-size:17px;font-weight:700;color:#111;">关于小鱼来了</p>
+  <section style="${box}">
+    <p style="${h}">🐟 小鱼来了 · AI 产业信息平台</p>
+    <p style="${p}">杭州硕鱼科技有限公司（品牌「小鱼来了」），位于杭州滨江。把分散在各地公共资源交易网、
+    政府采购网、园区与商协会的项目、招投标、政策、供需信息，用 AI 整理成
+    「能直接判断要不要跟」的要点，按行业与城市推给对的人。</p>
+
+    <p style="${h}">我们代理的项目与服务</p>
+    <p style="${li}">· <b>政府采购与招投标</b>：信息代理、标书代写、投标陪跑</p>
+    <p style="${li}">· <b>项目对接与招商代理</b>：园区 / 地方 / 商协会的项目招引与落地</p>
+    <p style="${li}">· <b>广告设计与代理发布</b>：品牌视觉、投放代理</p>
+    <p style="${li}">· <b>GEO 推广</b>：让客户在 AI 里搜到你、推荐你</p>
+    <p style="${li}">· <b>短视频与视频号</b>：内容制作、账号代运营</p>
+    <p style="${li}">· <b>会议展览与活动策划</b>：沙龙、路演、招商会</p>
+
+    <p style="${h}">欢迎加入我们</p>
+    <section style="${cta}">
+      <p style="margin:0 0 4px;font-size:14.5px;font-weight:700;color:#111;">① 注册成为服务商</p>
+      <p style="margin:0;font-size:13.5px;color:#4a5568;line-height:1.8;">能接活的公司和个人：EPC、设计、施工、设备、咨询、监理…<br>
+      入驻后可参与平台项目对接，展示服务与案例。<br>
+      <span style="color:#1f6feb;">${esc(BASE.replace(/^https?:\/\//, ''))}/#/provider</span></p>
+    </section>
+    <section style="${cta}">
+      <p style="margin:0 0 4px;font-size:14.5px;font-weight:700;color:#111;">② 成为城市 / 行业 / 渠道主理人</p>
+      <p style="margin:0;font-size:13.5px;color:#4a5568;line-height:1.8;">在一个城市、一个行业或一条渠道里帮平台张罗事：组织活动、对接本地项目与资源。<br>
+      平台给身份、给线索、给分成。<br>
+      <span style="color:#1f6feb;">${esc(BASE.replace(/^https?:\/\//, ''))}/#/steward</span></p>
+    </section>
+
+    <p style="margin:10px 0 0;font-size:12.5px;color:#8a97a8;line-height:1.8;">
+      官网 ${esc(BASE.replace(/^https?:\/\//, ''))}　|　合作邮箱 service@xiaoyulaile.icu　|　浙ICP备2026106644号-1
+    </p>
+  </section>`;
+}
+
 /** 拉单条详情（拿公告原文 text） */
 async function fetchDetail(id) {
   const j = await getJson(`/api/listings/${encodeURIComponent(id)}`);
@@ -608,6 +653,8 @@ function articleFor(p, idx, img) {
   ${x.link ? `<p style="${S.meta}">原文出处：${esc(x.sourceName || '')}${x.link ? `　${esc(x.link)}` : ''}</p>` : ''}
 
   <p style="${S.p}">完整内容、联系方式与附件，点左下角「阅读原文」查看。</p>
+
+  ${companyBlock()}
 
   <p style="${S.foot}">来源：小鱼来了 AI 信息发布平台（${esc(BASE.replace(/^https?:\/\//, ''))}）<br>
   ${isNews ? '资讯来自公开渠道整理，仅供参考。' : '招投标信息收录自各地公共资源交易网与政府采购网，以官方公告为准。'}</p>
