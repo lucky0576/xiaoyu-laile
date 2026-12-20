@@ -593,10 +593,32 @@ const DIGEST_META =
 
 /** 原文摘要：取清理后的原文正文里第一段像样的正文（不用 AI 摘要） */
 function originalDigest(item, max = 120) {
-  const lines = detailLines(item, 1500).filter(
-    (l) => !DIGEST_META.test(l) && !/[|｜]/.test(l) && !/[：:]$/.test(l) && l.length >= 20,
+  const lines = detailLines(item, 1500);
+
+  /*
+   * 中标/成交类公告：原文里最有用的是那张结果表 ——
+   *   「1 | 总价：736000（元） | 杭州纳泰贸易有限公司 | 地址 | 90.1」
+   * 直接把原文表格里的「金额 + 供应商」抠出来当摘要（纯抽取，不是 AI 写的）。
+   */
+  for (const l of lines) {
+    if (!/[|｜]/.test(l)) continue;
+    const cells = l.split(/[|｜]/).map((x) => x.trim()).filter(Boolean);
+    const moneyCell = cells.find((c) => /(总价|金额|中标价|成交价)/.test(c) && /\d/.test(c));
+    const supplierCell = cells.find((c) => /(公司|中心|研究院|大学|医院|事务所|合伙企业)/.test(c));
+    if (moneyCell && supplierCell) {
+      return truncate(`中标/成交金额：${moneyCell}；供应商：${supplierCell}`, max);
+    }
+  }
+
+  const prose = lines.filter(
+    (l) =>
+      !DIGEST_META.test(l) &&
+      !/[|｜]/.test(l) &&
+      !/[：:]$/.test(l) &&
+      !/^(规格型号|服务范围|主要标的|标项名称|货物类|服务类|数量|单价)/.test(l) &&
+      l.length >= 20,
   );
-  const text = String(lines[0] || '').replace(/\s+/g, ' ').trim();
+  const text = String(prose[0] || '').replace(/\s+/g, ' ').trim();
   return truncate(text || String(item.subtitle || item.title || ''), max);
 }
 
