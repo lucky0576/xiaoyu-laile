@@ -87,6 +87,168 @@ async function getJson(p) {
   try { return JSON.parse(t); } catch { return null; }
 }
 
+/* ------------------------ 公告原文解析 ------------------------ */
+/*
+ * 平台抓下来的 text 是公告页正文（约 1000~1400 字），长这样：
+ *   「首页 通知公告 交易信息 主体资信 曝光台 首页 > 小额及产权交易 > … 招标公告
+ *     工程名称 X 建设单位 Y 项目编号 Z 提疑截止时间 … 竞标截止时间（开标时间）… 资质要求 …」
+ * 之前只用了 AI 摘要（「所属…行业；位于…；金额未披露」），所以文章显得很空。
+ * 这里按字段名切段，还原成「事实清单 + 剩余说明」。
+ */
+const NAV_STRIP = /(首页|通知公告|交易信息|主体资信|曝光台|政策文件|当前位置|小额电子标|小额及产权交易|返回顶部|打印本页|关闭窗口)/g;
+
+const BID_LABELS = [
+  '工程名称', '项目名称', '建设单位', '招标人', '采购人', '发包人',
+  '项目编号', '招标编号', '标段编号',
+  '提疑截止时间', '竞标截止时间（开标时间）', '竞标截止时间', '开标时间', '投标截止时间', '报名截止时间',
+  '发包人联系人', '发包人联系电话', '联系人', '联系电话', '联系方式',
+  '所属乡镇（街道）', '所属乡镇', '建设地点', '项目地点', '工程地点',
+  '代理公司', '代理机构', '代理联系人', '代理联系电话',
+  '资质要求', '投标人资格要求', '资格要求',
+  '建设规模', '工程规模', '项目规模', '预算金额', '招标控制价', '合同估算价',
+  '工期', '服务期', '质量要求', '交易方式', '交易组织形式', '评标办法',
+  '是否需要到场答辩', '资金来源', '公告期限', '保证金', '投标保证金', '备注',
+  /* 这些是页面上的“下一段”标记：值遇到它们就该停，否则会把登记表整段吞进来 */
+  '是否支持联合体交易', '交易中标价', '资格审查方式', '工程内容和规模', '获取交易文件',
+  '设为', '加入收藏', '联系我们', '网站地图', '主办单位', '签章版', '公告期限',
+];
+
+/** 把公告原文切成 { fields:[[k,v]], rest:'…' } */
+function parseAnnouncement(raw) {
+  let t = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!t) return { fields: [], rest: '' };
+
+  // 去掉面包屑：「首页 > A > B > 招标公告」（含残留的 "> >"）
+  t = t.replace(NAV_STRIP, ' ');
+  t = t.replace(/^(?:\s*>+\s*|\s*[^<>]{0,24}\s*>\s*)+/, ' ');
+  t = t.replace(/\s{2,}/g, ' ').trim();
+
+  // 开头常把标题重复两三次，去掉重复部分
+  const head = t.slice(0, 120);
+  for (let n = 0; n < 2; n += 1) {
+    const first = head.split(' ')[0];
+    if (first && first.length >= 6) t = t.replace(new RegExp(`${first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*`, 'g'), '').trim();
+  }
+
+  // 找出所有标签出现位置
+  const hits = [];
+  for (const label of BID_LABELS) {
+    let from = 0;
+    for (;;) {
+      const i = t.indexOf(label, from);
+      if (i === -1) break;
+      /*
+       * 跳过「【联系方式已隐藏】」这类被平台脱敏包起来的内容：
+       * 里面的「联系方式」是值的一部分，不是字段名，否则会把值切成两半。
+       */
+      const prev = i > 0 ? t[i - 1] : '';
+      if (prev === '【' || prev === '「' || prev === '（') { from = i + label.length; continue; }
+      hits.push({ label, at: i });
+      from = i + label.length;
+    }
+  }
+  if (!hits.length) return { fields: [], rest: clip(t, 900) };
+  hits.sort((a, b) => a.at - b.at);
+
+  // 重叠标签只保留最靠前的那个
+  const kept = [];
+  for (const h of hits) {
+    if (kept.length && h.at < kept[kept.length - 1].at + kept[kept.length - 1].label.length) continue;
+    kept.push(h);
+  }
+
+  const fields = [];
+  const seen = new Set();
+  for (let i = 0; i < kept.length; i += 1) {
+    const cur = kept[i];
+    const start = cur.at + cur.label.length;
+    const end = i + 1 < kept.length ? kept[i + 1].at : t.length;
+    const val = t.slice(start, end).replace(/^[:：\s]+/, '').trim();
+    if (!val) continue;
+    if (seen.has(cur.label)) continue; // 同一字段出现两次只留第一次
+    seen.add(cur.label);
+    // 值太长说明切歪了（吞了下一段正文），截断
+    fields.push([cur.label, clip(val, 120)]);
+  }
+
+  // 第一个标签之前的内容 = 前言/剩余说明
+  let rest = t.slice(0, kept[0].at).replace(/^[:：\s]+/, '').trim();
+  // 前言里常常只是面包屑+重复标题+日期，这种没信息量，直接丢掉
+  if (rest.length < 40 || /^[^。]{0,80}\d{4}年\d{1,2}月\d{1,2}日\s*$/.test(rest)) rest = '';
+  return { fields, rest: clip(rest, 400) };
+}
+
+/** 字段展示优先级：先把「能不能投、投给谁、什么时候开」摆出来 */
+const FIELD_ORDER = [
+  '建设单位', '招标人', '采购人', '发包人', '项目编号', '招标编号',
+  '建设地点', '项目地点', '工程地点', '所属乡镇（街道）', '所属乡镇',
+  '资质要求', '投标人资格要求', '资格要求',
+  '建设规模', '工程规模', '项目规模', '预算金额', '招标控制价', '合同估算价',
+  '提疑截止时间', '竞标截止时间（开标时间）', '竞标截止时间', '开标时间', '投标截止时间',
+  '工期', '服务期', '质量要求', '交易方式', '交易组织形式', '评标办法',
+  '是否需要到场答辩', '资金来源', '保证金', '投标保证金',
+  '发包人联系人', '发包人联系电话', '联系人', '联系电话',
+  '代理公司', '代理联系人', '代理联系电话', '公告期限', '备注',
+];
+
+function orderFields(fields) {
+  const rank = (k) => {
+    const i = FIELD_ORDER.indexOf(k);
+    return i === -1 ? 999 : i;
+  };
+  return [...fields].sort((a, b) => rank(a[0]) - rank(b[0]));
+}
+
+/** 拉单条详情（拿公告原文 text） */
+async function fetchDetail(id) {
+  const j = await getJson(`/api/listings/${encodeURIComponent(id)}`);
+  return (j && j.data && j.data.listing) || null;
+}
+
+/**
+ * 直接抓原文页面（比平台收录的更全：完整项目编号、联系方式等）。
+ *
+ * 为什么要抓：平台入库时把「联系方式」脱敏成了「【联系方式已隐藏】」，
+ * 项目编号也被截断（M3301…）。原文页有完整值。
+ *
+ * ⚠️ 合规：抓到的**手机号一律打码**再展示。
+ *    招标公告虽属公开信息，但公众号是对外发布、会被搜索引擎收录，
+ *    公开个人手机号有《个人信息保护法》风险。姓名保留，电话遮中间四位。
+ */
+async function fetchSourceText(url) {
+  if (!url || !/^https?:\/\//.test(url)) return '';
+  try {
+    const r = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131' },
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!r.ok) return '';
+    let t = await r.text();
+    t = t
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim();
+    // 页面上的时间戳、导航残留
+    t = t
+      .replace(/当前时间[:：][^。]{0,60}?(星期[一二三四五六日]\s*\d{2}:\d{2}:\d{2})/g, ' ')
+      .replace(/下载专区|新闻动态|通知公告|-->|返回列表/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    return t;
+  } catch {
+    return '';
+  }
+}
+
+/** 手机号打码：138****8888 */
+function maskPhones(s) {
+  return String(s || '').replace(/\b(1[3-9]\d)\d{4}(\d{4})\b/g, '$1****$2');
+}
+
 function deadlineLeft(x) {
   const raw = x?.bidding?.bidDeadline || '';
   if (!raw) return null;
@@ -258,10 +420,36 @@ function articleFor(p, idx, img) {
     ? (x.url || `${BASE}/#/news/${x.id}`)
     : `${BASE}/#/detail/${x.id}`;
   const title = shortTitle(x.title, 56);
-  const digest = clip(
-    isNews ? (x.summary || x.title) : `${facts.map((f) => f.join('：')).join(' · ')}`,
-    120,
-  );
+
+  // 招投标/项目类：原文页解析优先（更全），平台收录的字段兜底
+  const parsedPlatform = isNews ? { fields: [], rest: '' } : parseAnnouncement(p.detail && p.detail.text);
+  const parsedSource = (!isNews && p.sourceParsed) ? p.sourceParsed : { fields: [], rest: '' };
+  const parsed = { fields: [], rest: '' };
+  {
+    const seenKey = new Set();
+    for (const [k, v] of [...parsedSource.fields, ...parsedPlatform.fields]) {
+      if (seenKey.has(k)) continue;
+      seenKey.add(k);
+      parsed.fields.push([k, maskPhones(v)]);
+    }
+    parsed.rest = maskPhones(parsedSource.rest || parsedPlatform.rest || '');
+  }
+
+  /* 摘要优先用原文里的硬信息（建设单位 / 开标时间 / 资质） */
+  const digestParts = [];
+  if (isNews) {
+    digestParts.push(x.summary || x.title);
+  } else {
+    const pick = (label) => (parsed.fields.find((f) => f[0] === label) || [])[1] || '';
+    const tder = pick('建设单位') || pick('招标人') || pick('采购人') || pick('发包人') || x.bidding?.tenderer || '';
+    const open = pick('竞标截止时间（开标时间）') || pick('开标时间') || x.bidding?.bidDeadline || '';
+    if (tder) digestParts.push(`招标人 ${tder}`);
+    if (open) digestParts.push(`开标 ${open}`);
+    const qual = pick('资质要求');
+    if (qual) digestParts.push(`资质 ${qual}`);
+    if (!digestParts.length) digestParts.push(facts.map((f) => f.join('：')).join(' · '));
+  }
+  const digest = clip(digestParts.filter(Boolean).join(' · '), 120);
 
   const html = `<section style="${S.wrap}">
   ${img ? `<img src="${esc(img)}" style="${S.img}" alt="${esc(title)}">` : ''}
@@ -270,12 +458,23 @@ function articleFor(p, idx, img) {
     <p style="margin:0;font-size:13.5px;color:#8a5a00;">截止 ${esc(x.bidding?.bidDeadline || '')}，要投的抓紧准备材料</p>
   </section>` : ''}
 
-  <p style="${S.h2}">这条信息说了什么</p>
-  <p style="${S.p}">${esc(clip(isNews ? (x.summary || '') : (x.summary || x.subtitle || ''), 220))}</p>
+  <p style="${S.h2}">${isNews ? '这条新闻说了什么' : '公告要点'}</p>
+  ${
+    isNews
+      ? `<p style="${S.p}">${esc(clip(x.summary || x.title || '', 240))}</p>`
+      : (parsed.rest
+        ? `<p style="${S.p}">${esc(parsed.rest)}</p>`
+        // 公告原文里没有「前言」时不要拿 AI 套话凑数（「所属…行业；金额未披露」读者看腻了）
+        : (parsed.fields.length ? '' : `<p style="${S.p}">${esc(clip(x.summary || x.subtitle || '', 220))}</p>`))
+  }
 
-  ${facts.length ? `<section style="${S.card}">
-    ${facts.map(([k, v]) => `<p style="${S.meta}"><b style="color:#3d3d3d;">${esc(k)}</b>　${esc(v)}</p>`).join('')}
+  ${(parsed.fields.length ? orderFields(parsed.fields).slice(0, 16) : facts).length ? `<section style="${S.card}">
+    ${(parsed.fields.length ? orderFields(parsed.fields).slice(0, 16) : facts)
+      .map(([k, v]) => `<p style="${S.meta}"><b style="color:#3d3d3d;">${esc(k)}</b>　${esc(v)}</p>`)
+      .join('')}
   </section>` : ''}
+
+  ${x.link ? `<p style="${S.meta}">原文出处：${esc(x.sourceName || '')}${x.link ? `　${esc(x.link)}` : ''}</p>` : ''}
 
   <p style="${S.p}">完整内容、联系方式与附件，点左下角「阅读原文」查看。</p>
 
@@ -289,6 +488,14 @@ function articleFor(p, idx, img) {
 /* ---------------------------- 生成 ---------------------------- */
 const articles = [];
 for (let i = 0; i < picks.length; i += 1) {
+  // 招投标/项目：先拉详情拿公告原文，正文才有料
+  if (picks[i].kind !== 'news') {
+    picks[i].detail = await fetchDetail(picks[i].item.id);
+    // 再尝试抓原文页（平台把联系方式脱敏、项目编号截断了，原文更全）
+    const srcUrl = picks[i].item.link || (picks[i].detail && picks[i].detail.link) || '';
+    const srcText = await fetchSourceText(srcUrl);
+    if (srcText) picks[i].sourceParsed = parseAnnouncement(srcText);
+  }
   const img = DRY ? '' : await coverFor(picks[i], i);
   articles.push(articleFor(picks[i], i, img));
 }
