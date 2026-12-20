@@ -241,6 +241,7 @@ export async function renderLishui(ctx) {
   let shorts = [];
   let dramas = [];
   let plots = [];
+  let bids = [];
   let news = [];
   let lastCrawlAt = '';
   try {
@@ -276,6 +277,22 @@ export async function renderLishui(ctx) {
         pageSize: 30,
       });
       plots = (pr.items || []).filter((x) => x.type === 'land' || x.type === 'plant');
+    } catch {
+      /* 忽略 */
+    }
+
+    /*
+     * 丽水招投标（2026-12-20 用户要求：丽水经开区页面增加丽水招投标）
+     * 取城市 = 丽水市 的招投标信息（默认只取招标 / 采购阶段，与招投标专题口径一致）。
+     */
+    try {
+      const br = await api.get('/api/listings', {
+        category: 'bidding',
+        city: 'lishui',
+        status: 'published',
+        pageSize: 12,
+      });
+      bids = br.items || [];
     } catch {
       /* 忽略 */
     }
@@ -586,6 +603,31 @@ export async function renderLishui(ctx) {
             <div class="ls-empty-ico">📰</div>
             <div class="ls-empty-t">官网资讯暂未抓取到</div>
             <div class="ls-empty-d">系统每 6 小时自动从 kfq.lishui.gov.cn 抓一次，稍后再看。</div>
+          </div>`
+    }
+
+    <h2 class="ls-h2">丽水招投标</h2>
+    ${
+      bids.length
+        ? `<div class="ls-news">
+            ${bids
+              .map(
+                (x) => `<a class="ls-news-item" href="#/detail/${ui.esc(x.id)}">
+                  <span class="ls-news-col">${ui.esc(x.typeName || '招投标')}</span>
+                  <span class="ls-news-t">${ui.esc(String(x.title || '').slice(0, 52))}</span>
+                  <span class="ls-news-d">${ui.esc(String(x.publishedAt || x.createdAt || '').slice(0, 10))}</span>
+                </a>`,
+              )
+              .join('')}
+            <div class="ls-news-f">
+              丽水市及各县（市、区）的招标 / 采购公告，每天自动更新。
+              <a href="#/list/bidding?city=lishui">查看全部丽水招投标 ›</a>
+            </div>
+          </div>`
+        : `<div class="ls-empty">
+            <div class="ls-empty-ico">📑</div>
+            <div class="ls-empty-t">暂时没有丽水招投标信息</div>
+            <div class="ls-empty-d">丽水市及各县（市、区）的招标 / 采购公告会显示在这里，每天自动更新。</div>
           </div>`
     }
 
