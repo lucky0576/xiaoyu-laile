@@ -186,10 +186,11 @@ export default function registerNewsRoutes(app) {
       const rawGender = String(req.body?.voiceGender || 'auto').toLowerCase();
       const voiceGender = ['auto', 'female', 'male'].includes(rawGender) ? rawGender : 'auto';
       const baseUrl = `${req.protocol || 'https'}://${req.headers?.host || config.siteDomain}`;
-      const r = await svc.makeShortFromNews({ news: item, user, baseUrl, seconds, voice, voiceGender });
+      const rawScene = String(req.body?.scene || '').trim();
+      const r = await svc.makeShortFromNews({ news: item, user, baseUrl, seconds, voice, voiceGender, scene: rawScene });
       return data(
         res,
-        { feed: r.feed, existed: r.existed, voiceApplied: r.voiceApplied, duration: r.duration },
+        { feed: r.feed, existed: r.existed, voiceApplied: r.voiceApplied, avatarApplied: Boolean(r.avatarApplied), duration: r.duration },
         r.existed ? 200 : 201,
       );
     } catch (err) {

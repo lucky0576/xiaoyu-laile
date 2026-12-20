@@ -28,6 +28,7 @@ import bindingsSvc from '../services/bindings.js';
 import { sendMail, mailTemplates, mailConfigured } from '../services/mail.js';
 import { INDUSTRIES, HELPER } from '../data/taxonomy.js';
 import referralSvc from '../services/referral.js';
+import shortVideoProfileSvc from '../services/short-video-profile.js';
 
 const users = () => db.collection('users');
 
@@ -1062,6 +1063,8 @@ export default function registerAuthUserRoutes(app) {
     if (confirm !== '注销') {
       return fail(res, '请回复「注销」二字以确认', 400, 'confirm_required');
     }
+    // 个人 AI 人像设置（照片 / 语音 / 人像）随账号注销一并清除
+    try { shortVideoProfileSvc.deleteProfile(user.id); } catch { /* ignore */ }
     const r = closeAccount(user, { reason: str(req.body?.reason, 200) });
     // 停用该用户已发布的内容，避免注销后内容继续对外传播
     let hidden = 0;

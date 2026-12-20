@@ -387,6 +387,9 @@ export const service = {
   user: (id) => api.get(`/api/users/${encodeURIComponent(id)}`),
   users: (query) => api.get('/api/users', query),
   uploadAssets: (fd, opts) => api.upload('/api/users/me/assets', fd, opts),
+  myShortVideoSettings: () => api.get('/api/users/me/short-video-settings'),
+  saveShortVideoSettings: (fd, opts) => api.upload('/api/users/me/short-video-settings', fd, { timeoutMs: 240000, ...(opts || {}) }),
+  deleteShortVideoSettings: () => api.del('/api/users/me/short-video-settings'),
   submitMyQualification: (fd, opts) => api.upload('/api/users/me/qualification', fd, opts),
   myQualification: () => api.get('/api/users/me/qualification'),
 

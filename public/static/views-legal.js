@@ -15,7 +15,7 @@ import { COMPANY } from './company.js';
 const OPERATOR = COMPANY.name;
 const CONTACT = COMPANY.contact.phone;
 const EMAIL = COMPANY.contact.email;
-const UPDATED = '2026-11-27';
+const UPDATED = '2026-12-20';
 
 const PRIVACY = {
   title: '隐私政策',
@@ -64,7 +64,15 @@ const PRIVACY = {
       ],
     },
     {
-      h: '六、联系我们',
+      h: '六、第三方广告与 Cookie',
+      p: [
+        '本站可能在页面中展示第三方广告平台（如百度联盟、360 联盟、Google AdSense 等）提供的广告，以维持平台运营。',
+        '这些第三方平台可能使用 Cookie、设备标识或像素标签来统计广告展示与点击、防止作弊，并据此优化广告内容；相关数据的处理以其各自的隐私政策为准。',
+        '你可以在浏览器中管理或清除 Cookie；拒绝第三方 Cookie 不影响信息浏览等核心功能，但可能影响广告的相关性。',
+      ],
+    },
+    {
+      h: '七、联系我们',
       p: [
         `运营主体：${OPERATOR}`,
         `统一社会信用代码：${COMPANY.creditCode}`,

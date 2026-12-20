@@ -10,6 +10,9 @@ import {
 import { openShareSheet, setupWechatShare } from './share.js';
 import { applyAutoCover, drawProjectCover } from './cover.js';
 
+/* 广告位占位：内容由 ads.js 按后台配置渲染；未配置时隐藏 */
+const adSlotHtml = (slot) => `<div class="ad-slot" data-ad-slot="${slot}"></div>`;
+
 /**
  * 保密附件解锁令牌的本地存储。
  *
@@ -887,7 +890,10 @@ export async function renderHome(ctx, query) {
     }
   }
 
-  const orderedSections = order.map((id) => SECTIONS[id]).join('\n');
+  const orderedSections = order.map((id) => {
+    const section = SECTIONS[id] || '';
+    return id === 'latest' ? `${section}\n${adSlotHtml('home_mid')}` : section;
+  }).join('\n');
 
   /**
    * 首页 Hero（2026-12 重设计）
@@ -922,6 +928,7 @@ export async function renderHome(ctx, query) {
 
     ${orderedSections}
 
+    ${adSlotHtml('home_bottom')}
     <div class="site-foot">
       <div class="site-foot-links">
         <a href="#/about">关于我们</a><i>·</i>
@@ -2867,7 +2874,23 @@ export async function renderDetail(ctx, params) {
               <button class="btn" id="btn-close">下架</button>
             </div>` : ''}
             ${isOwner || isAdmin ? `<button class="btn btn-block mt8" id="btn-make-short">🎬 生成短视频</button>
-            <div class="tiny dim center mt4">把这条信息做成 15 秒竖版短视频（图文也能生成）</div>
+            <div class="row gap8 mt8" style="align-items:center">
+              <span class="tiny dim" style="flex:none">AI 人像场景</span>
+              <select class="input" id="make-short-scene" style="flex:1;height:34px;font-size:13px;padding:0 8px">
+                <option value="">使用短视频设置里的默认场景</option>
+                <option value="subway">地铁</option>
+                <option value="office">办公室</option>
+                <option value="park">公园</option>
+                <option value="airport">飞机场</option>
+                <option value="street">街上</option>
+                <option value="cafe">咖啡厅</option>
+                <option value="meeting">会议室</option>
+                <option value="mall">商场</option>
+                <option value="train">高铁</option>
+                <option value="study">书房</option>
+              </select>
+            </div>
+            <div class="tiny dim center mt4">生成竖版短视频（设置 AI 人像后自动按 开头 + 内容 + 结尾 三段生成）</div>
             <div class="btn-group mt8">
               <button class="btn grow" id="btn-mp-article">📄 公众号图文</button>
               <button class="btn grow" id="btn-wx-caption">📱 视频号文案</button>
@@ -2879,6 +2902,7 @@ export async function renderDetail(ctx, params) {
           </div>` : ''}
         </aside>
       </div>
+      ${adSlotHtml('detail_bottom')}
     </div>
   </div>`;
 
@@ -3612,9 +3636,10 @@ export async function renderDetail(ctx, params) {
         btn.disabled = true;
         btn.textContent = '生成中…（约 10~30 秒）';
         try {
-          const r = await service.makeShort(listing.id);
+          const scene = root.querySelector('#make-short-scene')?.value || '';
+          const r = await service.makeShort(listing.id, scene ? { scene } : {});
           const fd = r?.feed || {};
-          ui.toast('短视频已生成', 'ok');
+          ui.toast(r?.avatarApplied ? '已生成 AI 人像版短视频（开头 + 内容 + 结尾）' : '短视频已生成', 'ok');
           ctx.nav(`#/shorts?highlight=${fd.id || ''}`);
         } catch (err) {
           ui.toast(err.message || '生成失败', 'err');

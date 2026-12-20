@@ -22,6 +22,7 @@ import { config } from '../config.js';
 import { httpError } from '../http/app.js';
 import { listFiles, looksLikeDocImage, registerStoredFile } from './files.js';
 import { ensureCoverForShort, resolveCoverPath } from './cover-auto.js';
+import shortVideoProfileSvc from './short-video-profile.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -85,6 +86,109 @@ async function ffmpegOk() {
 }
 
 /**
+ * AI 人像开头 / 结尾小段（720x1280, 20fps）
+ *
+ * 三段式的「开头」「结尾」都用用户自己的形象照片生成的人像；
+ * 与正文共用同一套编码参数，方便后面直接 concat。
+ */
+async function renderAvatarSegment({ kind, avatar, coverPath, sceneBg = '', listingId, voice, voiceGender, stamp }) {
+  const font = cjkFont();
+  if (!font) throw httpError(500, '服务器缺少中文字体，暂时无法生成视频');
+  const isIntro = kind === 'intro';
+  const name = String(avatar.displayName || '小鱼来了用户').replace(/[\r\n]/g, ' ').slice(0, 20);
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), `svp-${kind}-${stamp}-`));
+  const nameFile = path.join(work, 'name.txt');
+  const subFile = path.join(work, 'sub.txt');
+  fs.writeFileSync(nameFile, name, 'utf8');
+  fs.writeFileSync(subFile, isIntro ? '为你分享这条产业信息' : '感谢观看', 'utf8');
+  const out = path.join(work, `${kind}.mp4`);
+  let audioFile = '';
+  let ttsFile = '';
+  try {
+    if (voice) {
+      if (isIntro && avatar.voicePath) {
+        audioFile = avatar.voicePath;
+      } else {
+        const text = isIntro ? avatar.introText : avatar.outroText;
+        if (text) {
+          try {
+            const ttsMod = await import('./tts.js');
+            const t = await ttsMod.synthesize(text, { gender: voiceGender, seed: `${listingId}-${kind}` });
+            if (t && t.path) {
+              ttsFile = t.path;
+              audioFile = t.path;
+            }
+          } catch { /* TTS 不可用时退化为无声 */ }
+        }
+      }
+    }
+    let audioDur = 0;
+    if (audioFile) audioDur = Number(avatar.voiceDuration && isIntro && avatar.voicePath ? avatar.voiceDuration : 0) || (await shortVideoProfileSvc.probeDuration(audioFile)) || 0;
+    const dur = audioFile ? Math.max(2.8, Math.min(15, audioDur + 0.4)) : 3.0;
+    const hasSceneBg = Boolean(sceneBg && fs.existsSync(sceneBg));
+    const bgSource = hasSceneBg ? sceneBg : coverPath;
+    const bgArgs = bgSource && fs.existsSync(bgSource)
+      ? ['-loop', '1', '-t', dur.toFixed(2), '-i', bgSource]
+      : ['-f', 'lavfi', '-t', dur.toFixed(2), '-i', `color=c=0x0B2A4A:s=${W}x${H}:r=${FPS}`];
+    const avArgs = ['-loop', '1', '-t', dur.toFixed(2), '-i', avatar.avatarPath];
+    const audioArgs = audioFile
+      ? ['-i', audioFile]
+      : ['-f', 'lavfi', '-t', dur.toFixed(2), '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'];
+    const vf = [
+      hasSceneBg
+        ? `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},eq=brightness=-0.26:saturation=0.92[bg]`
+        : `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},gblur=sigma=26,eq=brightness=-0.30:saturation=0.85[bg]`,
+      '[1:v]scale=520:520[av]',
+      '[bg][av]overlay=(W-w)/2:220[withav]',
+      `[withav]drawtext=fontfile='${escPath(font)}':text='AI 人像播报':fontcolor=white@0.92:fontsize=28:box=1:boxcolor=0xB45309@0.92:boxborderw=14:x=(w-text_w)/2:y=110,` +
+        `drawtext=fontfile='${escPath(font)}':textfile='${escPath(nameFile)}':fontcolor=white:fontsize=52:x=(w-text_w)/2:y=800,` +
+        `drawtext=fontfile='${escPath(font)}':textfile='${escPath(subFile)}':fontcolor=white@0.9:fontsize=28:x=(w-text_w)/2:y=890,` +
+        `drawtext=fontfile='${escPath(font)}':text='小鱼来了 · AI 人像':fontcolor=white@0.85:fontsize=24:box=1:boxcolor=black@0.45:boxborderw=12:x=(w-text_w)/2:y=h-170[out]`,
+    ].join(';');
+    const af = `[2:a]aresample=44100,aformat=channel_layouts=stereo,apad,atrim=0:${dur.toFixed(3)},asetpts=N/SR/TB,afade=t=in:st=0:d=0.1,afade=t=out:st=${Math.max(0, dur - 0.2).toFixed(2)}:d=0.15[a]`;
+    await execFileAsync('ffmpeg', [
+      '-y', '-loglevel', 'error',
+      ...bgArgs, ...avArgs, ...audioArgs,
+      '-filter_complex', `${vf};${af}`,
+      '-map', '[out]', '-map', '[a]',
+      '-t', dur.toFixed(2), '-r', String(FPS),
+      '-c:v', 'libx264', '-crf', '27', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-threads', '2',
+      '-c:a', 'aac', '-b:a', '96k', '-ar', '44100', '-ac', '2',
+      '-movflags', '+faststart', '-f', 'mp4', out,
+    ], { timeout: 120000, maxBuffer: 4 * 1024 * 1024 });
+    if (!fs.existsSync(out) || !fs.statSync(out).size) throw httpError(500, 'AI 人像片段生成失败');
+    return { path: out, duration: dur, cleanup: [work], ttsFile };
+  } catch (err) {
+    try { fs.rmSync(work, { recursive: true, force: true }); } catch { /* ignore */ }
+    if (ttsFile) { try { fs.unlinkSync(ttsFile); } catch { /* ignore */ } }
+    throw err;
+  }
+}
+
+/** 把 开头 + 正文 + 结尾 三段直接拼接；copy 失败时退回 concat 滤镜重编码 */
+async function concatAvatarParts({ intro, contentPath, outro, stamp }) {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), `svp-concat-${stamp}-`));
+  const listFile = path.join(work, 'list.txt');
+  const out = path.join(work, 'final.mp4');
+  const list = [intro.path, contentPath, outro.path]
+    .map((p) => `file '${String(p).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n');
+  fs.writeFileSync(listFile, list + '\n', 'utf8');
+  try {
+    await execFileAsync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile, '-c', 'copy', '-movflags', '+faststart', out], { timeout: 180000, maxBuffer: 4 * 1024 * 1024 });
+  } catch {
+    await execFileAsync('ffmpeg', [
+      '-y', '-loglevel', 'error', '-i', intro.path, '-i', contentPath, '-i', outro.path,
+      '-filter_complex', '[0:v][0:a][1:v][1:a][2:v][2:a]concat=n=3:v=1:a=1[v][a]',
+      '-map', '[v]', '-map', '[a]', '-r', String(FPS),
+      '-c:v', 'libx264', '-crf', '27', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-threads', '2',
+      '-c:a', 'aac', '-b:a', '96k', '-ar', '44100', '-ac', '2', '-movflags', '+faststart', out,
+    ], { timeout: 240000, maxBuffer: 4 * 1024 * 1024 });
+  }
+  if (!fs.existsSync(out) || !fs.statSync(out).size) throw httpError(500, 'AI 人像视频拼接失败');
+  return { path: out, cleanup: [work] };
+}
+
+/**
  * 找到这条信息能用作底图的图片（跳过证件/名片/营业执照）
  */
 function coverImageOf(listing) {
@@ -114,8 +218,18 @@ export async function renderListingVideo({
   voiceGender = 'auto',
   blurCover = false,
   coverPathOverride = '',
+  avatarProfileOverride = undefined,
+  sceneOverride = '',
 }) {
   if (!listing) return null;
+  const avatarProfile = avatarProfileOverride !== undefined
+    ? avatarProfileOverride
+    : shortVideoProfileSvc.getActiveAvatar(listing.ownerId || user?.id || '');
+  const effectiveScene = shortVideoProfileSvc.normalizeScene(sceneOverride || avatarProfile?.scene || 'auto');
+  const sceneBgPath = shortVideoProfileSvc.sceneBackgroundPath(effectiveScene);
+  const effectiveVoiceGender = voiceGender === 'auto' && avatarProfile?.voiceGender && ['male', 'female'].includes(avatarProfile.voiceGender)
+    ? avatarProfile.voiceGender
+    : voiceGender;
   if (!(await ffmpegOk())) throw httpError(500, '服务器缺少 ffmpeg，暂时无法生成视频');
   const font = cjkFont();
   if (!font) throw httpError(500, '服务器缺少中文字体，暂时无法生成视频');
@@ -134,6 +248,7 @@ export async function renderListingVideo({
   const tmpTitle = path.join(os.tmpdir(), `mkts-${stamp}.txt`);
   const tmpOut = path.join(os.tmpdir(), `mkts-${stamp}.mp4`);
   let ttsFile = null;
+  const extraCleanup = [];
 
   /*
    * 视频里不出现联系方式 / 二维码（用户 2026-11 要求）
@@ -200,7 +315,7 @@ export async function renderListingVideo({
             [videoTitle, metaLine, '上小鱼来了，免费发布产业需求。'].filter(Boolean).join('。'),
           ).replace(/。+/g, '。');
         }
-        const t = await ttsMod.synthesize(narration, { gender: voiceGender, seed: listing.id });
+        const t = await ttsMod.synthesize(narration, { gender: effectiveVoiceGender, seed: listing.id });
         if (t && t.path) {
           ttsFile = t.path;
           audioDuration = t.duration || 0;
@@ -259,28 +374,87 @@ export async function renderListingVideo({
       '-map', '[out]', '-map', '1:a',
       '-t', String(total), '-r', String(FPS),
       '-c:v', 'libx264', '-crf', '27', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-threads', '2',
-      '-c:a', 'aac', '-b:a', '96k', '-shortest',
+      '-c:a', 'aac', '-b:a', '96k', '-ar', '44100', '-ac', '2', '-shortest',
       '-movflags', '+faststart', '-f', 'mp4', tmpOut,
     );
     await execFileAsync('ffmpeg', args, { timeout: 180000, maxBuffer: 4 * 1024 * 1024 });
 
     if (!fs.existsSync(tmpOut)) throw httpError(500, '视频生成失败');
-    const st = fs.statSync(tmpOut);
+    if (!fs.statSync(tmpOut).size) throw httpError(500, '视频生成失败（空文件）');
+
+    let finalPath = tmpOut;
+    let finalDuration = total;
+    let avatarApplied = false;
+    let avatarTimeline = null;
+    if (avatarProfile && avatarProfile.avatarPath && fs.existsSync(avatarProfile.avatarPath)) {
+      try {
+        const introPart = await renderAvatarSegment({
+          kind: 'intro',
+          avatar: avatarProfile,
+          coverPath: hasCover ? cover.path : '',
+          sceneBg: sceneBgPath,
+          listingId: listing.id,
+          voice,
+          voiceGender: effectiveVoiceGender,
+          stamp,
+        });
+        extraCleanup.push(...introPart.cleanup);
+        if (introPart.ttsFile) extraCleanup.push(introPart.ttsFile);
+        const outroPart = await renderAvatarSegment({
+          kind: 'outro',
+          avatar: avatarProfile,
+          coverPath: hasCover ? cover.path : '',
+          sceneBg: sceneBgPath,
+          listingId: listing.id,
+          voice,
+          voiceGender: effectiveVoiceGender,
+          stamp,
+        });
+        extraCleanup.push(...outroPart.cleanup);
+        if (outroPart.ttsFile) extraCleanup.push(outroPart.ttsFile);
+        const merged = await concatAvatarParts({ intro: introPart, contentPath: tmpOut, outro: outroPart, stamp });
+        extraCleanup.push(...merged.cleanup);
+        finalPath = merged.path;
+        finalDuration = Number((introPart.duration + total + outroPart.duration).toFixed(2));
+        avatarApplied = true;
+        avatarTimeline = { intro: introPart.duration, content: total, outro: outroPart.duration };
+      } catch (err) {
+        // 人像片段合成失败不能拖垮整条视频：退回普通版，用户在设置页可重新生成人像后再试
+        console.warn('[make-short] AI 人像片段合成失败，回退普通版:', err?.message || err);
+        finalPath = tmpOut;
+        finalDuration = total;
+        avatarApplied = false;
+        avatarTimeline = null;
+      }
+    }
+
+    if (!fs.existsSync(finalPath)) throw httpError(500, '视频生成失败');
+    const st = fs.statSync(finalPath);
     if (!st.size) throw httpError(500, '视频生成失败（空文件）');
 
     const record = await registerStoredFile({
-      srcPath: tmpOut,
-      name: `项目短视频-${listing.id.slice(-6)}.mp4`,
+      srcPath: finalPath,
+      name: `项目短视频-${listing.id.slice(-6)}${avatarApplied ? '-AI人像' : ''}.mp4`,
       mime: 'video/mp4',
       opts: { extract: false, ownerId: user?.id || '', listingId: listing.id },
     });
 
-    return { record, width: W, height: H, duration: total, voiceApplied, voiceGender: voiceApplied ? voiceAppliedGender : 'none' };
+    return {
+      record,
+      width: W,
+      height: H,
+      duration: finalDuration,
+      voiceApplied,
+      voiceGender: voiceApplied ? voiceAppliedGender : 'none',
+      avatarApplied,
+      avatarTimeline,
+      scene: avatarApplied ? effectiveScene : '',
+    };
   } finally {
-    for (const p of [tmpTitle, tmpOut, ttsFile]) {
+    for (const p of [...extraCleanup, tmpTitle, tmpOut, ttsFile]) {
       if (!p) continue;
       try {
-        fs.unlinkSync(p);
+        fs.rmSync(p, { recursive: true, force: true });
       } catch {
         /* ignore */
       }
@@ -297,13 +471,25 @@ export async function renderListingVideo({
  * @param {number} p.seconds 5 / 10 / 30
  * @param {boolean} p.voice 是否配旁白
  */
-export async function makeShortForListing({ listing, user, baseUrl = '', seconds = DURATION, voice = true, voiceGender = 'auto' }) {
+export async function makeShortForListing({ listing, user, baseUrl = '', seconds = DURATION, voice = true, voiceGender = 'auto', force = false, scene = '' }) {
   const feedsCol = db.collection('feeds');
+  const ownerId = listing.ownerId || user?.id || '';
+  const avatarProfile = shortVideoProfileSvc.getActiveAvatar(ownerId);
+  const effectiveScene = shortVideoProfileSvc.normalizeScene(scene || avatarProfile?.scene || 'auto');
+  const avatarVersion = avatarProfile ? `${avatarProfile.updatedAt}|${effectiveScene}` : '';
   const existing = feedsCol.findOne(
     (f) => f.listingId === listing.id && f.type === 'short' && f.autoMade,
   );
-  if (existing) {
-    return { feed: existing, existed: true, voiceApplied: Boolean(existing.voiceApplied) };
+  // 已有视频：如果用户的 AI 人像设置没变（并且不是强制重生成），直接复用
+  if (existing && !force && String(existing.avatarProfileVersion || '') === avatarVersion) {
+    return {
+      feed: existing,
+      existed: true,
+      voiceApplied: Boolean(existing.voiceApplied),
+      voiceGender: existing.voiceGender || 'none',
+      duration: existing.durationSec,
+      avatarApplied: Boolean(existing.avatarApplied),
+    };
   }
 
   /*
@@ -448,6 +634,8 @@ export async function makeShortForListing({ listing, user, baseUrl = '', seconds
       voiceGender,
       coverPathOverride: coverPath,
       blurCover,
+      avatarProfileOverride: avatarProfile,
+      sceneOverride: effectiveScene,
     });
   } finally {
     for (const p of coverCleanup) {
@@ -461,34 +649,66 @@ export async function makeShortForListing({ listing, user, baseUrl = '', seconds
   if (!made) throw httpError(500, '视频生成失败');
 
   const feedsSvc = await import('./feeds.js');
-  const feed = await feedsSvc.createFeed({
-    user,
-    body: {
-      type: 'short',
-      title: String(listing.title || '').slice(0, 80) || '项目短视频',
-      subtitle: String(listing.subtitle || '').slice(0, 120),
-      description: String(listing.text || '').slice(0, 300),
-      listingId: listing.id,
-      coverFileId: coverRecordId || listing.coverFileId || '',
-      tags: ['项目视频', 'AI生成'],
-      featured: true,
-    },
-    files: [made.record],
-  });
-  feedsCol.update(feed.id, {
+  const extra = {
     autoMade: true,
     autoMadeAt: new Date().toISOString(),
     voiceApplied: Boolean(made.voiceApplied),
     voiceGender: made.voiceGender || 'none',
     durationSec: made.duration,
-  });
+    avatarApplied: Boolean(made.avatarApplied),
+    avatarScene: made.scene || '',
+    avatarProfileVersion: avatarVersion,
+    avatarTimeline: made.avatarTimeline || null,
+  };
+  let feed;
+  if (existing) {
+    // 已有自动短视频（例如用户刚设置/更新了 AI 人像）：更新同一条 feed，不产生重复卡
+    const oldFileId = existing.fileId;
+    feed = feedsSvc.updateFeed(existing.id, user, {
+      fileId: made.record.id,
+      coverFileId: coverRecordId || existing.coverFileId || listing.coverFileId || '',
+      title: String(listing.title || '').slice(0, 80) || existing.title,
+      subtitle: String(listing.subtitle || '').slice(0, 120),
+      description: String(listing.text || '').slice(0, 300),
+    }) || existing;
+    feedsCol.update(existing.id, extra);
+    try {
+      const filesMod = await import('./files.js');
+      if (oldFileId && oldFileId !== made.record.id) filesMod.deleteFile(oldFileId);
+    } catch { /* ignore */ }
+    feed = feedsCol.get(existing.id) || feed;
+  } else {
+    feed = await feedsSvc.createFeed({
+      user,
+      body: {
+        type: 'short',
+        title: String(listing.title || '').slice(0, 80) || '项目短视频',
+        subtitle: String(listing.subtitle || '').slice(0, 120),
+        description: String(listing.text || '').slice(0, 300),
+        listingId: listing.id,
+        coverFileId: coverRecordId || listing.coverFileId || '',
+        tags: ['项目视频', 'AI生成'],
+        featured: true,
+      },
+      files: [made.record],
+    });
+    feed = feedsCol.update(feed.id, extra) || feed;
+  }
   try {
     db.collection('listings').update(listing.id, {
       shortVideoUrl: (made.record && made.record.url) || '',
       shortVideoFeedId: feed.id,
     });
   } catch { /* 不影响短视频本身 */ }
-  return { feed, existed: false, voiceApplied: Boolean(made.voiceApplied), voiceGender: made.voiceGender || 'none', duration: made.duration };
+  return {
+    feed,
+    existed: Boolean(existing),
+    regenerated: Boolean(existing),
+    voiceApplied: Boolean(made.voiceApplied),
+    voiceGender: made.voiceGender || 'none',
+    duration: made.duration,
+    avatarApplied: Boolean(made.avatarApplied),
+  };
 }
 
 /**
@@ -499,7 +719,7 @@ export async function makeShortForListing({ listing, user, baseUrl = '', seconds
  *   · 视频里不出现二维码和联系方式
  *   · 封面优先用资讯自己的封面图；没有就本地生成一张资讯卡片
  */
-export async function makeShortFromNews({ news, user, baseUrl = '', seconds = 10, voice = true, voiceGender = 'auto' }) {
+export async function makeShortFromNews({ news, user, baseUrl = '', seconds = 10, voice = true, voiceGender = 'auto', scene = '' }) {
   if (!news) throw httpError(404, '资讯不存在');
   const feedsCol = db.collection('feeds');
   const existing = feedsCol.findOne((f) => f.newsId === news.id && f.type === 'short' && f.autoMade);
@@ -562,6 +782,7 @@ export async function makeShortFromNews({ news, user, baseUrl = '', seconds = 10
     const made = await renderListingVideo({
       listing: {
         id: news.id,
+        ownerId: news.authorId || user?.id || '',
         title: news.title,
         subtitle: news.summary || '',
         text: news.text || '',
@@ -573,6 +794,7 @@ export async function makeShortFromNews({ news, user, baseUrl = '', seconds = 10
       voice,
       voiceGender,
       coverPathOverride: coverPath,
+      sceneOverride: scene,
     });
     if (!made) throw httpError(500, '视频生成失败');
 
@@ -604,6 +826,7 @@ export async function makeShortFromNews({ news, user, baseUrl = '', seconds = 10
       voiceApplied: Boolean(made.voiceApplied),
       voiceGender: made.voiceGender || 'none',
       duration: made.duration,
+      avatarApplied: Boolean(made.avatarApplied),
     };
   } finally {
     for (const p of tmpCover) {

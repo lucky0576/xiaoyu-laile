@@ -18682,6 +18682,31 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
   }
 }
 
+/* ==== ads.css ==== */
+/* 广告位 */
+.ad-slot { margin: 14px 0; }
+.ad-slot-off { display: none !important; }
+.ad-wrap {
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line, #e6edf7);
+}
+.ad-label {
+  padding: 6px 10px 0;
+  font-size: 11px;
+  line-height: 1;
+  color: #9aa8bb;
+  letter-spacing: .05em;
+}
+.ad-content { width: 100%; }
+.ad-content iframe { display: block; width: 100%; }
+.home-wrap .ad-slot { max-width: 1100px; margin-left: auto; margin-right: auto; }
+@media (max-width: 640px) {
+  .home-wrap .ad-slot { padding: 0 12px; box-sizing: border-box; }
+  .ad-slot { margin: 10px 0; }
+}
+
 /* ==== welcome-apple.css ==== */
 /* ================================================================== */
 /* 引导页（Apple 风格：浅色、大字、克制、毛玻璃）                        */

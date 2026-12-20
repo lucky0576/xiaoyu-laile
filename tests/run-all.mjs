@@ -22,6 +22,9 @@ const SUITES = [
   ['ai-chunk     长文档分块汇总', 'ai-chunk.test.mjs'],
   ['upload-limits 上传健壮性', 'upload-limits.test.mjs'],
   ['chunk-upload  分片上传', 'chunk-upload.test.mjs'],
+  ['short-video-profile 个人AI人像设置', 'short-video-profile.test.mjs'],
+  ['short-video-settings-api AI人像设置接口', 'short-video-settings-api.test.mjs'],
+  ['ads-config     流量主广告位配置', 'ads-config.test.mjs'],
 ];
 
 let failedSuites = 0;

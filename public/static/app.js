@@ -6,6 +6,7 @@ import * as ui from './ui.js';
 import { installErrorReport } from './error-report.js';
 import { withSlogan, setIcpNotice } from './slogan.js';
 import * as i18n from './i18n.js';
+import * as adsRuntime from './ads.js';
 /*
  * 视图模块全部改成「按需加载」。
  *
@@ -103,6 +104,7 @@ const viewsAdminSuppliers = lazyView(() => import('./views-admin-suppliers.js'))
 const viewsAdminTraining = lazyView(() => import('./views-admin-training.js'));
 const viewsPublish = lazyView(() => import('./views-publish.js'));
 const viewsAccount = lazyView(() => import('./views-account.js'));
+const viewsShortVideoSettings = lazyView(() => import('./views-short-video-settings.js'));
 const viewsChat = lazyView(() => import('./views-chat.js'));
 const viewsMeeting = lazyView(() => import('./views-meeting.js'));
 const viewsLive = lazyView(() => import('./views-live.js'));
@@ -119,6 +121,7 @@ const viewsAdminMembers = lazyView(() => import('./views-admin-members.js'));
 const viewsMpArticle = lazyView(() => import('./views-mp-article.js'));
 const viewsZhongjia = lazyView(() => import('./views-zhongjia.js'));
 const viewsAdminHome = lazyView(() => import('./views-admin-home.js'));
+const viewsAdminAds = lazyView(() => import('./views-admin-ads.js'));
 const viewsAbout = lazyView(() => import('./views-about.js'));
 const viewsTopic = lazyView(() => import('./views-topic.js'));
 const viewsFunds = lazyView(() => import('./views-funds.js'));
@@ -696,6 +699,8 @@ async function resolveView({ segs, query }) {
       return viewsAccount.renderOnboardingEmail(ctx, query);
     case 'profile':
       return viewsAccount.renderProfile(ctx, query);
+    case 'short-video-settings':
+      return viewsShortVideoSettings.renderShortVideoSettings(ctx, query);
     case 'qualification':
       return viewsAccount.renderQualification(ctx, query);
     case 'bindings':
@@ -724,6 +729,8 @@ async function resolveView({ segs, query }) {
       return viewsAccount.renderAdminAi(ctx, query);
     case 'admin-home':
       return viewsAdminHome.renderAdminHome(ctx, query);
+    case 'admin-ads':
+      return viewsAdminAds.renderAdminAds(ctx, query);
     case 'zhongjia':
       return viewsZhongjia.renderZhongjia(ctx, query);
     case 'mp-article':

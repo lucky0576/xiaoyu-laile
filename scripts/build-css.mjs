@@ -32,6 +32,7 @@ const ORDER = [
   'geo.css',
   'training.css',
   'suppliers.css',
+  'ads.css',
   'welcome-apple.css',
 ];
 

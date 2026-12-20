@@ -1367,6 +1367,7 @@ async function renderPublishNews(ctx) {
           if (!newsId) return resolve(false);
           let seconds = 10;
           let voiceGender = 'auto';
+          let scene = '';
           const mask = document.createElement('div');
           mask.className = 'cbook-mask';
           mask.innerHTML = `<div class="cbook-sheet">
@@ -1393,6 +1394,22 @@ async function renderPublishNews(ctx) {
               <button class="btn btn-sm btn-primary" type="button" data-ngender="auto" style="flex:1">🎙 自动</button>
               <button class="btn btn-sm" type="button" data-ngender="female" style="flex:1">👩 女声</button>
               <button class="btn btn-sm" type="button" data-ngender="male" style="flex:1">👨 男声</button>
+            </div>
+            <div class="mt8">
+              <div class="cbook-label" style="margin-bottom:4px">AI 人像场景 <span class="tiny dim">（设置 AI 人像后生效）</span></div>
+              <select id="ns-scene" class="input" style="width:100%;height:36px;font-size:13px;padding:0 8px">
+                <option value="">使用短视频设置里的默认场景</option>
+                <option value="subway">地铁</option>
+                <option value="office">办公室</option>
+                <option value="park">公园</option>
+                <option value="airport">飞机场</option>
+                <option value="street">街上</option>
+                <option value="cafe">咖啡厅</option>
+                <option value="meeting">会议室</option>
+                <option value="mall">商场</option>
+                <option value="train">高铁</option>
+                <option value="study">书房</option>
+              </select>
             </div>
             <div class="tiny dim mt6">生成约需 10~40 秒，完成后可在短视频里看到</div>
             <div class="row gap8 mt12">
@@ -1424,10 +1441,11 @@ async function renderPublishNews(ctx) {
           });
           mask.querySelector('#ns-go').addEventListener('click', async () => {
             const voice = Boolean(mask.querySelector('#ns-voice')?.checked);
+            scene = String(mask.querySelector('#ns-scene')?.value || '');
             close(true);
             ui.showLoading(`正在生成 ${seconds} 秒资讯短视频…`);
             try {
-              const r = await service.makeNewsShort(newsId, { seconds, voice, voiceGender });
+              const r = await service.makeNewsShort(newsId, { seconds, voice, voiceGender, scene });
               ui.hideLoading();
               ui.toast(r && r.voiceApplied ? '短视频已生成（含旁白）' : '短视频已生成', 'ok');
               ctx.nav('#/shorts');
@@ -5067,6 +5085,7 @@ const removedFileIds = new Set();
           let seconds = 10;
           let voice = true;
           let voiceGender = 'auto';
+          let scene = '';
           const mask = document.createElement('div');
           mask.className = 'cbook-mask';
           mask.innerHTML = `<div class="cbook-sheet">
@@ -5101,6 +5120,22 @@ const removedFileIds = new Set();
                 )
                 .join('')}
             </div>
+            <div class="mt8">
+              <div class="cbook-label" style="margin-bottom:4px">AI 人像场景 <span class="tiny dim">（设置 AI 人像后生效）</span></div>
+              <select id="sv-scene" class="input" style="width:100%;height:36px;font-size:13px;padding:0 8px">
+                <option value="">使用短视频设置里的默认场景</option>
+                <option value="subway">地铁</option>
+                <option value="office">办公室</option>
+                <option value="park">公园</option>
+                <option value="airport">飞机场</option>
+                <option value="street">街上</option>
+                <option value="cafe">咖啡厅</option>
+                <option value="meeting">会议室</option>
+                <option value="mall">商场</option>
+                <option value="train">高铁</option>
+                <option value="study">书房</option>
+              </select>
+            </div>
             <div class="tiny dim mt6">生成期间大约需要 10~40 秒，可以先去忙别的，完成后会在短视频列表里</div>
             <div class="row gap8 mt12">
               <button class="btn btn-primary grow" id="sv-go" type="button">生成短视频</button>
@@ -5131,10 +5166,11 @@ const removedFileIds = new Set();
           });
           mask.querySelector('#sv-go').addEventListener('click', async () => {
             voice = Boolean(mask.querySelector('#sv-voice')?.checked);
+            scene = String(mask.querySelector('#sv-scene')?.value || '');
             close(true);
             ui.showLoading(`正在生成 ${seconds} 秒短视频…`);
             try {
-              const r = await service.makeShort(listing.id, { seconds, voice, voiceGender });
+              const r = await service.makeShort(listing.id, { seconds, voice, voiceGender, scene });
               ui.hideLoading();
               ui.toast(
                 r && r.voiceApplied ? '短视频已生成（含旁白）' : '短视频已生成（无旁白）',

@@ -244,6 +244,8 @@ export default function registerListingRoutes(app) {
       const voice = req.body?.voice !== false;
       const rawGender = String(req.body?.voiceGender || 'auto').toLowerCase();
       const voiceGender = ['auto', 'female', 'male'].includes(rawGender) ? rawGender : 'auto';
+      const force = req.body?.force === true || req.body?.force === 'true' || req.body?.force === '1';
+      const rawScene = String(req.body?.scene || '').trim();
       const r = await svc.makeShortForListing({
         listing,
         user,
@@ -251,17 +253,22 @@ export default function registerListingRoutes(app) {
         seconds,
         voice,
         voiceGender,
+        force,
+        scene: rawScene,
       });
       return data(
         res,
         {
           feed: r.feed,
           existed: r.existed,
+          regenerated: Boolean(r.regenerated),
           voiceApplied: r.voiceApplied,
           voiceGender: r.voiceGender || 'none',
           duration: r.duration,
+          avatarApplied: Boolean(r.avatarApplied),
+          scene: r.feed?.avatarScene || '',
         },
-        r.existed ? 200 : 201,
+        r.existed && !r.regenerated ? 200 : 201,
       );
     } catch (err) {
       if (err.status) return fail(res, err.message, err.status, err.code || 'make_short_failed');
