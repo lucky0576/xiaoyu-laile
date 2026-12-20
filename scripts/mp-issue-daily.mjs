@@ -36,6 +36,11 @@ const arg = (n, d = '') => {
   return i === -1 ? '1' : hit.slice(i + 1);
 };
 const DRY = argv.includes('--dry');
+/*
+ * 服务号内容暂时下线（用户 2026-12-20 要求）。
+ * 恢复时加 --with-service，不用改代码。
+ */
+const WITH_SERVICE = argv.includes('--with-service');
 const todayCn = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const date = arg('date') || todayCn;
 const DETAIL = Number(arg('detail') || 4); // 详细展开几条
@@ -388,7 +393,7 @@ function followBlock() {
     小鱼来了每天从各地公共资源交易网、政府采购网、园区与商协会渠道，
     整理出<strong>还在有效期内</strong>的项目、招投标、政策补贴与供需信息。<br>
     关注后你会在每天早上收到一份，<strong>过期的一条都不发，发过的绝不重复</strong>。<br>
-    公众号：<strong>小鱼来了AI</strong>（每天更新）· <strong>小鱼来了AI产业平台</strong>（深度内容）
+    公众号：<strong>小鱼来了AI</strong>
   </p>
 </section>`;
 }
@@ -445,6 +450,7 @@ function closingBlock(rows) {
 
 /** ② 服务号往期互推 */
 function pastBlock() {
+  if (!WITH_SERVICE) return '';
   const list = (published.service || []).slice(-5).reverse();
   if (!list.length) {
     return `<p style="${S.h2}">往期精选</p>
@@ -467,7 +473,7 @@ function introBlock() {
       ✅ 按行业和城市筛选，只推你关心的<br>
       ✅ 信息默认在架 30 天，过期自动下架，不发僵尸信息
     </p>
-    <p style="${S.introP}">网站：${esc(BASE.replace(/^https?:\/\//, ''))}　|　公众号：小鱼来了AI（订阅）· 小鱼来了AI产业平台（服务）</p>
+    <p style="${S.introP}">网站：${esc(BASE.replace(/^https?:\/\//, ''))}　|　公众号：小鱼来了AI</p>
   </section>`;
 }
 

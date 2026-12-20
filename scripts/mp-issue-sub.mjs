@@ -36,6 +36,11 @@ const arg = (n, d = '') => {
 };
 const DRY = argv.includes('--dry');
 const FORCE = argv.includes('--force');
+/*
+ * 服务号内容暂时下线（用户 2026-12-20 要求：订阅号这期先不出现服务号）。
+ * 以后要恢复，加 --with-service 即可，不用改代码。
+ */
+const WITH_SERVICE = argv.includes('--with-service');
 const todayCn = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const date = arg('date') || todayCn;
 const month = date.slice(0, 7);
@@ -245,8 +250,7 @@ function followBlock() {
   <p style="${S.followD}">
     小鱼来了每天整理两类内容：<strong>还在有效期内的项目与供需</strong>、
     <strong>快到期必须马上动手的招投标</strong>。<br>
-    关注后每天早上收到一份，<strong>过期不发、发过的绝不重复</strong>。<br>
-    公众号：<strong>小鱼来了AI</strong>（每天更新）· <strong>小鱼来了AI产业平台</strong>（深度内容）
+    关注后每天早上收到一份，<strong>过期不发、发过的绝不重复</strong>。
   </p>
 </section>`;
 }
@@ -306,6 +310,8 @@ function newsBlock(list) {
 }
 
 function pastBlock() {
+  // 服务号暂时不出现；即使给了数据也不渲染
+  if (!WITH_SERVICE) return '';
   const list = (published.service || []).slice(-5).reverse();
   if (!list.length) {
     return `<p style="${S.h2}">往期精选</p>
@@ -326,7 +332,7 @@ function introBlock() {
       ✅ 招投标带投标截止倒计时，快到期单独提醒<br>
       ✅ 信息默认在架 30 天，过期自动下架
     </p>
-    <p style="${S.introP}">网站：${esc(BASE.replace(/^https?:\/\//, ''))}　|　公众号：小鱼来了AI · 小鱼来了AI产业平台</p>
+    <p style="${S.introP}">网站：${esc(BASE.replace(/^https?:\/\//, ''))}　|　公众号：小鱼来了AI</p>
   </section>`;
 }
 
