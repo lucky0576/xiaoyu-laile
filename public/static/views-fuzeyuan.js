@@ -28,9 +28,9 @@ const VIDEOS = [
 ];
 
 const TOMBS = [
-  { icon: '🌿', name: '园区生态墓', desc: '园区生态墓区，隐于山林，让生命在自然中延续。' },
-  { icon: '🏛', name: '园区精品墓', desc: '园区精品墓区，墓型、碑型与价格以园区正式方案为准。' },
-  { icon: '🎨', name: '艺术设计墓', desc: '园区艺术设计墓区，墓型、碑型与价格以园区正式方案为准。' },
+  { icon: '🌿', name: '园区生态墓', desc: '隐于山林，让生命在自然中延续' },
+  { icon: '🏛', name: '园区精品墓', desc: '墓型、碑型与价格以园区正式方案为准' },
+  { icon: '🎨', name: '艺术设计墓', desc: '墓型、碑型与价格以园区正式方案为准' },
 ];
 
 const PRICES = [
@@ -186,11 +186,13 @@ export function renderFuzeyuan(ctx) {
 
     <div class="fz-sec">
       <div class="fz-sec-t">🪦 墓型规划</div>
-      <div class="fz-grid3">
+      <div class="fz-tombs">
         ${TOMBS.map(
           (t) => `<div class="fz-tomb">
-            <div class="fz-tomb-ico">${t.icon}</div>
-            <div class="fz-tomb-n">${ui.esc(t.name)}</div>
+            <div class="fz-tomb-circle">
+              <span class="fz-tomb-ico">${t.icon}</span>
+              <span class="fz-tomb-n">${ui.esc(t.name)}</span>
+            </div>
             <div class="fz-tomb-d">${ui.esc(t.desc)}</div>
           </div>`,
         ).join('')}
