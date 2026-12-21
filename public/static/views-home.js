@@ -775,6 +775,20 @@ export async function renderHome(ctx, query) {
     <div class="zhongjia-bar-art" aria-hidden="true"><b>中甲AI</b><i>产教合作</i></div>
   </a>`;
 
+  /* 代理项目横栏：河上镇大桥福泽园公墓（2026-12-21 新增，佣金 10%） */
+  const fuzeyuanBarHtml = `<a class="brainco-bar fuzeyuan-bar" href="#/fuzeyuan">
+    <div class="brainco-bar-left">
+      <div class="brainco-bar-badge">🤝 代理项目 · 福泽园公墓</div>
+      <div class="brainco-bar-t">河上镇大桥福泽园公墓 · 代理佣金 10%</div>
+      <div class="brainco-bar-d">萧山区河上镇大桥村 · 西大山倚靠 永兴河环抱 · 生态墓 / 精品墓 / 艺术设计墓</div>
+      <div class="brainco-bar-chips">
+        <span>代理佣金 10%</span><span>萧山 · 河上镇</span><span>祭扫班车</span><span>自驾约 1 小时</span>
+      </div>
+      <div class="brainco-bar-cta">进入专题 · 看项目与代理政策 ›</div>
+    </div>
+    <div class="zhongjia-bar-art" aria-hidden="true"><b>福泽园</b><i>代理项目</i></div>
+  </a>`;
+
   const braincoBarHtml = `<a class="brainco-bar" href="#/brainco">
     <div class="brainco-bar-left">
       <div class="brainco-bar-badge">🤝 战略合作伙伴 · BrainCo 强脑科技</div>
@@ -836,6 +850,7 @@ export async function renderHome(ctx, query) {
     brainco: braincoBarHtml,
     zhongjia: zhongjiaBarHtml,
     tajian: tajianBarHtml,
+    fuzeyuan: fuzeyuanBarHtml,
     projects: projectBarHtml,
     bidding: biddingBarHtml,
     opc: opcBarHtml,
@@ -854,13 +869,19 @@ export async function renderHome(ctx, query) {
      * 所以 latest 排第一就等于「紧跟在 AI 搜索下面」。
      */
     'latest',
-    'publish', 'grid', 'brainco', 'zhongjia', 'topic', 'tajian', 'events', 'projects', 'bidding', 'ecom', 'opc',
+    'publish', 'grid', 'brainco', 'zhongjia', 'topic', 'tajian', 'fuzeyuan', 'events', 'projects', 'bidding', 'ecom', 'opc',
     'promos', 'rec', 'industries', 'cases', 'stats',
   ];
   const order = (homeLayoutOrder && homeLayoutOrder.length ? homeLayoutOrder : DEFAULT_ORDER).filter(
     (id) => SECTIONS[id],
   );
   // 旧的自定义排序里没有招投标：插到「项目」下面、「电商」上面
+  /* 代理项目（福泽园）：老的自定义排序里没有它 → 插在塔建专题后面 */
+  if (!order.includes('fuzeyuan')) {
+    const ti = order.indexOf('tajian');
+    const at = ti >= 0 ? ti + 1 : (order.indexOf('events') >= 0 ? order.indexOf('events') : order.length);
+    order.splice(at, 0, 'fuzeyuan');
+  }
   if (!order.includes('bidding')) {
     const pi = order.indexOf('projects');
     const ei = order.indexOf('ecom');

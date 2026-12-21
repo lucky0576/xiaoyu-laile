@@ -228,6 +228,16 @@ export async function renderWelcome(ctx) {
       <span class="aw-row-go">进入专题 <span class="aw-chev">›</span></span>
     </a>
 
+    <!-- ③.7 代理项目：河上镇大桥福泽园公墓 -->
+    <a class="aw-row aw-rise aw-fuzeyuan" style="--d:356ms" href="#/fuzeyuan">
+      <span class="aw-row-icon">🕊️</span>
+      <span class="aw-row-body">
+        <span class="aw-row-title">河上镇大桥福泽园公墓 · 代理项目</span>
+        <span class="aw-row-sub">代理佣金 10% · 萧山区河上镇 · 生态墓 / 精品墓 / 艺术设计墓</span>
+      </span>
+      <span class="aw-row-go">进入专题 <span class="aw-chev">›</span></span>
+    </a>
+
     <!-- ③.6 产业元宇宙展厅：2026-12-02 起暂时隐藏，恢复时把下面的注释去掉即可
     <a class="aw-row aw-rise aw-metaverse" style="--d:345ms" href="#/metaverse">
       <span class="aw-row-icon">🌐</span>

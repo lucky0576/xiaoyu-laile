@@ -461,6 +461,7 @@ export const HOME_SECTIONS = [
   { id: 'brainco', name: 'BrainCo 横栏', desc: '战略合作伙伴 · 强脑科技' },
   { id: 'topic', name: '创业大赛入口', desc: '江浙沪创业大赛 · 政策速查' },
   { id: 'tajian', name: '塔建集团横栏', desc: '工商业光伏 + 储能 · 塔建集团专题' },
+  { id: 'fuzeyuan', name: '福泽园代理项目横栏', desc: '河上镇大桥福泽园公墓 · 代理佣金 10%' },
   { id: 'events', name: '活动与赛事', desc: '活动分类 + 最新 5 条活动' },
   { id: 'metaverse', name: '元宇宙横栏', desc: '产业元宇宙展厅' },
   { id: 'projects', name: '项目分类横栏', desc: '投资 / 融资 / EMC / EPC…' },
