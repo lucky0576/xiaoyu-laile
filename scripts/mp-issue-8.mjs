@@ -565,39 +565,92 @@ function typeRank(x) {
   return 2;
 }
 
+/**
+ * 汇总篇的「主题词」：保留年份、项目名，只去掉括号期数和末尾公告类型。
+ * （normTitle 会把数字也去掉用来做分组键，那个不能直接当标题，会变成「年杭州市…」）
+ */
+function themeOf(title) {
+  return String(title || '')
+    .replace(/[（(][^）)]{0,24}[）)]/g, '')
+    .replace(/\[[^\]]{0,40}\]/g, '')
+    .replace(/(合同公告|成交公告|中标结果公告|中标公告|采购公告|招标公告|竞争性磋商公告|竞争性谈判公告|磋商公告|询价公告|竞价公告|更正公告|变更公告|候选人公示|结果公告|公示|征求意见稿|验收)\s*$/, '')
+    .replace(/(的|关于)\s*$/, '')
+    .trim();
+}
+
 const pool = all.filter((x) => isAlive(x) && !used.has(x.id) && !badTitle(x.title));
 const seenId = new Set();
 const seenTitle = new Set();
 const rankedPool = [...pool]
-  // 先按「还能投 → 其他 → 已结束」排，同档内新的在前
+  /*
+   * 用户 2026-12-21：「以新发的为主」——所以主排序就是发布时间倒序。
+   * 公告类型（还能投 / 已结束）只作为同一时刻的次序参考，不再压过发布时间，
+   * 否则合同公告永远进不来，「差不多的整合」也就没机会发生。
+   */
   .sort((a, b) => {
-    const d = typeRank(b) - typeRank(a);
-    return d !== 0 ? d : pubOf(b) - pubOf(a);
+    const d = pubOf(b) - pubOf(a);
+    return d !== 0 ? d : typeRank(b) - typeRank(a);
   })
-  .filter((x) => {
-    if (seenId.has(x.id)) return false;
-    const t = normTitle(x.title);
-    if (t && seenTitle.has(t)) return false; // 同款公告（只差期数）只留一条
-    seenId.add(x.id);
-    if (t) seenTitle.add(t);
-    return true;
-  });
+  // 只按 id 去重；同款标题留给下面的「分组」去合并，否则会把同批公告删成一条
+  .filter((x) => (seenId.has(x.id) ? false : (seenId.add(x.id), true)));
 
 const todayNew = rankedPool.filter((x) => dayOf(x) === date);
 const olderUnsent = rankedPool.filter((x) => dayOf(x) !== date);
 
-const chosen = [...todayNew, ...olderUnsent].slice(0, SLOTS);
-for (const x of chosen) {
-  const left = deadlineLeft(x);
-  picks.push({
-    kind: x.category === 'bidding' ? 'bidding' : 'delta',
-    item: x,
-    label: TITLE_PREFIX[x.category] || (x.categoryName || '信息'),
-    left: left != null && left >= 0 && left <= DAYS ? left : undefined,
-  });
+/*
+ * 把「差不多的」合并成一篇（用户 2026-12-21）：
+ *   同款公告（只差期数/编号）、同一采购人的同批采购、同一主题的多条，
+ *   合成一篇「汇总」，里面逐条列出具体内容 + 各自的详情链接。
+ *   其余各不相同的，仍然一条一篇。
+ */
+const GROUP_THEME_MIN = 6;     // 共同主题至少几个字才算「差不多」
+const GROUP_MAX_MEMBERS = 6;   // 一篇汇总最多列几条，多了用阅读原文兜
+const SCAN = Math.min(40, rankedPool.length);
+
+const ordered = [...todayNew, ...olderUnsent].slice(0, SCAN);
+const groupMap = new Map();
+for (const x of ordered) {
+  // 分组键：归一化标题的前若干字（已去掉期数/公告类型/编号）
+  const key = (normTitle(x.title) || x.id).slice(0, 16);
+  if (!groupMap.has(key)) groupMap.set(key, []);
+  groupMap.get(key).push(x);
+}
+// 组排序：先按「组内最高类型优先级」（还能投的在前），同档再按最新时间
+const groupList = [...groupMap.values()].sort((a, b) => {
+  // 先看谁更新（以新发为主），同一时刻再看类型
+  const ta = Math.max(...a.map(pubOf));
+  const tb = Math.max(...b.map(pubOf));
+  if (ta !== tb) return tb - ta;
+  return Math.max(...b.map(typeRank)) - Math.max(...a.map(typeRank));
+});
+
+for (const members of groupList) {
+  if (picks.length >= SLOTS) break;
+  if (members.length >= 2) {
+    const list = members.slice(0, GROUP_MAX_MEMBERS);
+    const theme = themeOf(members[0].title).slice(0, 26);
+    picks.push({
+      kind: 'group',
+      item: members[0],
+      members: list,
+      moreCount: members.length - list.length,
+      theme,
+      label: '招投标',
+      left: undefined,
+    });
+  } else {
+    const x = members[0];
+    const left = deadlineLeft(x);
+    picks.push({
+      kind: x.category === 'bidding' ? 'bidding' : 'delta',
+      item: x,
+      label: TITLE_PREFIX[x.category] || (x.categoryName || '信息'),
+      left: left != null && left >= 0 && left <= DAYS ? left : undefined,
+    });
+  }
 }
 if (todayNew.length) {
-  console.log(`  今日新发 ${todayNew.length} 条可用，本轮取 ${Math.min(todayNew.length, chosen.length)} 条`);
+  console.log(`  今日新发 ${todayNew.length} 条可用`);
 }
 if (picks.length < SLOTS && olderUnsent.length) {
   console.log(`  当日不足，补以前未发的 ${Math.min(olderUnsent.length, SLOTS - picks.length)} 条`);
@@ -613,6 +666,40 @@ const closing = picks.length < SLOTS
     .slice(0, SLOTS - picks.length)
   : [];
 for (const r of closing) picks.push({ kind: 'bidding', item: r.x, label: '招投标', left: r.left });
+
+/*
+ * 最后一种补位：把「同批公告」合并成一篇汇总（用户 2026-12-21）。
+ * 这类多是合同/中标公告（已经结束），单发没意思，但合起来能看出一个采购人的整批动作，
+ * 所以只在 8 篇没填满时补上，且每一条都带具体内容 + 原文链接。
+ */
+if (picks.length < SLOTS) {
+  const pickedIds = new Set(picks.flatMap((p) => (p.members || [p.item]).map((x) => x.id)));
+  const biggerWindow = rankedPool.slice(0, 120);
+  const gm = new Map();
+  for (const x of biggerWindow) {
+    if (pickedIds.has(x.id) || used.has(x.id)) continue;
+    const key = (normTitle(x.title) || x.id).slice(0, 16);
+    if (!gm.has(key)) gm.set(key, []);
+    gm.get(key).push(x);
+  }
+  const mergeCandidates = [...gm.values()]
+    .filter((v) => v.length >= 2)
+    .sort((a, b) => b.length - a.length);
+
+  for (const members of mergeCandidates) {
+    if (picks.length >= SLOTS) break;
+    const list = members.slice(0, GROUP_MAX_MEMBERS);
+    picks.push({
+      kind: 'group',
+      item: list[0],
+      members: list,
+      moreCount: members.length - list.length,
+      theme: themeOf(list[0].title).slice(0, 26),
+      label: '招投标',
+    });
+    console.log(`  [合并] ${members.length} 条同批公告 → 1 篇汇总`);
+  }
+}
 
 // 2) 本月项目与合作：填到 6 篇
 const CATS = [['project', '项目'], ['invest', '招商投资'], ['trade', '供需'], ['event', '活动服务'], ['tech', '科技成果'], ['subsidy', '政策补贴']];
@@ -767,7 +854,127 @@ function factsOf(p) {
   return rows;
 }
 
+/**
+ * 汇总篇：把「差不多的」几条合成一篇，但每条都要有具体内容 + 链接。
+ * （用户 2026-12-21）
+ */
+function groupArticle(p, img) {
+  const members = p.members || [];
+  const total = members.length + (p.moreCount || 0);
+  const theme = p.theme || '同类公告';
+  const title = `招投标｜${theme}（${total} 条）`.slice(0, 64);
+  const digest = clip(`本篇汇总 ${total} 条同类公告：${theme}。逐条列出招标人、截止时间、金额与原文链接。`, 120);
+
+  const blocks = members
+    .map((x, i) => {
+      const d = (p.details || [])[i] || {};
+      const f = d.fields || [];
+      const get = (labels) => {
+        for (const l of labels) {
+          const hit = f.find((row) => row[0] === l);
+          if (hit && hit[1]) return hit[1];
+        }
+        return '';
+      };
+      const tenderer = String(get(['建设单位', '招标人', '采购人', '发包人']) || x.bidding?.tenderer || '')
+        .split(/(采购方式|公告|地址|联系人|电话|邮编)/)[0]
+        .trim();
+      // 「见公告」「详见附件」这种等于没写，直接当没有
+      const cleanDeadline = (v) => {
+        const s = String(v || '').trim();
+        if (!s || /见公告|详见|待定|另行通知|无$/.test(s)) return '';
+        const p2 = (n2) => String(n2).padStart(2, '0');
+        // ① 值里混着毫秒/秒时间戳（如「1797471000000 发布时间：…」）→ 抽出来格式化
+        const epoch = s.match(/\b(1\d{12}|1\d{9})\b/);
+        if (epoch) {
+          const n = Number(epoch[1]);
+          const ms = epoch[1].length === 13 ? n : n * 1000;
+          const d2 = new Date(ms + 8 * 3600e3);
+          if (Number.isFinite(d2.getTime())) {
+            return `${d2.getUTCFullYear()}/${p2(d2.getUTCMonth() + 1)}/${p2(d2.getUTCDate())} ${p2(d2.getUTCHours())}:${p2(d2.getUTCMinutes())}`;
+          }
+        }
+        // ② 值里混着正常日期 → 只留日期（可带时间）
+        const md = s.match(/(\d{4})[/\-年](\d{1,2})[/\-月](\d{1,2})日?(?:[ T](\d{1,2}):(\d{2}))?/);
+        if (!md) return '';
+        const tm = md[4] && md[5] ? ` ${p2(md[4])}:${p2(md[5])}` : '';
+        return `${md[1]}/${p2(md[2])}/${p2(md[3])}${tm}`;
+      };
+      const deadline = cleanDeadline(get(['竞标截止时间（开标时间）', '投标截止时间', '竞标截止时间', '开标时间']))
+        || cleanDeadline(x.bidding?.bidDeadline);
+      const no = String(get(['项目编号', '招标编号']) || '')
+        .replace(/【[^】]*】/g, '')
+        .split(/[\s、，。；]/)[0]
+        .trim();
+      const amt = money(`${x.title || ''} ${d.text || ''}`);
+      /*
+       * 摘要优先取「清洗过的正文」，而不是平台 AI 摘要 ——
+       * 后者是「所属…行业；位于…；金额未披露；合作方式待明确」这种套话，** 没有信息量。
+       */
+      /*
+       * 简报：把原文里的「网站名、标题重复、字段标签」都洗掉，只留一句人话。
+       * 平台 text 常以「浙江政府采购网（杭州市） <标题> <标题> 采购人：…」开头，直接截前 110 字很难看。
+       */
+      const stripNoise = (s) => String(s || '')
+        .replace(/(浙江政府采购网|中国政府采购网|杭州市政府采购网|公共资源交易网|招标网)(（[^）]*）|\([^)]*\))?/g, ' ')
+        .replace(new RegExp(String(x.title || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), ' ')
+        .replace(/(来源|公告标题|项目名称|原文链接|采购方式|发布时间|所属|核心内容|金额未披露|合作方式待明确|采购人|招标人|建设单位)[:：]?/g, ' ')
+        .replace(/[（(][^）)]{0,20}[）)]/g, ' ')
+        .replace(/[；;、,]{2,}/g, '；')
+        .replace(/\s+/g, ' ')
+        .trim();
+      /*
+       * 简报再筛一次：洗完之后如果只剩「见公告 / 金额未披露 / 公告类型」这种空话，
+       * 宁可不写，也别占两行。
+       */
+      const usableBrief = (s) => {
+        const t2 = String(s || '').trim();
+        if (t2.length < 24) return '';
+        const hollow = (t2.match(/见公告|未披露|待明确|公开招标|公告类型|预算金额|开标时间/g) || []).length;
+        if (hollow >= 3) return '';
+        return t2;
+      };
+      const brief = maskPhones(clip(usableBrief(stripNoise(x.summary)) || usableBrief(stripNoise(d.text)), 110));
+      const link = `${BASE}/#/detail/${x.id}`;
+      const city = cityOf(x);
+
+      return `<section style="margin:0 0 16px;padding:14px 16px;border:1px solid #e9eef5;border-radius:12px;background:#fbfcfe;">
+    <p style="margin:0 0 8px;font-size:15.5px;font-weight:700;line-height:1.6;color:#111;">${i + 1}. ${esc(shortTitle(x.title, 44))}</p>
+    <p style="margin:0 0 6px;font-size:13.5px;color:#5a6573;line-height:1.8;">
+      ${city ? `📍 ${esc(city)}　` : ''}${tenderer ? `🏢 ${esc(clip(tenderer, 22))}` : ''}${deadline ? `<br>⏰ 截止 ${esc(String(deadline).replace(/:\d{2}$/, ''))}` : ''}${amt ? `　💰 ${esc(fmtMoney(amt))}` : ''}${no ? `<br>🔢 ${esc(no)}` : ''}
+    </p>
+    ${brief ? `<p style="margin:0 0 6px;font-size:14px;color:#3d3d3d;line-height:1.8;">${esc(brief)}</p>` : ''}
+    <p style="margin:0;font-size:12.5px;color:#8a97a8;line-height:1.7;word-break:break-all;">原文链接：${esc(link)}</p>
+  </section>`;
+    })
+    .join('\n  ');
+
+  const html = `<section style="${S.wrap}">
+  <p style="${S.followBar}">👆 关注小鱼来了，获取更多信息</p>
+  ${img ? `<img src="${esc(img)}" style="${S.img}" alt="${esc(theme)}">` : ''}
+  <p style="${S.h2}">本篇汇总 ${total} 条同类公告</p>
+  <p style="${S.p}">同一批的公告放在一起，方便比较。每条都附了招标人、截止时间、金额与原文链接，
+  点不开就复制链接到浏览器。</p>
+  ${blocks}
+  ${p.moreCount ? `<p style="${S.p}">另有 ${p.moreCount} 条同类公告未一一列出，点左下角「阅读原文」查看完整列表。</p>` : ''}
+  ${companyBlock()}
+  <p style="${S.foot}">来源：小鱼来了 AI 信息发布平台（${esc(BASE.replace(/^https?:\/\//, ''))}）<br>
+  招投标信息收录自各地公共资源交易网与政府采购网，以官方公告为准。</p>
+</section>`;
+
+  return {
+    title,
+    digest,
+    html,
+    content_source_url: `${BASE}/#/detail/${members[0].id}`,
+    kind: 'group',
+    label: '招投标',
+    cover: img,
+  };
+}
+
 function articleFor(p, idx, img) {
+  if (p.kind === 'group') return groupArticle(p, img);
   const x = p.item;
   const isNews = p.kind === 'news';
   const facts = factsOf(p);
@@ -842,8 +1049,19 @@ function articleFor(p, idx, img) {
 /* ---------------------------- 生成 ---------------------------- */
 const articles = [];
 for (let i = 0; i < picks.length; i += 1) {
+  // 汇总篇：逐条拉详情，每一条都要有具体内容可写
+  if (picks[i].kind === 'group') {
+    const details = [];
+    for (const m of picks[i].members) {
+      const d = await fetchDetail(m.id);
+      const fields = parseAnnouncement(d && d.text).fields;
+      details.push({ fields, text: (d && (d.textFromFiles || d.text)) || '' });
+    }
+    picks[i].details = details;
+    console.log(`  [汇总] ${picks[i].theme}（${picks[i].members.length} 条，已拉详情）`);
+  }
   // 招投标/项目：先拉详情拿公告原文，正文才有料
-  if (picks[i].kind !== 'news') {
+  if (picks[i].kind !== 'news' && picks[i].kind !== 'group') {
     picks[i].detail = await fetchDetail(picks[i].item.id);
     // 再尝试抓原文页（平台把联系方式脱敏、项目编号截断了，原文更全）
     const srcUrl = picks[i].item.link || (picks[i].detail && picks[i].detail.link) || '';
