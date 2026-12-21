@@ -775,14 +775,14 @@ export async function renderHome(ctx, query) {
     <div class="zhongjia-bar-art" aria-hidden="true"><b>中甲AI</b><i>产教合作</i></div>
   </a>`;
 
-  /* 代理项目横栏：河上镇大桥福泽园公墓（2026-12-21 新增，佣金 10%） */
+  /* 代理项目横栏：河上镇大桥福泽园公墓（2026-12-21 新增） */
   const fuzeyuanBarHtml = `<a class="brainco-bar fuzeyuan-bar" href="#/fuzeyuan">
     <div class="brainco-bar-left">
       <div class="brainco-bar-badge">🤝 代理项目 · 福泽园公墓</div>
-      <div class="brainco-bar-t">河上镇大桥福泽园公墓 · 代理佣金 10%</div>
+      <div class="brainco-bar-t">河上镇大桥福泽园公墓 · 萧山 · 河上镇</div>
       <div class="brainco-bar-d">萧山区河上镇大桥村 · 西大山倚靠 永兴河环抱 · 生态墓 / 精品墓 / 艺术设计墓</div>
       <div class="brainco-bar-chips">
-        <span>代理佣金 10%</span><span>萧山 · 河上镇</span><span>祭扫班车</span><span>自驾约 1 小时</span>
+        <span>萧山 · 河上镇</span><span>生态墓 / 精品墓 / 艺术设计墓</span><span>祭扫班车</span><span>自驾约 1 小时</span>
       </div>
       <div class="brainco-bar-cta">进入专题 · 看项目与代理政策 ›</div>
     </div>

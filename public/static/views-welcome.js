@@ -233,7 +233,7 @@ export async function renderWelcome(ctx) {
       <span class="aw-row-icon">🕊️</span>
       <span class="aw-row-body">
         <span class="aw-row-title">河上镇大桥福泽园公墓 · 代理项目</span>
-        <span class="aw-row-sub">代理佣金 10% · 萧山区河上镇 · 生态墓 / 精品墓 / 艺术设计墓</span>
+        <span class="aw-row-sub">萧山区河上镇 · 生态墓 / 精品墓 / 艺术设计墓</span>
       </span>
       <span class="aw-row-go">进入专题 <span class="aw-chev">›</span></span>
     </a>

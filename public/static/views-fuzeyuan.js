@@ -3,17 +3,17 @@
  *
  * 资料来自：福泽园《河上镇大桥福泽园宣传手册（2026.9.20）》+ 园区提供的 5 段宣传视频。
  * 页面口径：只写手册上有的信息（位置、环境、墓型、服务、路线、地址），不编价格、不编承诺。
- * 代理佣金：10%（2026-12-21 用户确认），具体以双方正式协议为准。
+ * 佣金等合作条款不在公开页展示（2026-12-21 用户要求）。
  *
  * 页面结构：
- *   1. 头图：项目名 + 佣金 10% + 关键信息
+ *   1. 头图：项目名 + 关键信息
  *   2. 项目简介（手册原文）
  *   3. 墓型规划（生态墓 / 精品墓 / 艺术设计墓）
  *   4. 园区环境（5 段宣传视频）
  *   5. 宣传手册（2 页原图）
  *   6. 园区服务（办公服务中心 / 景观叠水 / 景观入口 / 祭扫班车）
  *   7. 自驾路线
- *   8. 代理合作（佣金 10%）
+ *   8. 代理合作
  *   9. 联系方式与说明
  */
 import * as ui from './ui.js';
@@ -46,7 +46,7 @@ const SERVICES = [
   ['🚌 祭扫班车服务', '清明、冬至至杭州市区有祭扫班车接送服务。'],
 ];
 
-const APPLY_ABOUT = encodeURIComponent('我想申请【福泽园公墓 · 代理项目】合作（佣金 10%）');
+const APPLY_ABOUT = encodeURIComponent('我想申请【福泽园公墓 · 代理项目】合作');
 const ASK_ABOUT = encodeURIComponent('我想咨询 / 预约看【河上镇大桥福泽园公墓】');
 
 export function renderFuzeyuan(ctx) {
@@ -56,7 +56,6 @@ export function renderFuzeyuan(ctx) {
       <div class="fz-hero-t">河上镇大桥福泽园公墓</div>
       <div class="fz-hero-s">让生命在自然中延续 · 萧山区河上镇大桥村</div>
       <div class="fz-hero-chips">
-        <span class="fz-chip fz-chip-comm">代理佣金 10%</span>
         <span class="fz-chip">萧诸富三地交界</span>
         <span class="fz-chip">距萧山城区 25 公里 · 30 分钟车程</span>
         <span class="fz-chip">西大山倚靠 · 永兴河环抱</span>
@@ -145,15 +144,15 @@ export function renderFuzeyuan(ctx) {
     <div class="fz-sec">
       <div class="fz-comm">
         <div class="fz-comm-badge">🤝 代理合作</div>
-        <div class="fz-comm-t">代理佣金 <b>10%</b></div>
-        <div class="fz-comm-d">成为小鱼来了的项目代理，推荐客户咨询 / 成交福泽园公墓，按成交金额的 10% 结算佣金。</div>
+        <div class="fz-comm-t">代理项目合作</div>
+        <div class="fz-comm-d">欢迎渠道伙伴 / 主理人推荐客户，一起把福泽园公墓的项目做好；合作细则与结算方式面谈。</div>
         <ul class="fz-ul">
-          <li>代理佣金：成交金额的 <b>10%</b></li>
-          <li>合作方式：推荐客户 → 园区对接看园 → 成交后结算</li>
-          <li>佣金结算口径与时间以双方正式协议为准</li>
+          <li>合作方式：推荐客户 → 园区对接看园 → 成交后按约定结算</li>
+          <li>合作对象：渠道伙伴 / 主理人 / 机构</li>
+          <li>具体合作条款以双方正式协议为准</li>
         </ul>
         <div class="fz-comm-cta">
-          <a class="btn btn-primary" href="#/contact-us?topic=agency&about=${APPLY_ABOUT}">申请成为代理</a>
+          <a class="btn btn-primary" href="#/contact-us?topic=agency&about=${APPLY_ABOUT}">咨询代理合作</a>
           <a class="btn" href="#/steward">了解主理人 / 渠道合作 ›</a>
         </div>
       </div>
@@ -163,7 +162,6 @@ export function renderFuzeyuan(ctx) {
       <div class="fz-sec-t">📍 联系我们</div>
       <div class="fz-card">
         <div class="fz-kv"><span class="k">联系地址</span><span class="v">萧山区河上镇大桥村大溪路 390 号</span></div>
-        <div class="fz-kv"><span class="k">代理佣金</span><span class="v"><b>10%</b></span></div>
         <div class="fz-kv"><span class="k">祭扫班车</span><span class="v">清明、冬至至杭州市区有祭扫班车接送服务</span></div>
         <div class="row gap8 mt12">
           <a class="btn btn-primary" href="#/contact-us?topic=agency&about=${ASK_ABOUT}">留言咨询 / 预约看园</a>
@@ -176,7 +174,7 @@ export function renderFuzeyuan(ctx) {
       <div>河上镇大桥福泽园公墓 · 代理项目</div>
       <div class="tiny dim mt6">
         本页资料整理自《河上镇大桥福泽园宣传手册（2026.9.20）》及园区提供的宣传视频；<br>
-        墓型、价格与政策以园区正式口径为准，代理佣金以双方正式协议为准。
+        墓型、价格与政策以园区正式口径为准；合作条款以双方正式协议为准。
       </div>
     </div>
   </div>`;
@@ -191,7 +189,7 @@ export function renderFuzeyuan(ctx) {
         try {
           const m = await import('./share.js');
           await m.openQuickShare({
-            title: '河上镇大桥福泽园公墓 · 代理项目（佣金 10%）',
+            title: '河上镇大桥福泽园公墓 · 代理项目',
             desc: '萧山区河上镇大桥村 · 西大山倚靠 永兴河环抱 · 生态墓 / 精品墓 / 艺术设计墓',
             url: `${location.origin}/#/fuzeyuan`,
             image: '/static/fuzeyuan/brochure-1.jpg',
