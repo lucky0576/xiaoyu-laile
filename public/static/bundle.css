@@ -4680,6 +4680,39 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .fz-price-n { color: #2f3b35; }
 .fz-price-v { color: #c2410c; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+.fz-price-r { display: inline-flex; align-items: center; gap: 10px; }
+.fz-price-cta { margin-top: 10px; display: flex; justify-content: center; }
+.fz-mask { position: fixed; inset: 0; z-index: 900; background: rgba(15, 23, 20, .55); display: flex; align-items: flex-end; justify-content: center; }
+.fz-sheet { width: 100%; max-width: 520px; max-height: 88vh; overflow: auto; background: #fff; border-radius: 18px 18px 0 0; padding: 16px 16px 22px; box-sizing: border-box; }
+@media (min-width: 640px) { .fz-mask { align-items: center; } .fz-sheet { border-radius: 18px; } }
+.fz-sheet-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.fz-sheet-t { font-size: 16px; font-weight: 800; color: #1d2b24; }
+.fz-sheet-x { border: 0; background: transparent; font-size: 18px; color: #7b8a82; cursor: pointer; padding: 4px 6px; }
+.fz-sheet-item { font-size: 13px; color: #14503a; background: #eef7f2; border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
+.fz-field { margin-top: 10px; }
+.fz-field label { display: block; font-size: 13px; font-weight: 600; color: #33413b; margin-bottom: 4px; }
+.fz-field label i { color: #c0392b; font-style: normal; }
+.fz-tip { font-size: 12px; color: #7b8a82; line-height: 1.6; margin-top: 4px; }
+.fz-sheet-err { font-size: 13px; color: #c0392b; margin-top: 10px; min-height: 18px; }
+.fz-ok { text-align: center; padding: 26px 10px 10px; }
+.fz-ok-ico { font-size: 40px; }
+.fz-ok-t { font-size: 18px; font-weight: 800; margin-top: 8px; color: #14503a; }
+.fz-ok-d { font-size: 13px; color: #51625a; line-height: 1.7; margin-top: 6px; }
+
+/* 福泽园线索后台 */
+.fzl-list { display: flex; flex-direction: column; gap: 10px; }
+.fzl-row { background: #fff; border: 1px solid #e6ebe8; border-radius: 14px; padding: 12px 14px; }
+.fzl-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fzl-kind { font-size: 12px; font-weight: 700; border-radius: 8px; padding: 2px 8px; }
+.fzl-kind.buy { background: #fff1e6; color: #b45309; }
+.fzl-kind.visit { background: #e8f3ff; color: #1d4ed8; }
+.fzl-name { font-size: 15px; }
+.fzl-status { margin-left: auto; }
+.fzl-line { font-size: 13px; color: #33413b; margin-top: 6px; word-break: break-all; }
+.fzl-id { letter-spacing: .5px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.fzl-time { font-size: 12px; color: #7b8a82; margin-top: 6px; }
+.fzl-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
 /* ==== home.css ==== */
 /* ==========================================================================
    小鱼来了 — 首页（参照移动端 App 首页布局重做）

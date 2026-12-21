@@ -17,6 +17,7 @@
  *   9. 联系方式与说明
  */
 import * as ui from './ui.js';
+import { api } from './api.js';
 
 const VIDEOS = [
   { src: '/static/fuzeyuan/video-1.mp4', poster: '/static/fuzeyuan/video-1.jpg', n: '01' },
@@ -61,6 +62,101 @@ const SERVICES = [
 const APPLY_ABOUT = encodeURIComponent('我想申请【福泽园公墓 · 代理项目】合作');
 const ASK_ABOUT = encodeURIComponent('我想咨询 / 预约看【河上镇大桥福泽园公墓】');
 
+/**
+ * 福泽园：购买登记 / 预约看墓地 弹层表单
+ *   buy   → 墓区（来自点击的价格行）+ 姓名 + 联系电话 + 身份证
+ *   visit → 姓名 + 联系电话 + 预约日期（选填）+ 备注（选填）
+ * 提交到 POST /api/fuzeyuan/lead（服务端校验 & 价格表反查金额）
+ */
+function openFzLeadModal({ kind = 'buy', item = '', price = '' } = {}) {
+  const isBuy = kind === 'buy';
+  const old = document.getElementById('fz-lead-mask');
+  if (old) old.remove();
+
+  const mask = document.createElement('div');
+  mask.id = 'fz-lead-mask';
+  mask.className = 'fz-mask';
+  mask.innerHTML = `<div class="fz-sheet" role="dialog" aria-modal="true">
+    <div class="fz-sheet-h">
+      <span class="fz-sheet-t">${isBuy ? '🛒 购买登记 · 福泽园公墓' : '📅 预约看墓地 · 福泽园公墓'}</span>
+      <button class="fz-sheet-x" type="button" aria-label="关闭">✕</button>
+    </div>
+    ${isBuy ? `<div class="fz-sheet-item">墓区 <b>${ui.esc(item)}</b> · <b>¥ ${ui.esc(price)}</b></div>` : ''}
+    <div class="fz-field"><label>姓名 <i>*</i></label>
+      <input class="input" id="fz-name" maxlength="20" placeholder="请填写姓名"></div>
+    <div class="fz-field"><label>联系电话 <i>*</i></label>
+      <input class="input" id="fz-phone" inputmode="tel" maxlength="20" placeholder="请填写手机号"></div>
+    ${isBuy
+      ? `<div class="fz-field"><label>身份证 <i>*</i></label>
+          <input class="input" id="fz-idcard" maxlength="18" placeholder="请填写 18 位身份证号">
+          <div class="fz-tip">用于购墓实名登记，仅工作人员可见。</div></div>`
+      : `<div class="fz-field"><label>预约看墓日期（选填）</label>
+          <input class="input" id="fz-date" type="date"></div>
+         <div class="fz-field"><label>备注（选填）</label>
+          <input class="input" id="fz-note" maxlength="120" placeholder="如：想看的墓区、同行人数"></div>
+         <div class="fz-tip">杭州市内免费接送，预约后工作人员会与您联系确认。</div>`}
+    <div class="fz-sheet-err" id="fz-err"></div>
+    <button class="btn btn-primary btn-block mt12" id="fz-submit" type="button">${isBuy ? '提交购买登记' : '提交预约'}</button>
+    <div class="fz-tip center mt8">提交后工作人员会尽快与您电话联系</div>
+  </div>`;
+  document.body.appendChild(mask);
+
+  const close = () => mask.remove();
+  const say = (msg, color) => {
+    const e = mask.querySelector('#fz-err');
+    if (!e) return;
+    e.textContent = msg || '';
+    e.style.color = color || '';
+  };
+  mask.querySelector('.fz-sheet-x')?.addEventListener('click', close);
+  mask.addEventListener('click', (e) => {
+    if (e.target === mask) close();
+  });
+
+  const btn = mask.querySelector('#fz-submit');
+  btn.addEventListener('click', async () => {
+    if (btn.disabled) return;
+    const name = String(mask.querySelector('#fz-name')?.value || '').trim();
+    const phone = String(mask.querySelector('#fz-phone')?.value || '').trim();
+    const digits = phone.replace(/[^\d]/g, '');
+    if (!name) return say('请填写姓名', '#c0392b');
+    if (digits.length < 7 || digits.length > 15) return say('请填写有效的联系电话', '#c0392b');
+    const body = { kind: isBuy ? 'buy' : 'visit', name, phone };
+    if (isBuy) {
+      const idCard = String(mask.querySelector('#fz-idcard')?.value || '').trim().toUpperCase();
+      if (!/^\d{15}$/.test(idCard) && !/^\d{17}[\dX]$/.test(idCard)) {
+        return say('请填写正确的 18 位身份证号', '#c0392b');
+      }
+      body.idCard = idCard;
+      body.priceItem = item;
+    } else {
+      body.visitDate = String(mask.querySelector('#fz-date')?.value || '').trim();
+      body.note = String(mask.querySelector('#fz-note')?.value || '').trim();
+    }
+    btn.disabled = true;
+    btn.textContent = '提交中…';
+    say('正在提交…');
+    try {
+      const r = await api.post('/api/fuzeyuan/lead', body);
+      ui.toast(r.message || '已提交', 'ok');
+      const sheet = mask.querySelector('.fz-sheet');
+      if (sheet) {
+        sheet.innerHTML = `<div class="fz-ok">
+          <div class="fz-ok-ico">✅</div>
+          <div class="fz-ok-t">${isBuy ? '购买登记已提交' : '预约已提交'}</div>
+          <div class="fz-ok-d">${ui.esc(r.message || '工作人员会尽快与您联系确认')}</div>
+          <button class="btn btn-primary btn-block mt12" type="button" id="fz-ok-close">好的</button>
+        </div>`;
+        sheet.querySelector('#fz-ok-close')?.addEventListener('click', close);
+      }
+    } catch (err) {
+      say(err.message || '提交失败，请稍后重试', '#c0392b');
+      btn.disabled = false;
+      btn.textContent = isBuy ? '提交购买登记' : '提交预约';
+    }
+  });
+}
+
 export function renderFuzeyuan(ctx) {
   const html = `<div class="page fz-page">
     <div class="fz-hero">
@@ -74,8 +170,8 @@ export function renderFuzeyuan(ctx) {
         <span class="fz-chip fz-chip-free">🚗 杭州市内免费接送</span>
       </div>
       <div class="fz-hero-cta">
-        <a class="btn btn-primary" href="#/contact-us?topic=agency&about=${APPLY_ABOUT}">🤝 申请代理合作</a>
-        <a class="btn" href="#/contact-us?topic=agency&about=${ASK_ABOUT}">💬 咨询 / 预约看园</a>
+        <button class="btn btn-primary" type="button" id="fz-buy-hero">🛒 购买登记</button>
+        <button class="btn" type="button" id="fz-visit">📅 预约看墓地</button>
         <button class="btn" type="button" id="fz-share">↗ 分享</button>
       </div>
     </div>
@@ -109,11 +205,17 @@ export function renderFuzeyuan(ctx) {
         ${PRICES.map(
           ([name, price]) => `<div class="fz-price-row">
             <span class="fz-price-n">${ui.esc(name)}</span>
-            <span class="fz-price-v">¥ ${ui.esc(price)}</span>
+            <span class="fz-price-r">
+              <span class="fz-price-v">¥ ${ui.esc(price)}</span>
+              <button class="btn btn-sm btn-primary fz-buy" type="button" data-item="${ui.esc(name)}" data-price="${ui.esc(price)}">购买</button>
+            </span>
           </div>`,
         ).join('')}
       </div>
-      <div class="fz-note">以上为园区公示价格（单位：元）；具体位置、墓型与最终价格以园区现场确认为准。</div>
+      <div class="fz-price-cta">
+        <button class="btn btn-primary" type="button" id="fz-visit2">📅 预约看墓地（杭州市内免费接送）</button>
+      </div>
+      <div class="fz-note">以上为园区公示价格（单位：元）；具体位置、墓型与最终价格以园区现场确认为准。点击「购买」填写姓名、联系电话、身份证，工作人员会联系确认。</div>
     </div>
 
     <div class="fz-sec">
@@ -172,10 +274,11 @@ export function renderFuzeyuan(ctx) {
       <div class="fz-comm">
         <div class="fz-comm-badge">🤝 代理合作</div>
         <div class="fz-comm-t">代理项目合作</div>
-        <div class="fz-comm-d">欢迎渠道伙伴 / 主理人推荐客户，一起把福泽园公墓的项目做好；合作细则与结算方式面谈。</div>
+        <div class="fz-comm-d">欢迎代理商 / 渠道伙伴 / 主理人推荐客户，一起把福泽园公墓的项目做好。</div>
         <ul class="fz-ul">
-          <li>合作方式：推荐客户 → 园区对接看园 → 成交后按约定结算</li>
-          <li>合作对象：渠道伙伴 / 主理人 / 机构</li>
+          <li>合作方式：推荐客户 → 园区对接看园 → 成交后结算</li>
+          <li>合作对象：代理商 / 渠道伙伴 / 主理人 / 机构</li>
+          <li>结算周期：成交后 <b>15 天内结算</b></li>
           <li>具体合作条款以双方正式协议为准</li>
         </ul>
         <div class="fz-comm-cta">
@@ -213,6 +316,18 @@ export function renderFuzeyuan(ctx) {
     activeTab: 'home',
     showBack: true,
     mount(root) {
+      /* 购买登记（价格表每行的「购买」按钮） */
+      root.querySelectorAll('.fz-buy').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          openFzLeadModal({ kind: 'buy', item: btn.dataset.item || '', price: btn.dataset.price || '' });
+        });
+      });
+      root.querySelector('#fz-buy-hero')?.addEventListener('click', () => {
+        openFzLeadModal({ kind: 'buy', item: PRICES[0][0], price: PRICES[0][1] });
+      });
+      root.querySelector('#fz-visit')?.addEventListener('click', () => openFzLeadModal({ kind: 'visit' }));
+      root.querySelector('#fz-visit2')?.addEventListener('click', () => openFzLeadModal({ kind: 'visit' }));
+
       root.querySelector('#fz-share')?.addEventListener('click', async () => {
         try {
           const m = await import('./share.js');

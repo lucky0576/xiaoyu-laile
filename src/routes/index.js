@@ -30,6 +30,7 @@ import registerAmbassadorRoutes from './ambassador.js';
 import registerKfqRoutes from './kfq.js';
 import registerShortVideoProfileRoutes from './short-video-profile.js';
 import registerAdsRoutes from './ads.js';
+import registerFuzeyuanRoutes from './fuzeyuan.js';
 
 export default function registerRoutes(app) {
   registerCoreRoutes(app);
@@ -61,5 +62,6 @@ export default function registerRoutes(app) {
   registerShortVideoProfileRoutes(app);
   registerMpRoutes(app);
   registerAdsRoutes(app);
+  registerFuzeyuanRoutes(app);
   return app;
 }
