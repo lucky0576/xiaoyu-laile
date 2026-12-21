@@ -4669,3 +4669,12 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .fz-grid3 { grid-template-columns: 1fr; }
   .fz-videos, .fz-brochure, .fz-services { grid-template-columns: 1fr; }
 }
+
+.fz-chip-free { background: #dff3ea; color: #14503a; border-color: #b9e3d2; font-weight: 700; }
+.fz-price { background: #fff; border: 1px solid #e6ebe8; border-radius: 14px; overflow: hidden; }
+.fz-price-head, .fz-price-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 16px; }
+.fz-price-head { background: #f2f7f4; font-size: 12px; font-weight: 700; color: #51625a; border-bottom: 1px solid #e6ebe8; }
+.fz-price-row { border-bottom: 1px solid #eef2ef; font-size: 14px; }
+.fz-price-row:last-child { border-bottom: 0; }
+.fz-price-n { color: #2f3b35; }
+.fz-price-v { color: #c2410c; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }

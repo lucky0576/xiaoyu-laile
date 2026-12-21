@@ -8,10 +8,10 @@
  * 页面结构：
  *   1. 头图：项目名 + 关键信息
  *   2. 项目简介（手册原文）
- *   3. 墓型规划（生态墓 / 精品墓 / 艺术设计墓）
+ *   3. 墓型规划（生态墓 / 精品墓 / 艺术设计墓）+ 价格表
  *   4. 园区环境（5 段宣传视频）
  *   5. 宣传手册（2 页原图）
- *   6. 园区服务（办公服务中心 / 景观叠水 / 景观入口 / 祭扫班车）
+ *   6. 园区服务（办公服务中心 / 景观叠水 / 景观入口 / 杭州市内免费接送 / 祭扫班车）
  *   7. 自驾路线
  *   8. 代理合作
  *   9. 联系方式与说明
@@ -32,6 +32,17 @@ const TOMBS = [
   { icon: '🎨', name: '艺术设计墓', desc: '园区艺术设计墓区，墓型、碑型与价格以园区正式方案为准。' },
 ];
 
+const PRICES = [
+  ['隆福苑 1–7 排', '45000'],
+  ['隆福苑 8–29 排', '47000'],
+  ['隆福苑 A 区 2 排、3 排', '47000'],
+  ['隆福苑 A 区 1 排', '62800'],
+  ['隆福苑 30–56 排', '62800'],
+  ['永福苑（全部）', '62800'],
+  ['三穴', '88800'],
+  ['单穴', '29800'],
+];
+
 const ROUTES = [
   ['杭州市区', '约 40 公里', '约 1 小时'],
   ['萧山市区', '约 30 公里', '约 30 分钟'],
@@ -43,6 +54,7 @@ const SERVICES = [
   ['🏢 办公服务中心', '园区设有办公服务中心，咨询、选位、办理手续可现场对接。'],
   ['💧 景观叠水', '园区入口及主轴设有景观叠水。'],
   ['🚪 景观入口', '园区设景观入口，车行、步行入园按园区指引通行。'],
+  ['🚗 杭州市内免费接送', '预约看园，杭州市内免费车接车送。'],
   ['🚌 祭扫班车服务', '清明、冬至至杭州市区有祭扫班车接送服务。'],
 ];
 
@@ -59,6 +71,7 @@ export function renderFuzeyuan(ctx) {
         <span class="fz-chip">萧诸富三地交界</span>
         <span class="fz-chip">距萧山城区 25 公里 · 30 分钟车程</span>
         <span class="fz-chip">西大山倚靠 · 永兴河环抱</span>
+        <span class="fz-chip fz-chip-free">🚗 杭州市内免费接送</span>
       </div>
       <div class="fz-hero-cta">
         <a class="btn btn-primary" href="#/contact-us?topic=agency&about=${APPLY_ABOUT}">🤝 申请代理合作</a>
@@ -87,6 +100,20 @@ export function renderFuzeyuan(ctx) {
         ).join('')}
       </div>
       <div class="fz-note">园区以「锦绣河上」「鱼跃龙门」为主题景观；墓型、碑型与价格以园区正式方案为准，欢迎预约现场看园。</div>
+    </div>
+
+    <div class="fz-sec">
+      <div class="fz-sec-t">💰 价格表</div>
+      <div class="fz-price">
+        <div class="fz-price-head"><span>墓区</span><span>价格（元）</span></div>
+        ${PRICES.map(
+          ([name, price]) => `<div class="fz-price-row">
+            <span class="fz-price-n">${ui.esc(name)}</span>
+            <span class="fz-price-v">¥ ${ui.esc(price)}</span>
+          </div>`,
+        ).join('')}
+      </div>
+      <div class="fz-note">以上为园区公示价格（单位：元）；具体位置、墓型与最终价格以园区现场确认为准。</div>
     </div>
 
     <div class="fz-sec">
@@ -162,6 +189,7 @@ export function renderFuzeyuan(ctx) {
       <div class="fz-sec-t">📍 联系我们</div>
       <div class="fz-card">
         <div class="fz-kv"><span class="k">联系地址</span><span class="v">萧山区河上镇大桥村大溪路 390 号</span></div>
+        <div class="fz-kv"><span class="k">看墓接送</span><span class="v">杭州市内免费接送（预约看园）</span></div>
         <div class="fz-kv"><span class="k">祭扫班车</span><span class="v">清明、冬至至杭州市区有祭扫班车接送服务</span></div>
         <div class="row gap8 mt12">
           <a class="btn btn-primary" href="#/contact-us?topic=agency&about=${ASK_ABOUT}">留言咨询 / 预约看园</a>
