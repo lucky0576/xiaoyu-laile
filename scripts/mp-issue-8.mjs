@@ -518,22 +518,110 @@ for (let p = 1; p <= 8; p += 1) {
   all.push(...items);
   if (items.length < 100) break;
 }
-const closing = all
-  .filter((x) => x.category === 'bidding')
-  .map((x) => ({ x, left: deadlineLeft(x) }))
-  .filter((r) => r.left != null && r.left >= 0 && r.left <= DAYS && !used.has(r.x.id) && !badTitle(r.x.title))
-  .sort((a, b) => a.left - b.left)
-  .slice(0, 4);
+/*
+ * 选题主规则（用户 2026-12-21）：
+ *   ① 以「新发的」为主 —— 当天发布的优先，按发布时间倒序
+ *   ② 当天不够，就补「以前没发过的」—— 仍然按发布时间倒序，不挑旧的凑数
+ *   ③ 发过的一律不再发（台账 used）
+ * 快截止的招投标仍然保留倒计时显示，但不再单独抢位。
+ */
+const pubOf = (x) => Date.parse(x.publishedAt || x.createdAt || '') || 0;
+const isAlive = (x) => {
+  const exp = Date.parse(x.expiresAt || '');
+  return !Number.isFinite(exp) || exp > Date.now();
+};
+const dayOf = (x) => String(x.publishedAt || x.createdAt || '').slice(0, 10);
+
+/*
+ * 同一批公告常出现「第 246 期 / 248 期 /…合同公告」这种同款连发，
+ * 8 篇里占 5 篇读者就烦了。这里做一个"归一化标题"用来去重：
+ *   · 去掉括号里的期数/编号
+ *   · 去掉末尾的公告类型
+ *   · 去掉数字与字母编号
+ */
+function normTitle(t) {
+  return String(t || '')
+    .replace(/[（(][^）)]{0,24}[）)]/g, '')
+    .replace(/(合同公告|成交公告|中标结果公告|中标公告|采购公告|招标公告|竞争性磋商公告|竞争性谈判公告|磋商公告|询价公告|竞价公告|更正公告|变更公告|候选人公示|结果公告|公示)/g, '')
+    .replace(/[0-9A-Za-z\-_]/g, '')
+    .replace(/\s+/g, '')
+    .trim();
+}
+
+/**
+ * 机会类优先：招标/采购/磋商/询价是「还能投」的；中标/成交/合同是「已经结束了」。
+ * 用户要的是找活，所以同类里先把还能投的排前面。
+ */
+function typeRank(x) {
+  /*
+   * 注意：招投标条目的 typeName 统一是「招标公告」，拿它判断没有区分度（踩过）。
+   * 只能看标题末尾的公告类型：正式公告里「合同公告/中标/成交」都是已经结束的，
+   * 对读者没有行动价值。
+   */
+  const t = String(x.title || '');
+  if (/(更正|变更公告|终止|废标|流标|澄清)/.test(t)) return 0;
+  if (/(合同公告|中标结果|中标公告|成交公告|成交结果|结果公告|候选人公示|验收)/.test(t)) return 1;
+  if (/(招标公告|采购公告|磋商|谈判|询价|竞价|比选|公开招标)/.test(t)) return 3;
+  return 2;
+}
+
+const pool = all.filter((x) => isAlive(x) && !used.has(x.id) && !badTitle(x.title));
+const seenId = new Set();
+const seenTitle = new Set();
+const rankedPool = [...pool]
+  // 先按「还能投 → 其他 → 已结束」排，同档内新的在前
+  .sort((a, b) => {
+    const d = typeRank(b) - typeRank(a);
+    return d !== 0 ? d : pubOf(b) - pubOf(a);
+  })
+  .filter((x) => {
+    if (seenId.has(x.id)) return false;
+    const t = normTitle(x.title);
+    if (t && seenTitle.has(t)) return false; // 同款公告（只差期数）只留一条
+    seenId.add(x.id);
+    if (t) seenTitle.add(t);
+    return true;
+  });
+
+const todayNew = rankedPool.filter((x) => dayOf(x) === date);
+const olderUnsent = rankedPool.filter((x) => dayOf(x) !== date);
+
+const chosen = [...todayNew, ...olderUnsent].slice(0, SLOTS);
+for (const x of chosen) {
+  const left = deadlineLeft(x);
+  picks.push({
+    kind: x.category === 'bidding' ? 'bidding' : 'delta',
+    item: x,
+    label: TITLE_PREFIX[x.category] || (x.categoryName || '信息'),
+    left: left != null && left >= 0 && left <= DAYS ? left : undefined,
+  });
+}
+if (todayNew.length) {
+  console.log(`  今日新发 ${todayNew.length} 条可用，本轮取 ${Math.min(todayNew.length, chosen.length)} 条`);
+}
+if (picks.length < SLOTS && olderUnsent.length) {
+  console.log(`  当日不足，补以前未发的 ${Math.min(olderUnsent.length, SLOTS - picks.length)} 条`);
+}
+// 不足时再用「快截止」补（这类即使不是今天发的，也值得提醒）
+const closing = picks.length < SLOTS
+  ? all
+    .filter((x) => x.category === 'bidding')
+    .map((x) => ({ x, left: deadlineLeft(x) }))
+    .filter((r) => r.left != null && r.left >= 0 && r.left <= DAYS && !used.has(r.x.id) && !badTitle(r.x.title))
+    .filter((r) => !picks.some((p) => p.item.id === r.x.id))
+    .sort((a, b) => a.left - b.left)
+    .slice(0, SLOTS - picks.length)
+  : [];
 for (const r of closing) picks.push({ kind: 'bidding', item: r.x, label: '招投标', left: r.left });
 
 // 2) 本月项目与合作：填到 6 篇
 const CATS = [['project', '项目'], ['invest', '招商投资'], ['trade', '供需'], ['event', '活动服务'], ['tech', '科技成果'], ['subsidy', '政策补贴']];
 for (const [cat, label] of CATS) {
-  if (picks.length >= 6) break;
+  if (picks.length >= SLOTS) break;
   const q = OWNER ? `&ownerId=${encodeURIComponent(OWNER)}` : '';
   const d = await getJson(`/api/listings?status=published&category=${cat}&sort=latest&pageSize=100&page=1${q}`);
   for (const x of (d && d.data && d.data.items) || []) {
-    if (picks.length >= 6) break;
+    if (picks.length >= SLOTS) break;
     if (!String(x.publishedAt || x.createdAt || '').startsWith(month)) continue;
     const exp = Date.parse(x.expiresAt || '');
     if (Number.isFinite(exp) && exp < Date.now()) continue;
