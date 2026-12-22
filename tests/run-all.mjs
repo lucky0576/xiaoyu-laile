@@ -25,6 +25,7 @@ const SUITES = [
   ['short-video-profile 个人AI人像设置', 'short-video-profile.test.mjs'],
   ['short-video-settings-api AI人像设置接口', 'short-video-settings-api.test.mjs'],
   ['ads-config     流量主广告位配置', 'ads-config.test.mjs'],
+  ['geo-channels   GEO 分发渠道清单', 'geo-channels.test.mjs'],
 ];
 
 let failedSuites = 0;

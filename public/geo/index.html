@@ -23,6 +23,7 @@
     <div class="nav" data-p="content">③ 内容生产</div>
     <div class="nav" data-p="board">④ 数据看板</div>
     <div class="nav" data-p="publish">⑤ 多平台发布</div>
+    <div class="nav" data-p="channels">⑥ 信源分发</div>
     <div style="margin:14px 10px 0;padding-top:12px;border-top:1px solid var(--line)">
       <a class="nav" href="./test.html" style="color:var(--dim)">↗ 测试页（演示）</a>
     </div>
@@ -211,6 +212,53 @@
       </div>
     </section>
 
+    <!-- ⑥ 信源分发 -->
+    <section class="page" id="p-channels">
+      <div class="card">
+        <div class="card-h"><h3>可发布平台清单</h3><span class="tag grey" id="ch-stats">—</span></div>
+        <p class="muted" style="margin-top:0">
+          GEO 的效果等于<b>内容被 AI 引用</b>。只发自己的站和公众号是自说自话，
+          必须把同一篇内容分发到「能被搜索引擎收录、而且常被 AI 拿来当答案来源」的站点。
+          <br>
+          <b>标记「待核验」的条目是按常识整理的，没实测过</b>——开通条件、审核尺度、能不能放外链都经常变，
+          注册前请自己点开看一眼。核验过的会标日期。
+        </p>
+        <div class="grid2">
+          <label class="f"><i>分类</i>
+            <select id="ch-cat"><option value="">全部</option></select>
+          </label>
+          <label class="f"><i>筛选</i>
+            <select id="ch-filter">
+              <option value="">全部</option>
+              <option value="free">只看免费</option>
+              <option value="api">只看能 API 自动发</option>
+              <option value="pending">只看待核验</option>
+              <option value="todo">只看还没注册的</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn ghost sm" id="ch-copy">复制「待注册清单」</button>
+          <span class="muted" id="ch-tip"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="ch-table"><div class="note info">加载中…</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>怎么用这张表</h3></div>
+        <ol style="margin:0;padding-left:20px;color:#4a5568;line-height:1.95">
+          <li><b>先做优先级 1 的三类</b>：自有阵地（官网 + 两个公众号，已自动化）→ 百科词条 → 问答（知乎）。AI 回答「某公司是做什么的」时，引用最多的就是这几处。</li>
+          <li><b>再铺自媒体</b>：百家号、头条号、搜狐号。同一篇原样发，改改标题更吃流量。这三个是百度/头条搜索的主要来源。</li>
+          <li><b>行业站要逐个谈</b>：北极星、中国环保在线这类垂直媒体，给编辑发邮件投稿，署名「通讯员」。收录好、可信度高，比买软文划算。</li>
+          <li><b>付费发稿最后考虑</b>：只在有真实新闻点（融资、签约、获奖）时用，硬广会被拒；垃圾站群的「便宜发稿」不要碰。</li>
+          <li><b>每条都要记链接</b>：发出去之后把 URL 记下来，季度复盘时才知道哪条被收录、哪条被 AI 引用了。</li>
+        </ol>
+      </div>
+    </section>
+
   </main>
 </div>
 
@@ -228,7 +276,7 @@ $('#logout').addEventListener('click', logout);
 $('#burger').addEventListener('click', () => $('#side').classList.toggle('open'));
 
 /* ------------------------ 路由 ------------------------ */
-const PAGES = ['kb', 'diag', 'content', 'board', 'publish'];
+const PAGES = ['kb', 'diag', 'content', 'board', 'publish', 'channels'];
 function go(p) {
   if (!PAGES.includes(p)) p = 'kb';
   $$('.page').forEach((el) => el.classList.toggle('on', el.id === 'p-' + p));
@@ -236,6 +284,7 @@ function go(p) {
   location.hash = '#' + p;
   if (p === 'board') loadBoard();
   if (p === 'diag') syncDiagForm();
+  if (p === 'channels') loadChannels();
 }
 $$('.side .nav[data-p]').forEach((el) => el.addEventListener('click', () => go(el.dataset.p)));
 go((location.hash || '#kb').slice(1));
@@ -606,6 +655,144 @@ $('#pb-push').addEventListener('click', (e) => {
   pushArticle($('#pb-account').value, '小鱼来了', '#pb-out', e.currentTarget);
 });
 $('#pb-tip').textContent = '与「内容生产」共用同一篇文章';
+
+/* ------------------------ ⑥ 信源分发 ------------------------ */
+/*
+ * 渠道状态存在本地（按账号隔离）：
+ *   todo 未注册 / reg 已注册 / done 已发布
+ * 不落服务端是因为它属于「执行进度」，谁维护谁负责，避免多人互相覆盖。
+ */
+const CH_STATUS_KEY = 'geo_chan_' + (me.id || 'anon');
+const CH_STATUS = { todo: '未注册', reg: '已注册', done: '已发布' };
+
+function loadChanStatus() {
+  try { return JSON.parse(localStorage.getItem(CH_STATUS_KEY) || '{}'); } catch { return {}; }
+}
+function saveChanStatus(s) {
+  try { localStorage.setItem(CH_STATUS_KEY, JSON.stringify(s)); } catch { /* 忽略 */ }
+}
+
+let chData = null;
+
+async function loadChannels() {
+  if (chData) { renderChannels(); return; }
+  const box = $('#ch-table');
+  if (box) box.innerHTML = '<div class="note info">加载渠道清单…</div>';
+  try {
+    // api() 已经剥掉外层 { ok, data }，直接就是数据本体
+    chData = await api('/api/geo/channels');
+  } catch (err) {
+    if (box) {
+      box.innerHTML = `<div class="note warn">读不到渠道清单：${esc(err.message || '接口未部署')}<br>
+        这个接口是 <code>/api/geo/channels</code>，需要把服务器代码更新到最新版。</div>`;
+    }
+    return;
+  }
+
+  const catSel = $('#ch-cat');
+  if (catSel && catSel.options.length <= 1) {
+    for (const [k, v] of Object.entries(chData.cats || {})) {
+      catSel.insertAdjacentHTML('beforeend', `<option value="${esc(k)}">${esc(v.label)}</option>`);
+    }
+  }
+  const st = chData.stats || {};
+  const stEl = $('#ch-stats');
+  if (stEl) {
+    stEl.textContent = `共 ${st.total || 0} 个平台｜已核验 ${st.verified || 0}｜待核验 ${st.pending || 0}｜可 API ${st.auto || 0}｜免费 ${st.free || 0}`;
+  }
+  renderChannels();
+}
+
+function renderChannels() {
+  const box = $('#ch-table');
+  if (!box || !chData) return;
+  const cats = chData.cats || {};
+  const labels = chData.labels || {};
+  const status = loadChanStatus();
+  const cat = $('#ch-cat') ? $('#ch-cat').value : '';
+  const filter = $('#ch-filter') ? $('#ch-filter').value : '';
+
+  let list = (chData.channels || []).slice();
+  if (cat) list = list.filter((c) => c.cat === cat);
+  if (filter === 'free') list = list.filter((c) => String(c.cost).includes('免费'));
+  if (filter === 'api') list = list.filter((c) => c.publish === 'api');
+  if (filter === 'pending') list = list.filter((c) => c.verified !== 'verified');
+  if (filter === 'todo') list = list.filter((c) => (status[c.id] || 'todo') === 'todo');
+  list.sort((a, b) => (a.priority || 9) - (b.priority || 9));
+
+  if (!list.length) {
+    box.innerHTML = '<div class="note info">这个筛选条件下没有平台。</div>';
+    return;
+  }
+
+  const rows = list
+    .map((c) => {
+      const s = status[c.id] || 'todo';
+      const verifiedTag = c.verified === 'verified'
+        ? `<span class="tag ok">已核验${c.verifiedAt ? ' ' + esc(c.verifiedAt) : ''}</span>`
+        : '<span class="tag warn">待核验</span>';
+      const linkTag = c.link === 'yes'
+        ? '<span class="tag ok">可以</span>'
+        : c.link === 'no' ? '<span class="tag bad">不行</span>' : '<span class="tag warn">受限</span>';
+      const pubTag = c.publish === 'api'
+        ? '<span class="tag ok">API</span>'
+        : c.publish === 'auto' ? '<span class="tag warn">半自动</span>' : '<span class="tag grey">人工</span>';
+      const idxTag = c.index === 'high'
+        ? '<span class="tag ok">高</span>'
+        : c.index === 'mid' ? '<span class="tag warn">中</span>' : '<span class="tag grey">低</span>';
+      return `<tr data-ch="${esc(c.id)}">
+        <td><b>${esc(c.name)}</b><br><span class="muted" style="font-size:12px">${esc((cats[c.cat] || {}).label || c.cat)}</span></td>
+        <td style="font-size:13px">${esc(c.register || '')}</td>
+        <td style="font-size:13px">${esc(c.cost || '')}</td>
+        <td style="font-size:13px">${linkTag}</td>
+        <td style="font-size:13px">${pubTag}</td>
+        <td style="font-size:13px">${idxTag}</td>
+        <td style="font-size:13px">${verifiedTag}</td>
+        <td>
+          <select class="ch-st" data-id="${esc(c.id)}" style="font-size:13px;padding:3px 6px">
+            ${Object.entries(CH_STATUS).map(([k, v]) => `<option value="${k}"${k === s ? ' selected' : ''}>${v}</option>`).join('')}
+          </select>
+        </td>
+        <td style="font-size:12.5px;color:#5a6573">${esc(c.note || '')}</td>
+      </tr>`;
+    })
+    .join('');
+
+  box.innerHTML = `<table>
+    <thead><tr>
+      <th>平台</th><th>开通条件</th><th>费用</th><th>正文外链</th>
+      <th>发布方式</th><th>AI/搜索收录</th><th>核验</th><th>我的进度</th><th>备注</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+
+  box.querySelectorAll('.ch-st').forEach((sel) => {
+    sel.addEventListener('change', () => {
+      const st2 = loadChanStatus();
+      st2[sel.dataset.id] = sel.value;
+      saveChanStatus(st2);
+      toast(`已标记为「${CH_STATUS[sel.value]}」`, 'ok');
+    });
+  });
+}
+
+$('#ch-cat')?.addEventListener('change', renderChannels);
+$('#ch-filter')?.addEventListener('change', renderChannels);
+$('#ch-copy')?.addEventListener('click', async () => {
+  const status = loadChanStatus();
+  const todo = (chData?.channels || [])
+    .filter((c) => (status[c.id] || 'todo') === 'todo')
+    .sort((a, b) => (a.priority || 9) - (b.priority || 9))
+    .map((c, i) => `${i + 1}. ${c.name}｜${c.register || ''}｜${c.cost}｜${c.publish === 'api' ? '可API' : '人工'}`);
+  if (!todo.length) { toast('没有待注册的平台', 'warn'); return; }
+  const text = `GEO 待注册平台清单（${todo.length} 个，按优先级）\n\n${todo.join('\n')}\n`;
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(`已复制 ${todo.length} 个待注册平台`, 'ok');
+  } catch {
+    toast('复制失败，请手动选择表格内容', 'err');
+  }
+});
 </script>
 </body>
 </html>
