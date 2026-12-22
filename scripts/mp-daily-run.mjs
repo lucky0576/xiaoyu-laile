@@ -37,6 +37,14 @@ const arg = (n, d = '') => {
 const todayCn = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const date = arg('date') || todayCn;
 const account = arg('account', 'sub');
+/*
+ * --tag：产物后缀，用来区分两个号。
+ *   订阅号（每天）：data/mp-8/<date>
+ *   服务号（每周一）：data/mp-8/<date>-service
+ * 两个号共用同一份台账，所以内容天然不重复。
+ */
+const tag = arg('tag', account === 'service' ? 'service' : '');
+const outName = tag ? `${date}-${tag}` : date;
 const force = has('force');
 const packOnly = has('pack-only');
 const localOnly = has('local');
@@ -52,13 +60,14 @@ function banner(t) {
 
 /* ------------------------- ① 出稿 ------------------------- */
 banner(`① 出稿（${date}）`);
-const outDir = path.join(ROOT, 'data', 'mp-8', date);
+const outDir = path.join(ROOT, 'data', 'mp-8', outName);
 const exists = await fs.access(path.join(outDir, 'articles.json')).then(() => true).catch(() => false);
 
 if (exists && !force) {
   console.log('已存在当天稿件，跳过生成（要重出加 --force）');
 } else {
-  const genArgs = [path.join(ROOT, 'scripts', 'mp-issue-8.mjs'), `--date=${date}`];
+const genArgs = [path.join(ROOT, 'scripts', 'mp-issue-8.mjs'), `--date=${date}`];
+if (tag) genArgs.push(`--tag=${tag}`);
   if (force || exists) genArgs.push('--force');
   const { stdout } = await run(genArgs);
   const tail = stdout.trim().split('\n').slice(-10).join('\n');
@@ -76,7 +85,7 @@ if (!packOnly) {
   try {
     const { stdout } = await run([
       path.join(ROOT, 'scripts', 'mp-push-8.mjs'),
-      `--dir=data/mp-8/${date}`, `--account=${account}`,
+      `--dir=data/mp-8/${outName}`, `--account=${account}`,
     ]);
     console.log(stdout.trim().split('\n').slice(-4).join('\n'));
     pushedLocally = stdout.includes('草稿已建');
@@ -102,7 +111,7 @@ await fs.copyFile(path.join(outDir, 'articles.json'), path.join(stage, 'bundle',
 await fs.cp(path.join(outDir, 'images'), path.join(stage, 'bundle', 'images'), { recursive: true });
 await fs.copyFile(path.join(ROOT, 'scripts', 'mp-draft-push-server.mjs'), path.join(stage, 'mp-draft-push-server.mjs'));
 
-const tarball = path.join(ROOT, `draft-8-server-${date}.tar.gz`);
+const tarball = path.join(ROOT, `draft-8-server-${outName}.tar.gz`);
 await fs.rm(tarball, { force: true });
 await execFileAsync('tar', ['-czf', tarball, '-C', stage, '.'], { maxBuffer: 4e6 });
 const size = (await fs.stat(tarball)).size;
@@ -112,7 +121,7 @@ await fs.rm(stage, { recursive: true, force: true });
 /* ------------------------- ④ 服务器推送 ------------------------- */
 banner('④ 推送');
 const sshTarget = `${SSH_USER}@${HOST}`;
-const remoteDir = `/tmp/draft-${date}`;
+const remoteDir = `/tmp/draft-${outName}`;
 const remoteCmd = `mkdir -p ${remoteDir} && tar xzf /tmp/${path.basename(tarball)} -C ${remoteDir} && cd /opt/xiaoyu-laile && node ${remoteDir}/mp-draft-push-server.mjs --bundle=${remoteDir}/bundle --account=${account}`;
 
 async function sshWorks() {

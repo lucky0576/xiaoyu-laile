@@ -39,6 +39,15 @@ const DRY = argv.includes('--dry');
 const FORCE = argv.includes('--force');
 const todayCn = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const date = arg('date') || todayCn;
+/*
+ * --tag：输出目录后缀。
+ * 服务号（每周一期）和订阅号（每天一期）共用同一套选品与台账，
+ * 但产物要分开放，否则后出的会覆盖前出的。
+ *   data/mp-8/2026-12-22            订阅号
+ *   data/mp-8/2026-12-22-service    服务号
+ */
+const tag = arg('tag');
+const outName = tag ? `${date}-${tag}` : date;
 const month = date.slice(0, 7);
 const DAYS = Number(arg('days') || 7);
 const OWNER = arg('owner') || '';
@@ -731,6 +740,9 @@ if (picks.length < SLOTS) {
 
   for (const members of mergeCandidates) {
     if (picks.length >= SLOTS) break;
+    // 招投标配额同样适用（用户 2026-12-23：每天不超过 4 篇）
+    if (members[0].category === 'bidding'
+      && picks.filter((p) => p.bidding).length >= MAX_BID) continue;
     const list = members.slice(0, GROUP_MAX_MEMBERS);
     picks.push({
       kind: 'group',
@@ -739,6 +751,7 @@ if (picks.length < SLOTS) {
       moreCount: members.length - list.length,
       theme: themeOf(list[0].title).slice(0, 26),
       label: '招投标',
+      bidding: members[0].category === 'bidding',
     });
     console.log(`  [合并] ${members.length} 条同批公告 → 1 篇汇总`);
   }
@@ -811,7 +824,7 @@ if (!picks.length) {
 }
 
 /* ---------------------------- 图片 ---------------------------- */
-const outDir = path.join(ROOT, 'data', 'mp-8', date);
+const outDir = path.join(ROOT, 'data', 'mp-8', outName);
 const imgDir = path.join(outDir, 'images');
 
 async function makeCard(title, tag, kicker) {
