@@ -12,7 +12,9 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node scripts/seed.js",
-    "test": "node tests/run-all.mjs"
+    "test": "node tests/run-all.mjs",
+    "mp:daily": "node scripts/mp-daily-run.mjs",
+    "mp:push-remote": "node scripts/mp-daily-run.mjs --remote"
   },
   "keywords": [
     "ai",
