@@ -790,6 +790,20 @@ export async function renderHome(ctx, query) {
     <div class="zhongjia-bar-art" aria-hidden="true"><b>福泽园</b><i>代理项目</i></div>
   </a>`;
 
+  /* 代理项目专题横条（2026-12-22 新增）：一页看全 强脑科技 / 福泽园 / 中甲AI / 360GEO */
+  const agencyBarHtml = `<a class="brainco-bar agency-bar" href="#/agency">
+    <div class="brainco-bar-left">
+      <div class="brainco-bar-badge">🤝 代理项目专题</div>
+      <div class="brainco-bar-t">强脑科技 · 福泽园公墓 · 中甲AI · 360GEO</div>
+      <div class="brainco-bar-d">一个入口看全：战略合作伙伴 / 代理项目 / 产教培训 / GEO 推广</div>
+      <div class="brainco-bar-chips">
+        <span>强脑科技</span><span>福泽园公墓</span><span>中甲AI 培训</span><span>360GEO</span>
+      </div>
+      <div class="brainco-bar-cta">进入代理项目专题 ›</div>
+    </div>
+    <div class="zhongjia-bar-art" aria-hidden="true"><b>代理项目</b><i>专题</i></div>
+  </a>`;
+
   const braincoBarHtml = `<a class="brainco-bar" href="#/brainco">
     <div class="brainco-bar-left">
       <div class="brainco-bar-badge">🤝 战略合作伙伴 · BrainCo 强脑科技</div>
@@ -852,6 +866,7 @@ export async function renderHome(ctx, query) {
     zhongjia: zhongjiaBarHtml,
     tajian: tajianBarHtml,
     fuzeyuan: fuzeyuanBarHtml,
+    agency: agencyBarHtml,
     projects: projectBarHtml,
     bidding: biddingBarHtml,
     opc: opcBarHtml,
@@ -870,7 +885,7 @@ export async function renderHome(ctx, query) {
      * 所以 latest 排第一就等于「紧跟在 AI 搜索下面」。
      */
     'latest',
-    'publish', 'grid', 'brainco', 'zhongjia', 'topic', 'tajian', 'fuzeyuan', 'events', 'projects', 'bidding', 'ecom', 'opc',
+    'publish', 'grid', 'brainco', 'zhongjia', 'topic', 'tajian', 'fuzeyuan', 'agency', 'events', 'projects', 'bidding', 'ecom', 'opc',
     'promos', 'rec', 'industries', 'cases', 'stats',
   ];
   const order = (homeLayoutOrder && homeLayoutOrder.length ? homeLayoutOrder : DEFAULT_ORDER).filter(
@@ -882,6 +897,12 @@ export async function renderHome(ctx, query) {
     const ti = order.indexOf('tajian');
     const at = ti >= 0 ? ti + 1 : (order.indexOf('events') >= 0 ? order.indexOf('events') : order.length);
     order.splice(at, 0, 'fuzeyuan');
+  }
+  /* 代理项目专题横栏：老的自定义排序里没有它 → 插在福泽园后面 */
+  if (!order.includes('agency')) {
+    const fi = order.indexOf('fuzeyuan');
+    const at = fi >= 0 ? fi + 1 : (order.indexOf('events') >= 0 ? order.indexOf('events') : order.length);
+    order.splice(at, 0, 'agency');
   }
   if (!order.includes('bidding')) {
     const pi = order.indexOf('projects');
