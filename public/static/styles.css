@@ -4727,3 +4727,14 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .fz-tomb-circle .fz-tomb-n { font-size: 12.5px; font-weight: 700; color: #14503a; margin-top: 2px; white-space: nowrap; }
 .fz-tombs .fz-tomb-d { font-size: 11.5px; color: #6c7a73; line-height: 1.55; margin-top: 8px; text-align: center; }
 @media (max-width: 380px) { .fz-tomb-circle { width: 84px; height: 84px; } .fz-tomb-circle .fz-tomb-n { font-size: 11.5px; } }
+
+/* 墓园报价对比表 */
+.fz-cmp-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #e6ebe8; border-radius: 14px; background: #fff; }
+.fz-cmp { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 12px; line-height: 1.6; }
+.fz-cmp th { background: #f2f7f4; color: #51625a; font-weight: 700; text-align: left; padding: 9px 10px; border-bottom: 1px solid #e6ebe8; white-space: nowrap; }
+.fz-cmp td { padding: 9px 10px; border-bottom: 1px solid #eef2ef; color: #33413b; vertical-align: top; }
+.fz-cmp tbody tr:last-child td { border-bottom: 0; }
+.fz-cmp td:first-child { position: sticky; left: 0; background: #fff; z-index: 1; white-space: nowrap; }
+.fz-cmp-me td { background: #fff8e6; }
+.fz-cmp-me td:first-child { background: #fff8e6; }
+.fz-cmp-me td:first-child b { color: #b45309; }
