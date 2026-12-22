@@ -156,6 +156,7 @@ const viewsCard = lazyView(() => import('./views-card.js'));
 const viewsOpc = lazyView(() => import('./views-opc.js'));
 const viewsTajian = lazyView(() => import('./views-tajian.js'));
 const viewsFuzeyuan = lazyView(() => import('./views-fuzeyuan.js'));
+const viewsAgency = lazyView(() => import('./views-agency.js'));
 const viewsAdminFuzeyuan = lazyView(() => import('./views-admin-fuzeyuan.js'));
 const viewsTajianPartner = lazyView(() => import('./views-tajian-partner.js'));
 const viewsAdminTajianPartners = lazyView(() => import('./views-admin-tajian-partners.js'));
@@ -564,6 +565,8 @@ async function resolveView({ segs, query }) {
       return viewsTajian.renderTajian(ctx, query);
     case 'fuzeyuan':
       return viewsFuzeyuan.renderFuzeyuan(ctx, query);
+    case 'agency':
+      return viewsAgency.renderAgency(ctx, query);
     case 'admin-fuzeyuan':
       return viewsAdminFuzeyuan.renderAdminFuzeyuan(ctx, query);
     case 'estate':

@@ -301,6 +301,7 @@ export async function renderHome(ctx, query) {
     { t: '创业服务', d: '创业补贴 · 辅导 · OPC · 赛事', art: '🚀', href: '#/startup', i: 9 },
     { t: '场景广场交易', d: '杭州 AI+X 官方场景 · 供需对接', art: '🎯', href: '#/hangzhou', i: 10 },
     { t: 'GEO 推广', d: '产品推广让客户找你', art: '🤖', href: '#/geo', i: 11 },
+    { t: '代理项目', d: '强脑科技 · 福泽园 · 中甲AI · 360GEO', art: '🤝', href: '#/agency', i: 15 },
     { t: 'AI 培训', d: '中甲AI 机构合作 · 浙大 OPC 研修班', art: '🎓', href: '#/training', i: 12 },
     { t: '入驻大厂', d: '供应商准入条件 · 材料 · 入口', art: '🏢', href: '#/suppliers', i: 13 },
     /*
