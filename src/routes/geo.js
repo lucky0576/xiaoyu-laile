@@ -19,6 +19,7 @@ import { httpError } from '../http/app.js';
 import db, { newId } from '../store/db.js';
 import { data, fail, str, list, mustAuth, rateLimit, queryOf } from './_util.js';
 import geoProbe from '../services/geo-probe.js';
+import { CHANNEL_CATS, GEO_CHANNELS, LINK_LABEL, INDEX_LABEL, PUBLISH_LABEL, channelStats } from '../data/geo-channels.js';
 import {
   GEO_META, GEO_TREND, SHELF_EVOLUTION, GEO_GAPS, GEO_CAPABILITY,
   GEO_PACKAGES, GEO_STEPS, GEO_CASES, GEO_PRINCIPLES, GEO_RISKS,
@@ -63,6 +64,20 @@ export default function registerGeoRoutes(app) {
       asset: GEO_ASSET,
       sell: GEO_SELL,
       faq: GEO_FAQ,
+    });
+  });
+
+  /**
+   * 分发渠道清单（公开只读）
+   * GEO 的效果取决于「内容被 AI 引用」，所以要先把可发布平台摸清。
+   * 这份数据是**按常识整理 + 逐条待核验**的，页面要如实显示 verified 状态。
+   */
+  app.get('/api/geo/channels', (req, res) => {
+    return data(res, {
+      channels: GEO_CHANNELS,
+      cats: CHANNEL_CATS,
+      labels: { link: LINK_LABEL, index: INDEX_LABEL, publish: PUBLISH_LABEL },
+      stats: channelStats(),
     });
   });
 
