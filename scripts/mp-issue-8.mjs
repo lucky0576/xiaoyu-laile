@@ -598,74 +598,117 @@ const todayNew = rankedPool.filter((x) => dayOf(x) === date);
 const olderUnsent = rankedPool.filter((x) => dayOf(x) !== date);
 
 /*
- * 把「差不多的」合并成一篇（用户 2026-12-21）：
- *   同款公告（只差期数/编号）、同一采购人的同批采购、同一主题的多条，
- *   合成一篇「汇总」，里面逐条列出具体内容 + 各自的详情链接。
- *   其余各不相同的，仍然一条一篇。
+ * 选题规则（用户 2026-12-23）：
+ *   ① 招投标每天**最多 MAX_BID 篇**（默认 4）——「不能超过 4 篇」
+ *   ② 其余名额给其他分类（项目/招商/供需/活动/科技/政策/赛事/资讯）
+ *       ——「其他也要发布的」
+ *   ③ 未发过的招投标要**整合分类**：
+ *      · 同主题（标题归一化后相同）≥2 条 → 合成一篇汇总
+ *      · 同地区的散条 ≥4 条 → 合成一篇「【地区】招投标汇总」
+ *   ④ 新发的优先，不够补以前没发过的；发过的（台账）一律不发
  */
-const GROUP_THEME_MIN = 6;     // 共同主题至少几个字才算「差不多」
-const GROUP_MAX_MEMBERS = 6;   // 一篇汇总最多列几条，多了用阅读原文兜
-const SCAN = Math.min(40, rankedPool.length);
-
+const MAX_BID = Math.max(0, Number(arg('max-bid') || 4));
+const GROUP_MAX_MEMBERS = 10;   // 地区汇总篇幅大，多列几条
+const SCAN = Math.min(200, rankedPool.length);
 const ordered = [...todayNew, ...olderUnsent].slice(0, SCAN);
-const groupMap = new Map();
-for (const x of ordered) {
-  // 分组键：归一化标题的前若干字（已去掉期数/公告类型/编号）
-  const key = (normTitle(x.title) || x.id).slice(0, 16);
-  if (!groupMap.has(key)) groupMap.set(key, []);
-  groupMap.get(key).push(x);
-}
-// 组排序：先按「组内最高类型优先级」（还能投的在前），同档再按最新时间
-const groupList = [...groupMap.values()].sort((a, b) => {
-  // 先看谁更新（以新发为主），同一时刻再看类型
-  const ta = Math.max(...a.map(pubOf));
-  const tb = Math.max(...b.map(pubOf));
-  if (ta !== tb) return tb - ta;
-  return Math.max(...b.map(typeRank)) - Math.max(...a.map(typeRank));
-});
+const isBidding = (x) => x.category === 'bidding';
 
-for (const members of groupList) {
-  if (picks.length >= SLOTS) break;
-  if (members.length >= 2) {
-    const list = members.slice(0, GROUP_MAX_MEMBERS);
-    const theme = themeOf(members[0].title).slice(0, 26);
-    picks.push({
-      kind: 'group',
-      item: members[0],
-      members: list,
-      moreCount: members.length - list.length,
-      theme,
-      label: '招投标',
-      left: undefined,
-    });
-  } else {
-    const x = members[0];
-    const left = deadlineLeft(x);
-    picks.push({
-      kind: x.category === 'bidding' ? 'bidding' : 'delta',
-      item: x,
-      label: TITLE_PREFIX[x.category] || (x.categoryName || '信息'),
-      left: left != null && left >= 0 && left <= DAYS ? left : undefined,
-    });
+/** 按「同主题」分组（归一化标题前 16 字） */
+function groupByTopic(list) {
+  const m = new Map();
+  for (const x of list) {
+    const key = (normTitle(x.title) || x.id).slice(0, 16);
+    if (!m.has(key)) m.set(key, []);
+    m.get(key).push(x);
   }
+  return [...m.values()];
 }
-if (todayNew.length) {
-  console.log(`  今日新发 ${todayNew.length} 条可用`);
+
+/** 同地区的零散招投标，凑够 min 条合并成一篇（这就是「整合分类」） */
+function groupByCity(list, min = 4) {
+  const m = new Map();
+  for (const x of list) {
+    const key = cityOf(x) || '其他地区';
+    if (!m.has(key)) m.set(key, []);
+    m.get(key).push(x);
+  }
+  return [...m.entries()].filter(([, v]) => v.length >= min).map(([city, v]) => ({ city, members: v }));
 }
-if (picks.length < SLOTS && olderUnsent.length) {
-  console.log(`  当日不足，补以前未发的 ${Math.min(olderUnsent.length, SLOTS - picks.length)} 条`);
+
+function toCandidate(members, themeOverride) {
+  const first = members[0];
+  if (members.length >= 2) {
+    return {
+      kind: 'group',
+      item: first,
+      members: members.slice(0, GROUP_MAX_MEMBERS),
+      moreCount: Math.max(0, members.length - GROUP_MAX_MEMBERS),
+      theme: (themeOverride || themeOf(first.title)).slice(0, 26),
+      label: TITLE_PREFIX[first.category] || '信息',
+      bidding: isBidding(first),
+      at: Math.max(...members.map(pubOf)),
+      rank: Math.max(...members.map(typeRank)),
+    };
+  }
+  const left = deadlineLeft(first);
+  return {
+    kind: isBidding(first) ? 'bidding' : 'delta',
+    item: first,
+    label: TITLE_PREFIX[first.category] || (first.categoryName || '信息'),
+    left: left != null && left >= 0 && left <= DAYS ? left : undefined,
+    bidding: isBidding(first),
+    at: pubOf(first),
+    rank: typeRank(first),
+  };
 }
-// 不足时再用「快截止」补（这类即使不是今天发的，也值得提醒）
-const closing = picks.length < SLOTS
-  ? all
-    .filter((x) => x.category === 'bidding')
+
+/* 招投标：先按同主题合并，再把「同地区零散条」并成地区汇总，剩余单发 */
+const bidAll = ordered.filter(isBidding);
+const bidCands = [];
+const claimed = new Set();
+for (const cityGroup of groupByCity(bidAll, 4).sort((a, b) => b.members.length - a.members.length)) {
+  if (cityGroup.members.length < 4) continue;
+  for (const x of cityGroup.members) claimed.add(x.id);
+  bidCands.push(toCandidate(cityGroup.members, `${cityGroup.city} · 本月招投标汇总`));
+}
+for (const topic of groupByTopic(bidAll)) {
+  const rest = topic.filter((x) => !claimed.has(x.id));
+  if (!rest.length) continue;
+  for (const x of rest) claimed.add(x.id);
+  bidCands.push(toCandidate(rest));
+}
+
+/* 其他分类：同主题 ≥2 条才合并，否则单发 */
+const nonBidCands = groupByTopic(ordered.filter((x) => !isBidding(x))).map((g) => toCandidate(g));
+
+const candidates = [...bidCands, ...nonBidCands]
+  .sort((a, b) => (b.at !== a.at ? b.at - a.at : b.rank - a.rank));
+
+/* 装配：其他分类优先占位，招投标严格压在 MAX_BID 以内 */
+for (const c of candidates) {
+  if (picks.length >= SLOTS) break;
+  if (c.bidding) {
+    const bidCount = picks.filter((p) => p.bidding).length;
+    if (bidCount >= MAX_BID) continue;          // 招投标到额度就跳过
+  }
+  picks.push(c);
+}
+// 名额没用满，且招投标还有额度 → 用「快截止」补（这类即使不是今天发的也值得提醒）
+if (picks.length < SLOTS) {
+  const bidCount = picks.filter((p) => p.bidding).length;
+  const room = Math.min(SLOTS - picks.length, Math.max(0, MAX_BID - bidCount));
+  const pickedIds = new Set(picks.flatMap((p) => (p.members || [p.item]).map((x) => x.id)));
+  const closing = all
+    .filter((x) => isBidding(x))
     .map((x) => ({ x, left: deadlineLeft(x) }))
-    .filter((r) => r.left != null && r.left >= 0 && r.left <= DAYS && !used.has(r.x.id) && !badTitle(r.x.title))
-    .filter((r) => !picks.some((p) => p.item.id === r.x.id))
+    .filter((r) => r.left != null && r.left >= 0 && r.left <= DAYS
+      && !used.has(r.x.id) && !badTitle(r.x.title) && !pickedIds.has(r.x.id))
     .sort((a, b) => a.left - b.left)
-    .slice(0, SLOTS - picks.length)
-  : [];
-for (const r of closing) picks.push({ kind: 'bidding', item: r.x, label: '招投标', left: r.left });
+    .slice(0, room);
+  for (const r of closing) picks.push({ kind: 'bidding', item: r.x, label: '招投标', bidding: true, left: r.left, at: pubOf(r.x), rank: typeRank(r.x) });
+}
+console.log(`  今日新发 ${todayNew.length} 条可用｜候选 ${candidates.length} 篇（招投标 ${bidCands.length}，其他 ${nonBidCands.length}）`);
+console.log(`  已选 ${picks.length} 篇：招投标 ${picks.filter((p) => p.bidding).length} 篇（上限 ${MAX_BID}），其他 ${picks.filter((p) => !p.bidding).length} 篇`);
 
 /*
  * 最后一种补位：把「同批公告」合并成一篇汇总（用户 2026-12-21）。
