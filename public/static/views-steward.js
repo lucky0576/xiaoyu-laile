@@ -137,6 +137,18 @@ export async function renderSteward(ctx) {
       </div>
     </div>
 
+    <div class="card card-pad mt12" id="st-option-plan">
+      <div class="strong mb8">🎁 主理人期权奖励计划</div>
+      <div class="small muted" style="line-height:1.9">
+        · <b>适用对象</b>：通过审核并开通的<b>城市 / 行业 / 渠道主理人</b>（年费有效期内）。<br>
+        · <b>奖励形式</b>：公司<b>期权</b>，签订《期权授予协议》，通过持股平台 / 股权代持持有。<br>
+        · <b>授予方式</b>：<b>基础授予</b>（首次开通并完成首年考核）+ <b>贡献追加</b>（年度项目落地、客户签约、活动与内容贡献达标）。<br>
+        · <b>成熟安排</b>：<b>4 年成熟，满 1 年成熟 25%</b>，之后每满一年成熟 25%；退出时未成熟部分自动失效。<br>
+        · <b>名额赠送</b>：城市主理人赠送 2 个行业主理人名额 + 2 个渠道主理人名额；行业主理人赠送 2 个渠道主理人名额。<br>
+        · 具体额度、行权价格与条件以双方签署的《期权授予协议》为准；期权为长期激励，不构成固定薪资或收益承诺。
+      </div>
+    </div>
+
     <div class="card card-pad mt12">
       <div class="strong mb8">💳 关于年费</div>
       <div class="small muted" style="line-height:1.9">
