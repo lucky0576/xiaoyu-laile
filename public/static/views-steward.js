@@ -24,6 +24,7 @@ const KIND_META = [
     desc: '帮平台在你所在的城市组织活动、对接本地项目与资源。',
     need: ['本地人或有本地资源', '每月能组织 1 场活动', '能对接政府 / 园区 / 商协会'],
     gain: ['期权激励', '本市主理人独家身份', '本地活动优先推荐位', '本市项目线索优先对接', '活动收益分成', '赠送 2 个行业主理人名额 + 2 个渠道主理人名额'],
+    gift: '赠送 2 个行业主理人名额 + 2 个渠道主理人名额',
     field: 'city',
     placeholder: '你负责的城市，如：杭州 / 台州椒江',
     fieldLabel: '负责城市',
@@ -36,6 +37,7 @@ const KIND_META = [
     desc: '深耕一个行业，负责该行业的内容、专家与项目对接。',
     need: ['该行业 3 年以上经验', '能判断项目质量', '有行业人脉或专家资源'],
     gain: ['期权激励', '行业内容署名与曝光', '行业项目优先推送', '行业报告联合发布', '行业活动主讲席位', '赠送 2 个渠道主理人名额'],
+    gift: '赠送 2 个渠道主理人名额',
     field: 'industry',
     placeholder: '你深耕的行业，如：储能 / 光伏 / 新材料',
     fieldLabel: '负责行业',
@@ -171,7 +173,10 @@ export async function renderSteward(ctx) {
           </div>
           <button class="btn btn-sm btn-primary" data-apply="${k.id}" type="button">申请</button>
         </div>
-        <div class="st-fee">年费 <b>${money(fees[k.id] || 0)}</b> / 年</div>
+        <div class="st-fee-row">
+          <div class="st-fee">年费 <b>${money(fees[k.id] || 0)}</b> / 年</div>
+          ${k.gift ? `<div class="st-gift">🎁 ${ui.esc(k.gift)}</div>` : ''}
+        </div>
         <div class="st-card-desc">${ui.esc(k.desc)}</div>
         <div class="st-two-col">
           <div>
@@ -229,6 +234,7 @@ export async function renderSteward(ctx) {
             <button class="cbook-x" type="button" aria-label="关闭">✕</button>
           </div>
           <div class="st-form-fee">年费 <b>${money(fee)}</b> / 年 · 审核通过后支付</div>
+          ${k.gift ? `<div class="st-form-gift">🎁 ${ui.esc(k.gift)}</div>` : ''}
           <div class="cbook-fields">
             <label class="cbook-label">${ui.esc(k.fieldLabel)} <span class="cbook-req">*必填</span></label>
             <input class="input" id="st-field" maxlength="60" placeholder="${ui.esc(k.placeholder)}">
