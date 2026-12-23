@@ -178,7 +178,7 @@ export async function renderProvider(ctx, params) {
       <div class="st-entry-body">
         <div class="st-entry-t">成为主理人 · 城市 / 行业 / 渠道</div>
         <div class="st-entry-d">
-          不一定要有自己的公司 —— 有本地资源、行业判断或客户渠道，就能做主理人
+          不一定要有自己的公司 —— 有本地资源、行业判断或客户渠道，就能做主理人；三类主理人均享期权激励
         </div>
       </div>
       <div class="st-entry-go">去申请 ›</div>

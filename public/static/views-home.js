@@ -703,7 +703,7 @@ export async function renderHome(ctx, query) {
         <span class="pb-join-ico">🤝</span>
         <span class="pb-join-txt">
           <span class="pb-join-t">成为主理人</span>
-          <span class="pb-join-d">城市 / 行业 / 渠道，独家身份</span>
+          <span class="pb-join-d">城市 / 行业 / 渠道 · 独家身份 · 期权激励</span>
         </span>
         <span class="pb-join-go">›</span>
       </a>
