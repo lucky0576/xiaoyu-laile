@@ -51,8 +51,14 @@ const outName = tag ? `${date}-${tag}` : date;
 const month = date.slice(0, 7);
 const DAYS = Number(arg('days') || 7);
 const OWNER = arg('owner') || '';
+/*
+ * Python 运行器：Windows 上指向 DSH 自带的 python，Linux（服务器）上就是 python3。
+ * 用 XYL_PYTHON 可覆盖。
+ */
 const PY = process.env.XYL_PYTHON
-  || 'C:/Users/Administrator/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/python.exe';
+  || (process.platform === 'win32'
+    ? 'C:/Users/Administrator/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/python.exe'
+    : 'python3');
 
 /* ---------------------------- 小工具 ---------------------------- */
 const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
