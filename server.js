@@ -209,12 +209,7 @@ function startJobs() {
   setTimeout(biddingZjTick, 90_000);
   run('bidding-zj', biddingZjTick, 30 * 60_000);
 
-  // 新闻资讯：启动 90 秒后先抓一轮，之后每 3 小时刷新
-  setTimeout(() => {
-    newsSvc
-      .refresh({ maxPerSource: 4, maxTotal: 12 })
-      .catch((err) => console.warn('[job:news] 首次抓取失败:', err.message));
-  }, 90_000).unref?.();
+  // 新闻资讯：2026-12-23 起不再自动抓取外部新闻，只展示用户发布的资讯
 
   /* 杭州政策通：每天自动抓取 8 个政府官网的最新通知
    *   首页是服务端渲染，直接 GET 就能拿到通知列表（零依赖，不需要浏览器）。
@@ -264,12 +259,7 @@ function startJobs() {
     return {};
   }, 2 * 60 * 60_000);
 
-  run('news', () => {
-    newsSvc
-      .refresh({ maxPerSource: 5, maxTotal: 16 })
-      .catch((err) => console.warn('[job:news] 失败:', err.message));
-    return {};
-  }, 3 * 60 * 60_000);
+  // 新闻自动抓取已停用（2026-12-23）：新闻只展示用户发布的内容
   // 清理超过 2 小时没传完的分片会话，避免数据目录被残片占满。
   // run() 只处理同步返回值，所以这里自己把 Promise 的成败都兜住，
   // 否则会变成 unhandled rejection。

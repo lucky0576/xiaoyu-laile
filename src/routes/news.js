@@ -228,8 +228,8 @@ export default function registerNewsRoutes(app) {
 
   app.post('/api/admin/news/refresh', async (req, res) => {
     requireAdmin(req);
-    const r = await newsSvc.refresh({ maxPerSource: num(req.body?.maxPerSource, 6) || 6 });
-    return data(res, r);
+    // 2026-12-23 用户要求：新闻不再对外抓取，只展示用户发布的资讯
+    return fail(res, '新闻已停止外部抓取：当前只展示用户发布的资讯', 403, 'news_fetch_disabled');
   });
 
   /** 回收站 */
@@ -327,11 +327,8 @@ export default function registerNewsRoutes(app) {
 
   app.post('/api/admin/news/refetch', async (req, res) => {
     requireAdmin(req);
-    const limit = Math.min(15, Math.max(1, num(req.body?.limit, 8)));
-    const offset = Math.max(0, num(req.body?.offset, 0));
-    const force = Boolean(req.body?.force);
-    const r = await newsSvc.refetchBodies({ limit, offset, force });
-    return data(res, r);
+    // 2026-12-23 用户要求：新闻不再对外抓取
+    return fail(res, '新闻已停止外部抓取：当前只展示用户发布的资讯', 403, 'news_fetch_disabled');
   });
 
   /** 从回收站恢复 */

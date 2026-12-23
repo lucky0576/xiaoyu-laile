@@ -443,7 +443,7 @@ export async function pushDigest({ maxItems = 30, topN = 5, force = false } = {}
 
   const store = news();
   const pending = store
-    .find((n) => !n.pushedAt)
+    .find((n) => !n.pushedAt && n.fromUser === true)
     .sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')))
     .slice(0, maxItems);
 
@@ -508,8 +508,8 @@ export function newsPublic(n) {
 }
 
 export function listNews({ tag = '', q = '', page = 1, size = 20 } = {}) {
-  // 软删除的不出现在前台
-  let rows = news().all().filter((n) => !n.deletedAt);
+  // 软删除的不出现在前台；2026-12-23 用户要求：新闻不再对外抓取，只展示用户发布（fromUser）的资讯
+  let rows = news().all().filter((n) => !n.deletedAt && n.fromUser === true);
 
   if (tag) rows = rows.filter((n) => Array.isArray(n.tags) && n.tags.includes(tag));
   if (q) {
@@ -532,12 +532,13 @@ export function listNews({ tag = '', q = '', page = 1, size = 20 } = {}) {
 
 export function getNews(id) {
   const n = news().get(id);
-  if (!n || n.deletedAt) return null;
+  // 2026-12-23：外部抓取的旧资讯不再对外；只保留用户发布的
+  if (!n || n.deletedAt || n.fromUser !== true) return null;
   return n;
 }
 
 export function newsStats() {
-  const rows = news().all().filter((n) => !n.deletedAt);
+  const rows = news().all().filter((n) => !n.deletedAt && n.fromUser === true);
   const counts = {};
   for (const n of rows) {
     for (const t of n.tags || []) counts[t] = (counts[t] || 0) + 1;

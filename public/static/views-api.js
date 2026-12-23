@@ -278,7 +278,7 @@ export async function renderApiDoc() {
 
     <div class="tiny dim center mt16" style="padding-bottom:24px">
       运营主体：杭州硕鱼科技有限公司<br>
-      ICP 备案号：浙ICP备2026106644号-1
+      ICP 备案号：浙ICP备2026116570号
     </div>
   </div>`;
 

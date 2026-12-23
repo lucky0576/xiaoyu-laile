@@ -138,7 +138,7 @@ export async function renderNews(ctx, query = {}) {
     ? items.map(newsCard).join('')
     : `<div class="empty">${
         meta?.total === 0
-          ? '资讯还在路上 —— 后台每 3 小时抓取一次官方政策与行业媒体，稍后再来看看'
+          ? '还没有发布的资讯 —— 新闻现在只展示用户发布的内容，欢迎来发布'
           : '这个分类下暂时没有资讯'
       }</div>`;
 
@@ -152,7 +152,7 @@ export async function renderNews(ctx, query = {}) {
           <span class="news-hero-ico">📰</span>
           <span>新闻资讯</span>
         </div>
-        <div class="news-hero-d">自动抓取官方政策与行业媒体的最新动态，按你关注的行业分类</div>
+        <div class="news-hero-d">新闻现仅展示用户发布的产业资讯与动态，按你关注的行业分类</div>
         <form class="news-search" id="news-search-form">
           <input class="input" id="news-q" placeholder="搜标题关键词，或直接说想找什么，如 江浙沪储能政策" value="${ui.esc(q)}">
           <button class="btn btn-sm btn-primary" type="submit">搜索</button>
