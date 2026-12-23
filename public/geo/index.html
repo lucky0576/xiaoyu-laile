@@ -191,7 +191,18 @@
         </div>
         <div class="row" style="margin-bottom:12px">
           <button class="btn sm" id="ds-search">查询</button>
-          <button class="btn ghost sm" id="ds-export">导出全部分发包（Markdown）</button>
+          <select id="ds-export-platform" style="width:auto;min-width:160px">
+            <option value="">全部 8 个平台</option>
+            <option value="wechat">仅微信公众号</option>
+            <option value="toutiao">仅今日头条</option>
+            <option value="baijiahao">仅百家号</option>
+            <option value="zhihu">仅知乎</option>
+            <option value="sohu">仅搜狐号</option>
+            <option value="xiaohongshu">仅小红书</option>
+            <option value="douyin">仅抖音</option>
+            <option value="shipinhao">仅视频号</option>
+          </select>
+          <button class="btn ghost sm" id="ds-export">导出分发包（Markdown）</button>
           <span class="muted" id="ds-tip"></span>
         </div>
         <div id="ds-list"><div class="note info">加载中…</div></div>
@@ -954,52 +965,30 @@ $('#ds-next')?.addEventListener('click', () => {
   const pages = Math.max(1, Math.ceil(dsTotal / dsPageSize));
   if (dsPage < pages) { dsPage += 1; loadDistribution(); }
 });
-$('#ds-export')?.addEventListener('click', async (e) => {
-  const btn = e.currentTarget;
+$('#ds-export')?.addEventListener('click', () => {
   const tip = $('#ds-tip');
-  spinner(btn, true, '导出中…');
-  if (tip) tip.textContent = '正在生成全部内容 × 8 平台分发包…';
+  const qs = new URLSearchParams();
+  const type = $('#ds-type') ? $('#ds-type').value : '';
+  const q = $('#ds-q') ? $('#ds-q').value.trim() : '';
+  const platform = $('#ds-export-platform') ? $('#ds-export-platform').value : '';
+  if (type) qs.set('type', type);
+  if (q) qs.set('q', q);
+  if (platform) qs.set('platform', platform);
+  const href = '/api/distribution/export.md?' + qs.toString();
   try {
-    const qs = new URLSearchParams();
-    const type = $('#ds-type') ? $('#ds-type').value : '';
-    const q = $('#ds-q') ? $('#ds-q').value.trim() : '';
-    if (type) qs.set('type', type);
-    if (q) qs.set('q', q);
-    const d = await api('/api/distribution/export?' + qs.toString());
-    const lines = ['# 小鱼来了 · 多平台分发包', '', '> 生成时间：' + (d.generatedAt || ''), '> 内容 ' + (d.total || 0) + ' 条 × 平台 ' + ((d.platforms || []).length) + ' 个', ''];
-    (d.items || []).forEach((it, idx) => {
-      lines.push('## ' + (idx + 1) + '. [' + (it.typeLabel || it.type) + '] ' + it.title);
-      lines.push('- 来源：' + (it.sourceName || '') + ' · ' + String(it.publishedAt || '').slice(0, 10));
-      lines.push('- 原文：' + (it.sourceUrl || ''));
-      lines.push('');
-      for (const p of it.packs || []) {
-        lines.push('### ' + p.name + '（标题 ' + p.title.length + '/' + p.titleMax + '，正文 ' + (p.body || '').length + '/' + p.bodyMax + '）');
-        lines.push('');
-        lines.push('**标题**：' + p.title);
-        lines.push('');
-        lines.push('**正文**：');
-        lines.push('');
-        lines.push(p.body || '');
-        lines.push('');
-        if (p.tags && p.tags.length) { lines.push('**话题**：' + p.tags.join(' ')); lines.push(''); }
-        if (p.warnings && p.warnings.length) { lines.push('> ⚠️ ' + p.warnings.join('；')); lines.push(''); }
-      }
-    });
-    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = '小鱼来了-多平台分发包-' + new Date().toISOString().slice(0, 10) + '.md';
+    a.href = href;
+    a.download = '';
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-    if (tip) tip.textContent = '已导出 ' + (d.total || 0) + ' 条 × ' + ((d.platforms || []).length) + ' 个平台';
-    toast('分发包已下载', 'ok');
+    if (tip) tip.textContent = platform
+      ? '已开始下载该平台分发包（内容多时文件较大，浏览器会流式接收）'
+      : '已开始下载全部平台分发包（文件较大，浏览器会流式接收）';
+    toast('已开始导出', 'ok');
   } catch (err) {
     if (tip) tip.textContent = '';
     toast(err.message || '导出失败', 'err');
-  } finally {
-    spinner(btn, false);
   }
 });
 
