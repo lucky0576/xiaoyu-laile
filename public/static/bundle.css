@@ -4771,8 +4771,8 @@ html, body { max-width: 100%; overflow-x: hidden; }
 /* 主理人：年费旁边的「赠送名额」 */
 .st-fee-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .st-fee-row .st-fee { margin-top: 0; }
-.st-gift { font-size: 12.5px; font-weight: 800; color: #14503a; background: #e8f5ee; border: 1px solid #b8dcc9; border-radius: 9px; padding: 6px 10px; display: inline-block; }
-.st-form-gift { margin-top: 6px; padding: 7px 10px; border-radius: 9px; background: #e8f5ee; border: 1px solid #b8dcc9; color: #14503a; font-size: 12.5px; font-weight: 800; }
+.st-gift { font-size: 12px; font-weight: 800; color: #14503a; background: #e8f5ee; border: 1px solid #b8dcc9; border-radius: 9px; padding: 6px 8px; display: inline-block; }
+.st-form-gift { margin-top: 6px; padding: 7px 8px; border-radius: 9px; background: #e8f5ee; border: 1px solid #b8dcc9; color: #14503a; font-size: 12px; font-weight: 800; }
 
 /* ==== home.css ==== */
 /* ==========================================================================
