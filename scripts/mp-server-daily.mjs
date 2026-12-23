@@ -116,7 +116,14 @@ if (!force) {
 }
 
 /* ---------------- ② 出稿 ---------------- */
-const genArgs = [path.join(ROOT, 'scripts', 'mp-issue-8.mjs'), `--date=${date}`, '--force'];
+/*
+ * 两个号的定位不同（用户 2026-12-23）：
+ *   订阅号 = 追每天新增的项目 + 快到期的提醒
+ *   服务号 = 本周精选（近 7 天窗口），偏深度
+ * 所以这里按账号传对应的 profile，不要在 cron 里重复写。
+ */
+const profile = account === 'service' ? 'service' : 'sub';
+const genArgs = [path.join(ROOT, 'scripts', 'mp-issue-8.mjs'), `--date=${date}`, '--force', `--profile=${profile}`];
 if (tag) genArgs.push(`--tag=${tag}`);
 log('出稿：', genArgs.slice(1).join(' '));
 try {

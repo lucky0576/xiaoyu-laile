@@ -609,8 +609,30 @@ const rankedPool = [...pool]
   // 只按 id 去重；同款标题留给下面的「分组」去合并，否则会把同批公告删成一条
   .filter((x) => (seenId.has(x.id) ? false : (seenId.add(x.id), true)));
 
-const todayNew = rankedPool.filter((x) => dayOf(x) === date);
-const olderUnsent = rankedPool.filter((x) => dayOf(x) !== date);
+/*
+ * 两个号的定位不同（用户 2026-12-23）：
+ *   订阅号（sub）     = 追每天新增的项目 + 快到期的提醒  → 看「今天」
+ *   服务号（service） = 本周精选、深度汇总              → 看「近 7 天」
+ * 所以「新」的窗口由 profile 决定，而不是写死当天。
+ */
+const PROFILE = arg('profile', 'sub') === 'service' ? 'service' : 'sub';
+const NEW_WINDOW_DAYS = PROFILE === 'service' ? 7 : 0;   // 0 = 当天
+const newWindowFloor = Date.now() - NEW_WINDOW_DAYS * DAY;
+const isNewEnough = (x) => {
+  const at = pubOf(x);
+  if (Number.isFinite(at) && at >= newWindowFloor) return true;
+  return dayOf(x) === date;
+};
+
+const todayNew = rankedPool.filter((x) => isNewEnough(x));
+const olderUnsent = rankedPool.filter((x) => !isNewEnough(x));
+/** 快到期的：投标截止在 3 天内的招投标 —— 订阅号要单独提醒 */
+const EXPIRING_DAYS = Number(arg('expiring-days') || (PROFILE === 'service' ? 7 : 3));
+const expiringSoon = rankedPool
+  .filter((x) => x.category === 'bidding')
+  .map((x) => ({ x, left: deadlineLeft(x) }))
+  .filter((r) => r.left != null && r.left >= 0 && r.left <= EXPIRING_DAYS)
+  .sort((a, b) => a.left - b.left);
 
 /*
  * 选题规则（用户 2026-12-23）：
@@ -696,7 +718,37 @@ for (const topic of groupByTopic(bidAll)) {
 /* 其他分类：同主题 ≥2 条才合并，否则单发 */
 const nonBidCands = groupByTopic(ordered.filter((x) => !isBidding(x))).map((g) => toCandidate(g));
 
-const candidates = [...bidCands, ...nonBidCands]
+/*
+ * 订阅号专属：把「快到期的」单独做成一篇提醒，并排在最前面。
+ * 用户对订阅号的定位是「追每天新增的项目 + 快到期的提醒」，
+ * 所以截止提醒不是附注，而是一篇独立的文章。
+ */
+const expCands = [];
+if (PROFILE === 'sub' && expiringSoon.length) {
+  const members = expiringSoon.map((r) => r.x).slice(0, GROUP_MAX_MEMBERS);
+  const pickedAlready = new Set(picks.flatMap((p) => (p.members || [p.item]).map((x) => x.id)));
+  const fresh = members.filter((x) => !pickedAlready.has(x.id));
+  // 只有 1 条时不做「汇总」——单条自己就是一篇，硬套汇总反而更单薄
+  if (fresh.length >= 2) {
+    expCands.push({
+      kind: 'group',
+      item: fresh[0],
+      members: fresh,
+      moreCount: Math.max(0, expiringSoon.length - fresh.length),
+      theme: `${EXPIRING_DAYS} 天内截止提醒`,
+      label: '招投标',
+      bidding: true,
+      // 用一个大数把它排到最前（排序按 at 倒序）
+      at: Date.now() + 1e12,
+      rank: 9,
+    });
+    console.log(`  [提醒] ${EXPIRING_DAYS} 天内截止 ${expiringSoon.length} 条 → 单独成篇`);
+  } else if (fresh.length === 1) {
+    console.log(`  [提醒] ${EXPIRING_DAYS} 天内只有 1 条，不单独成篇（会作为普通招投标篇出现）`);
+  }
+}
+
+const candidates = [...expCands, ...bidCands, ...nonBidCands]
   .sort((a, b) => (b.at !== a.at ? b.at - a.at : b.rank - a.rank));
 
 /* 装配：其他分类优先占位，招投标严格压在 MAX_BID 以内 */
