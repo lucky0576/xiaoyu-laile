@@ -49,6 +49,15 @@ const force = has('force');
 const packOnly = has('pack-only');
 const localOnly = has('local');
 const remote = has('remote');
+/*
+ * --if-missing：幂等模式。先问服务器「今天这个号推过了吗」，
+ * 推过就什么都不做，没推才继续。
+ *
+ * 为什么需要：定时任务只在应用开着的时候才会执行。2026-12-23 的 09:30
+ * 那一次就因为机器/应用没在跑而整场缺席，晚上还得人手补。
+ * 有了它，可以一天挂多次（09:30 / 20:00），先到先推，后来的自动跳过。
+ */
+const ifMissing = has('if-missing');
 const HOST = arg('host', '110.40.188.37');
 const SSH_USER = arg('ssh-user', 'root');
 
@@ -58,7 +67,39 @@ function banner(t) {
   console.log(`\n${'='.repeat(58)}\n${t}\n${'='.repeat(58)}`);
 }
 
+/* ---------------------- ⓞ 幂等检查（--if-missing） ---------------------- */
+async function alreadyPushedToday() {
+  const today = date;
+  try {
+    const { stdout } = await execFileAsync(
+      'ssh',
+      ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', `${SSH_USER}@${HOST}`,
+        `node /tmp/verify-on-server2.mjs ${account}`],
+      { timeout: 40000, maxBuffer: 4e6 },
+    );
+    // 输出里每条草稿一行「■ 2026/12/23 18:39　8 篇」
+    const hit = stdout
+      .split('\n')
+      .map((l) => l.match(/■\s*(\d{4})\/(\d{2})\/(\d{2})/))
+      .filter(Boolean)
+      .map((m) => `${m[1]}-${m[2]}-${m[3]}`);
+    return hit.includes(today);
+  } catch (e) {
+    console.log(`  幂等检查失败（${(e.message || '').split('\n')[0]}），按「没推过」处理`);
+    return false;
+  }
+}
+
 /* ------------------------- ① 出稿 ------------------------- */
+if (ifMissing) {
+  banner(`ⓞ 幂等检查（${date} / ${account === 'service' ? '服务号' : '订阅号'}）`);
+  if (await alreadyPushedToday()) {
+    console.log(`今天已经推过 ${date} 的稿子，跳过。`);
+    process.exit(0);
+  }
+  console.log('今天还没推过 → 继续出稿推送');
+}
+
 banner(`① 出稿（${date}）`);
 const outDir = path.join(ROOT, 'data', 'mp-8', outName);
 const exists = await fs.access(path.join(outDir, 'articles.json')).then(() => true).catch(() => false);
