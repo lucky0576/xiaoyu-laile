@@ -57,7 +57,7 @@ export const COMPANY = {
   /** 网站域名（不带协议） */
   domain: 'xiaoyulaile.icu',
   /** ICP 备案号（工信部备案管理系统可查） */
-  icpNumber: '浙ICP备2026116570号',
+  icpNumber: '浙ICP备2026106644号-1 · 浙ICP备2026116570号',
   /** ICP 备案查询地址（工信部官方） */
   icpUrl: 'https://beian.miit.gov.cn/',
 

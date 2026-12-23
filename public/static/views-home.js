@@ -986,7 +986,7 @@ export async function renderHome(ctx, query) {
         <span class="tiny">本站信息来自用户发布与公开渠道整理，仅供参考，不构成交易或投资建议</span>
         <div class="site-foot-org">运营主体：杭州硕鱼科技有限公司</div>
         <div class="site-foot-icp">
-          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener nofollow">浙ICP备2026116570号</a>
+          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener nofollow">浙ICP备2026106644号-1</a><span class="site-foot-icp-sep"> · </span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener nofollow">浙ICP备2026116570号</a>
         </div>
       </div>
     </div>

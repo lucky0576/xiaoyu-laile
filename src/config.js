@@ -100,7 +100,7 @@ export const config = {
    * ICP 备案号。
    * 展示位置：首页页脚、关于页、备案页。链接统一指向工信部备案管理系统。
    */
-  icpNumber: env('ICP_NUMBER', '浙ICP备2026116570号'),
+  icpNumber: env('ICP_NUMBER', '浙ICP备2026106644号-1 · 浙ICP备2026116570号'),
 
   appSlogan: env('APP_SLOGAN', '小鱼来了 · AI 驱动的产业互联网 B2B B2G平台｜让每一条好项目，都被对的人看见'),
 
