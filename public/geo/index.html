@@ -165,6 +165,49 @@
     <!-- ⑤ 多平台发布 -->
     <section class="page" id="p-publish">
       <div class="card">
+        <div class="card-h"><h3>全部已发布内容 · 多平台分发</h3><span class="tag grey" id="ds-summary">—</span></div>
+        <p class="muted" style="margin-top:0">
+          站内<b>所有已发布内容</b>（信息/项目、新闻、政策/公告）都在这里。系统按 8 个平台的规则生成「标题 + 正文 + 话题 + 摘要」分发包：
+          <b>微信公众号</b>可一键推草稿箱；其余平台没有官方发布 API，复制后人工发布并回填链接，系统记录分发台账。
+        </p>
+        <div class="grid4" id="ds-stats">
+          <div class="stat"><b>—</b><span>加载中</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>内容清单</h3><span class="tag grey" id="ds-count">—</span></div>
+        <div class="grid2">
+          <label class="f"><i>内容类型</i>
+            <select id="ds-type">
+              <option value="">全部</option>
+              <option value="listings">信息 / 项目</option>
+              <option value="news">新闻资讯</option>
+              <option value="hz_notices">杭州政策公告</option>
+              <option value="kfq_news">开发区动态</option>
+            </select>
+          </label>
+          <label class="f"><i>搜索（标题 / 来源 / 正文关键词）</i><input id="ds-q" placeholder="例如：光伏、招标、科技局"></label>
+        </div>
+        <div class="row" style="margin-bottom:12px">
+          <button class="btn sm" id="ds-search">查询</button>
+          <button class="btn ghost sm" id="ds-export">导出全部分发包（Markdown）</button>
+          <span class="muted" id="ds-tip"></span>
+        </div>
+        <div id="ds-list"><div class="note info">加载中…</div></div>
+        <div class="row" style="margin-top:12px;justify-content:space-between">
+          <button class="btn ghost sm" id="ds-prev">上一页</button>
+          <span class="muted" id="ds-page">—</span>
+          <button class="btn ghost sm" id="ds-next">下一页</button>
+        </div>
+      </div>
+
+      <div class="card" id="ds-detail-card" style="display:none">
+        <div class="card-h"><h3>分发包</h3><div style="flex:1"></div><button class="btn sm ghost" id="ds-close">收起</button></div>
+        <div id="ds-detail"></div>
+      </div>
+
+      <div class="card">
         <div class="card-h"><h3>各平台能力对照（诚实版）</h3></div>
         <p class="muted" style="margin-top:0">
           这张表是我们实测过的：<b>哪些能自动发、哪些只能人工发</b>。不把「模拟登录」包装成能力。
@@ -176,30 +219,9 @@
             <tr><td><b>视频号</b></td><td><span class="tag bad">不可以</span></td><td>人工上传</td><td>官方无内容发布接口（只有电商/直播数据接口）</td></tr>
             <tr><td><b>小红书</b></td><td><span class="tag bad">不可以</span></td><td>人工发 / 第三方 RPA</td><td>无官方发布 API；模拟登录有风控风险</td></tr>
             <tr><td><b>抖音</b></td><td><span class="tag bad">不可以</span></td><td>人工发 / 企业号开放平台</td><td>需企业号权限，个人号无接口</td></tr>
-            <tr><td><b>头条 / 百家号 / 知乎</b></td><td><span class="tag warn">仅第三方工具</span></td><td>人工发</td><td>同样没有对外的发布 API</td></tr>
+            <tr><td><b>头条 / 百家号 / 知乎 / 搜狐号</b></td><td><span class="tag warn">仅第三方工具</span></td><td>人工发</td><td>同样没有对外的发布 API；本系统生成适配稿 + 分发台账</td></tr>
           </tbody>
         </table>
-      </div>
-
-      <div class="card">
-        <div class="card-h"><h3>公众号推送</h3></div>
-        <div class="grid2">
-          <label class="f"><i>目标账号</i>
-            <select id="pb-account">
-              <option value="service">服务号</option>
-              <option value="sub">订阅号</option>
-              <option value="both">两个都推</option>
-            </select>
-          </label>
-          <label class="f"><i>用哪篇文章</i>
-            <select id="pb-article"><option value="">先去「内容生产」生成一篇</option></select>
-          </label>
-        </div>
-        <div class="row">
-          <button class="btn" id="pb-push" disabled>推送草稿</button>
-          <span class="muted" id="pb-tip"></span>
-        </div>
-        <div id="pb-out" style="margin-top:12px"></div>
       </div>
 
       <div class="card">
@@ -285,6 +307,7 @@ function go(p) {
   if (p === 'board') loadBoard();
   if (p === 'diag') syncDiagForm();
   if (p === 'channels') loadChannels();
+  if (p === 'publish') loadDistribution();
 }
 $$('.side .nav[data-p]').forEach((el) => el.addEventListener('click', () => go(el.dataset.p)));
 go((location.hash || '#kb').slice(1));
@@ -644,17 +667,341 @@ function drawChart(items) {
   });
 }
 
-/* ------------------------ ⑤ 发布 ------------------------ */
-function refreshArticleSelect() {
-  const sel = $('#pb-article');
-  if (!sel || !currentArticle) return;
-  sel.innerHTML = `<option value="current">${esc(currentArticle.title)}</option>`;
-  $('#pb-push').disabled = false;
+/* ------------------------ ⑤ 多平台分发 ------------------------ */
+function refreshArticleSelect() { /* 旧版发布入口已合并进「多平台分发」，内容生产仍可推送单篇 */ }
+
+const DS_TYPE_LABEL = { listings: '信息/项目', news: '新闻', hz_notices: '政策公告', kfq_news: '开发区动态' };
+const DS_STATUS = { draft: '草稿', published: '已发布', failed: '失败', pending: '未分发' };
+let dsOverview = null;
+let dsPage = 1;
+const dsPageSize = 20;
+let dsTotal = 0;
+let dsDetail = null;
+let dsPlatform = 'wechat';
+
+async function loadDistribution() {
+  const box = $('#ds-list');
+  if (!box) return;
+  try {
+    const qs = new URLSearchParams({ page: String(dsPage), pageSize: String(dsPageSize) });
+    const type = $('#ds-type') ? $('#ds-type').value : '';
+    const q = $('#ds-q') ? $('#ds-q').value.trim() : '';
+    if (type) qs.set('type', type);
+    if (q) qs.set('q', q);
+    const [ov, list] = await Promise.all([
+      api('/api/distribution/overview'),
+      api('/api/distribution/items?' + qs.toString()),
+    ]);
+    dsOverview = ov;
+    renderDsOverview(ov);
+    renderDsList(list);
+  } catch (e) {
+    box.innerHTML = `<div class="note err">${esc(e.message || '加载失败')}${e.status === 404 ? '<br>分发接口未部署，请先把服务器代码更新到最新版。' : ''}</div>`;
+  }
 }
-$('#pb-push').addEventListener('click', (e) => {
-  pushArticle($('#pb-account').value, '小鱼来了', '#pb-out', e.currentTarget);
+
+function renderDsOverview(ov) {
+  const c = ov.counts || {};
+  const s = ov.stats || {};
+  const sum = $('#ds-summary');
+  if (sum) sum.textContent = `共 ${c.all || 0} 条内容 · ${s.platforms || 8} 个平台`;
+  const box = $('#ds-stats');
+  if (!box) return;
+  box.innerHTML = `
+    <div class="stat hl"><b>${c.all || 0}</b><span>已发布内容总数</span></div>
+    <div class="stat"><b>${c.listings || 0}</b><span>信息 / 项目</span></div>
+    <div class="stat"><b>${c.news || 0}</b><span>新闻资讯</span></div>
+    <div class="stat"><b>${(c.hz_notices || 0) + (c.kfq_news || 0)}</b><span>政策 / 公告</span></div>
+    <div class="stat"><b>${s.published || 0}</b><span>标记已发布（跨平台）</span></div>
+    <div class="stat"><b>${s.drafts || 0}</b><span>公众号草稿</span></div>`;
+}
+
+function renderDsList(d) {
+  const box = $('#ds-list');
+  if (!box) return;
+  dsTotal = Number(d.total) || 0;
+  const pages = Math.max(1, Math.ceil(dsTotal / dsPageSize));
+  const countEl = $('#ds-count');
+  if (countEl) countEl.textContent = `匹配 ${dsTotal} 条`;
+  const pageEl = $('#ds-page');
+  if (pageEl) pageEl.textContent = `第 ${dsPage} / ${pages} 页`;
+  const prev = $('#ds-prev');
+  const next = $('#ds-next');
+  if (prev) prev.disabled = dsPage <= 1;
+  if (next) next.disabled = dsPage >= pages;
+  const items = d.items || [];
+  if (!items.length) {
+    box.innerHTML = '<div class="note info">没有匹配的内容。</div>';
+    return;
+  }
+  const rows = items.map((it) => {
+    const st = it.distribution || {};
+    const pub = Object.values(st).filter((x) => x === 'published').length;
+    const dr = Object.values(st).filter((x) => x === 'draft').length;
+    const prog = (pub || dr)
+      ? `${pub ? `<span class="ds-chip ok">已发布 ${pub}</span>` : ''}${dr ? `<span class="ds-chip draft">草稿 ${dr}</span>` : ''}`
+      : '<span class="ds-chip">未分发</span>';
+    return `<tr>
+      <td><span class="tag grey">${esc(DS_TYPE_LABEL[it.type] || it.type)}</span></td>
+      <td><b>${esc(it.title)}</b><br><span class="muted" style="font-size:12px">${esc(it.sourceName || '')} · ${esc(String(it.publishedAt || '').slice(0, 10))}</span></td>
+      <td>${prog}</td>
+      <td><button class="btn sm ghost" data-ds-open="${esc(it.type)}|${esc(it.id)}">分发包</button></td>
+    </tr>`;
+  }).join('');
+  box.innerHTML = `<table>
+    <thead><tr><th style="width:96px">类型</th><th>标题 / 来源</th><th style="width:150px">分发进度</th><th style="width:96px"></th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+  $$('[data-ds-open]', box).forEach((b) => b.addEventListener('click', () => {
+    const parts = String(b.dataset.dsOpen || '').split('|');
+    if (parts.length === 2) openDsItem(parts[0], parts[1]);
+  }));
+}
+
+async function openDsItem(type, id) {
+  const card = $('#ds-detail-card');
+  const box = $('#ds-detail');
+  if (!card || !box) return;
+  card.style.display = '';
+  box.innerHTML = '<div class="note info">正在生成 8 个平台的分发包…</div>';
+  try {
+    dsDetail = await api('/api/distribution/item/' + encodeURIComponent(type) + '/' + encodeURIComponent(id));
+    dsPlatform = 'wechat';
+    renderDsDetail();
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    box.innerHTML = `<div class="note err">${esc(e.message || '读取失败')}</div>`;
+  }
+}
+
+async function refreshDsDetail() {
+  if (!dsDetail || !dsDetail.item) return;
+  const it = dsDetail.item;
+  try {
+    dsDetail = await api('/api/distribution/item/' + encodeURIComponent(it.type) + '/' + encodeURIComponent(it.id));
+    renderDsDetail();
+    await loadDistribution();
+  } catch (e) {
+    toast(e.message || '刷新失败', 'err');
+  }
+}
+
+async function dsCopyText(text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(label || '已复制', 'ok');
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+    toast(ok ? (label || '已复制') : '复制失败，请手动选中复制', ok ? 'ok' : 'err');
+  }
+}
+
+function renderDsDetail() {
+  const box = $('#ds-detail');
+  if (!box || !dsDetail) return;
+  const it = dsDetail.item || {};
+  const packs = dsDetail.packs || [];
+  const recs = dsDetail.records || {};
+  const pack = packs.find((x) => x.platform === dsPlatform) || packs[0];
+  if (!pack) { box.innerHTML = '<div class="note warn">没有可用平台</div>'; return; }
+  dsPlatform = pack.platform;
+  const tabs = packs.map((p) => {
+    const rs = recs[p.platform] && recs[p.platform].status;
+    const dot = rs === 'published' ? ' ●' : rs === 'draft' ? ' ◐' : '';
+    return `<button class="ds-tab${p.platform === dsPlatform ? ' on' : ''}" data-ds-tab="${esc(p.platform)}">${esc(p.name)}${dot}</button>`;
+  }).join('');
+  const rec = recs[pack.platform] || null;
+  const recHtml = rec && rec.status ? `<div class="note ${rec.status === 'published' ? 'ok' : rec.status === 'draft' ? 'info' : 'warn'}">
+    当前状态：<b>${esc(DS_STATUS[rec.status] || rec.status)}</b>${rec.at ? ' · ' + esc(fmtDate(rec.at)) : ''}${rec.by ? ' · ' + esc(rec.by) : ''}
+    ${rec.url ? ` · <a href="${esc(rec.url)}" target="_blank" rel="noopener">发布链接 ↗</a>` : ''}
+    ${rec.note ? '<br>' + esc(rec.note) : ''}
+  </div>` : '';
+  const warn = (pack.warnings || []).length ? `<div class="note warn">${pack.warnings.map(esc).join('<br>')}</div>` : '';
+  const tips = `<div class="note info">${esc(pack.tips || '')}</div>`;
+  const digest = pack.platform === 'wechat'
+    ? `<div class="ds-box"><h4>摘要（${(pack.digest || '').length}/${pack.digestMax || 120}）</h4><div>${esc(pack.digest || '')}</div></div>`
+    : '';
+  const tags = (pack.tags || []).length
+    ? `<div class="ds-box"><h4>话题标签（${pack.tags.length}/${pack.tagMax || ''}）</h4><div>${pack.tags.map((t) => `<span class="ds-chip">${esc(t)}</span>`).join('')}</div></div>`
+    : '';
+  const htmlNote = pack.platform === 'wechat'
+    ? '<div class="muted" style="font-size:12px;margin:-4px 0 10px">推送时自动生成内联样式 HTML（含来源与免责声明）；标题与摘要已按公众号上限截断。</div>'
+    : '';
+  const actions = `<div class="row" style="margin-bottom:12px">
+    <button class="btn sm" data-ds-copy="title">复制标题</button>
+    <button class="btn sm" data-ds-copy="body">复制正文</button>
+    <button class="btn ghost sm" data-ds-copy="all">复制标题+正文+话题</button>
+    <a class="btn ghost sm" href="${esc(pack.entryUrl)}" target="_blank" rel="noopener" style="display:inline-block">打开${esc(pack.name)}发布页 ↗</a>
+  </div>`;
+  const wechatPush = pack.platform === 'wechat' ? `<div class="ds-box">
+    <h4>推送到公众号草稿箱（管理员）</h4>
+    <div class="row">
+      <select id="ds-account" style="width:auto;min-width:210px">
+        <option value="service">服务号（小鱼来了AI产业平台）</option>
+        <option value="sub">订阅号（小鱼来了AI）</option>
+        <option value="both">两个号都推</option>
+      </select>
+      <button class="btn sm" id="ds-push">推送草稿</button>
+    </div>
+    <div id="ds-push-out" style="margin-top:8px"></div>
+  </div>` : '';
+  const markBox = `<div class="ds-box">
+    <h4>分发台账</h4>
+    <div class="row">
+      <input id="ds-pub-url" placeholder="发布后的链接（选填，如头条 / 小红书 URL）" value="${esc(rec && rec.url || '')}" style="flex:1;min-width:220px">
+      <button class="btn sm ghost" id="ds-mark">标记已发布</button>
+      ${rec && rec.status && rec.status !== 'pending' ? '<button class="btn sm danger" id="ds-reset">取消标记</button>' : ''}
+    </div>
+  </div>`;
+  box.innerHTML = `<div style="margin-bottom:12px">
+      <div style="font-weight:700;font-size:16px;line-height:1.5">${esc(it.title)}</div>
+      <div class="muted" style="margin-top:4px">${esc(it.typeLabel || '')} · ${esc(it.sourceName || '')} · ${esc(String(it.publishedAt || '').slice(0, 10))}${it.sourceUrl ? ` · <a href="${esc(it.sourceUrl)}" target="_blank" rel="noopener">原文 ↗</a>` : ''}</div>
+    </div>
+    ${recHtml}
+    <div class="ds-tabs">${tabs}</div>
+    ${tips}${warn}${htmlNote}
+    <div class="ds-box"><h4>标题（${pack.title.length}/${pack.titleMax}）</h4><div style="font-weight:700">${esc(pack.title)}</div></div>
+    <div class="ds-box"><h4>正文（${(pack.body || '').length}/${pack.bodyMax}）</h4><pre class="ds-pre">${esc(pack.body || '')}</pre></div>
+    ${digest}${tags}${actions}${wechatPush}${markBox}`;
+
+  $$('[data-ds-tab]', box).forEach((b) => b.addEventListener('click', () => {
+    dsPlatform = b.dataset.dsTab || 'wechat';
+    renderDsDetail();
+  }));
+  $$('[data-ds-copy]', box).forEach((b) => b.addEventListener('click', () => {
+    const kind = b.dataset.dsCopy;
+    const tagsText = (pack.tags || []).map((t) => (pack.platform === 'xiaohongshu' || pack.platform === 'douyin' || pack.platform === 'shipinhao' ? '#' + t : t)).join(' ');
+    const text = kind === 'title' ? pack.title
+      : kind === 'body' ? pack.body
+      : [pack.title, '', pack.body, tagsText ? '' : '', tagsText].filter((x) => x !== '').join('\n');
+    dsCopyText(text, kind === 'title' ? '标题已复制' : kind === 'body' ? '正文已复制' : '标题+正文+话题已复制');
+  }));
+  const pushBtn = $('#ds-push');
+  if (pushBtn) pushBtn.addEventListener('click', async () => {
+    spinner(pushBtn, true, '推送中…');
+    const out = $('#ds-push-out');
+    if (out) out.innerHTML = '';
+    try {
+      const r = await api('/api/distribution/push-draft', {
+        method: 'POST',
+        body: { type: it.type, id: it.id, account: $('#ds-account').value, author: '小鱼来了' },
+      });
+      const rows = (r.results || []).map((x) => `<tr><td>${esc(x.name || x.account)}</td><td>${x.ok ? '<span class="tag ok">草稿已建</span>' : `<span class="tag ${x.skipped ? 'grey' : 'bad'}">${x.skipped ? '未配置' : '失败'}</span>`}</td><td class="muted">${esc(x.ok ? 'media_id ' + String(x.mediaId).slice(0, 16) + '…' : (x.hint || x.error || ''))}</td></tr>`).join('');
+      if (out) out.innerHTML = `<div class="note ${r.partial ? 'warn' : 'ok'}">${r.partial ? '部分成功：' : '已推送到：'}去公众号后台「草稿箱」确认内容与封面后再点发表。${r.coverFallback ? '<br>（封面用了通用兜底图，可在后台换掉）' : ''}</div>
+        <table><thead><tr><th>账号</th><th>结果</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>`;
+      toast(r.partial ? '部分账号推送成功' : '已推送公众号草稿箱', r.partial ? 'warn' : 'ok');
+      await refreshDsDetail();
+    } catch (e) {
+      if (out) out.innerHTML = `<div class="note err">${esc(e.message || '推送失败')}</div>`;
+      toast(e.message || '推送失败', 'err');
+    } finally {
+      const still = $('#ds-push');
+      if (still) spinner(still, false);
+    }
+  });
+  const markBtn = $('#ds-mark');
+  if (markBtn) markBtn.addEventListener('click', async () => {
+    spinner(markBtn, true, '保存…');
+    try {
+      await api('/api/distribution/record', {
+        method: 'POST',
+        body: { type: it.type, id: it.id, platform: pack.platform, status: 'published', url: $('#ds-pub-url').value.trim() },
+      });
+      toast('已标记为已发布', 'ok');
+      await refreshDsDetail();
+    } catch (e) {
+      toast(e.message || '保存失败', 'err');
+    } finally {
+      const still = $('#ds-mark');
+      if (still) spinner(still, false);
+    }
+  });
+  const resetBtn = $('#ds-reset');
+  if (resetBtn) resetBtn.addEventListener('click', async () => {
+    spinner(resetBtn, true, '处理中…');
+    try {
+      await api('/api/distribution/record', {
+        method: 'POST',
+        body: { type: it.type, id: it.id, platform: pack.platform, status: 'pending' },
+      });
+      toast('已取消标记', 'ok');
+      await refreshDsDetail();
+    } catch (e) {
+      toast(e.message || '操作失败', 'err');
+    } finally {
+      const still = $('#ds-reset');
+      if (still) spinner(still, false);
+    }
+  });
+}
+
+$('#ds-close')?.addEventListener('click', () => {
+  const card = $('#ds-detail-card');
+  if (card) card.style.display = 'none';
 });
-$('#pb-tip').textContent = '与「内容生产」共用同一篇文章';
+$('#ds-search')?.addEventListener('click', () => { dsPage = 1; loadDistribution(); });
+$('#ds-type')?.addEventListener('change', () => { dsPage = 1; loadDistribution(); });
+$('#ds-q')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { dsPage = 1; loadDistribution(); } });
+$('#ds-prev')?.addEventListener('click', () => { if (dsPage > 1) { dsPage -= 1; loadDistribution(); } });
+$('#ds-next')?.addEventListener('click', () => {
+  const pages = Math.max(1, Math.ceil(dsTotal / dsPageSize));
+  if (dsPage < pages) { dsPage += 1; loadDistribution(); }
+});
+$('#ds-export')?.addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  const tip = $('#ds-tip');
+  spinner(btn, true, '导出中…');
+  if (tip) tip.textContent = '正在生成全部内容 × 8 平台分发包…';
+  try {
+    const qs = new URLSearchParams();
+    const type = $('#ds-type') ? $('#ds-type').value : '';
+    const q = $('#ds-q') ? $('#ds-q').value.trim() : '';
+    if (type) qs.set('type', type);
+    if (q) qs.set('q', q);
+    const d = await api('/api/distribution/export?' + qs.toString());
+    const lines = ['# 小鱼来了 · 多平台分发包', '', '> 生成时间：' + (d.generatedAt || ''), '> 内容 ' + (d.total || 0) + ' 条 × 平台 ' + ((d.platforms || []).length) + ' 个', ''];
+    (d.items || []).forEach((it, idx) => {
+      lines.push('## ' + (idx + 1) + '. [' + (it.typeLabel || it.type) + '] ' + it.title);
+      lines.push('- 来源：' + (it.sourceName || '') + ' · ' + String(it.publishedAt || '').slice(0, 10));
+      lines.push('- 原文：' + (it.sourceUrl || ''));
+      lines.push('');
+      for (const p of it.packs || []) {
+        lines.push('### ' + p.name + '（标题 ' + p.title.length + '/' + p.titleMax + '，正文 ' + (p.body || '').length + '/' + p.bodyMax + '）');
+        lines.push('');
+        lines.push('**标题**：' + p.title);
+        lines.push('');
+        lines.push('**正文**：');
+        lines.push('');
+        lines.push(p.body || '');
+        lines.push('');
+        if (p.tags && p.tags.length) { lines.push('**话题**：' + p.tags.join(' ')); lines.push(''); }
+        if (p.warnings && p.warnings.length) { lines.push('> ⚠️ ' + p.warnings.join('；')); lines.push(''); }
+      }
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '小鱼来了-多平台分发包-' + new Date().toISOString().slice(0, 10) + '.md';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    if (tip) tip.textContent = '已导出 ' + (d.total || 0) + ' 条 × ' + ((d.platforms || []).length) + ' 个平台';
+    toast('分发包已下载', 'ok');
+  } catch (err) {
+    if (tip) tip.textContent = '';
+    toast(err.message || '导出失败', 'err');
+  } finally {
+    spinner(btn, false);
+  }
+});
 
 /* ------------------------ ⑥ 信源分发 ------------------------ */
 /*

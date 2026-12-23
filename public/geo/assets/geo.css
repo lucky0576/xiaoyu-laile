@@ -114,3 +114,15 @@ tr:last-child td{border-bottom:0}
   .top .burger{display:inline-block !important}
 }
 .top .burger{display:none;background:#fff;border:1px solid var(--line);padding:6px 10px;border-radius:8px}
+
+/* 多平台分发 */
+.ds-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.ds-tab{background:#fff;border:1px solid var(--line);color:var(--ink2);padding:6px 12px;border-radius:20px;font-size:13px}
+.ds-tab.on{background:#e8f1ff;border-color:#b9d3ff;color:var(--brand);font-weight:700}
+.ds-pre{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:12px;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;max-height:360px;overflow:auto;margin:0 0 12px}
+.ds-box{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 12px;background:#fff}
+.ds-box h4{margin:0 0 8px;font-size:13.5px;color:var(--dim);font-weight:600}
+.ds-chip{display:inline-block;padding:1px 8px;border-radius:12px;font-size:12px;background:#f1f4f8;color:var(--dim);margin:0 4px 4px 0}
+.ds-chip.ok{background:#e7f7ee;color:var(--ok)}
+.ds-chip.warn{background:#fff4e5;color:var(--warn)}
+.ds-chip.draft{background:#eef4ff;color:var(--brand)}
