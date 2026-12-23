@@ -751,15 +751,74 @@ if (PROFILE === 'sub' && expiringSoon.length) {
 const candidates = [...expCands, ...bidCands, ...nonBidCands]
   .sort((a, b) => (b.at !== a.at ? b.at - a.at : b.rank - a.rank));
 
-/* 装配：其他分类优先占位，招投标严格压在 MAX_BID 以内 */
-for (const c of candidates) {
-  if (picks.length >= SLOTS) break;
-  if (c.bidding) {
-    const bidCount = picks.filter((p) => p.bidding).length;
-    if (bidCount >= MAX_BID) continue;          // 招投标到额度就跳过
+/*
+ * 装配（两套玩法）
+ *
+ * 订阅号 sub：其他分类优先占位，招投标严格压在 MAX_BID 以内（原来那套）
+ *
+ * 服务号 service：周刊式四板块（用户 2026-12-23 定）
+ *   ① 最新政策    最多 4 篇（政策补贴/申报通知）
+ *   ② 代理项目    2 篇（项目/招商/供需，我们能帮对接的那类）
+ *   ③ 主理人      1 篇固定招募篇
+ *   ④ 服务商      1 篇固定入驻篇
+ * 服务号不再塞招投标流水，它的价值在「政策 + 我们能代理什么 + 招谁进来」。
+ */
+const SECTION_QUOTA = { policy: 4, agency: 2, host: 1, provider: 1 };
+const isPolicyItem = (x) => {
+  const t = `${x.categoryName || ''} ${x.title || ''}`;
+  return x.category === 'subsidy' || /政策|补贴|专项|申报|通知|征求意见|指南|扶持|奖励/.test(t);
+};
+const isAgencyItem = (x) => ['project', 'invest', 'trade'].includes(x.category);
+
+if (PROFILE === 'service') {
+  const policyCands = candidates.filter((c) => c.item && isPolicyItem(c.item) && !c.bidding);
+  const agencyCands = candidates.filter((c) => c.item && isAgencyItem(c.item) && !c.bidding);
+
+  for (const c of policyCands) {
+    if (picks.filter((p) => p.section === 'policy').length >= SECTION_QUOTA.policy) break;
+    picks.push({ ...c, section: 'policy' });
   }
-  picks.push(c);
+  for (const c of agencyCands) {
+    if (picks.filter((p) => p.section === 'agency').length >= SECTION_QUOTA.agency) break;
+    if (picks.some((p) => (p.members || [p.item]).some((x) => (c.members || [c.item]).some((y) => y.id === x.id)))) continue;
+    picks.push({ ...c, section: 'agency' });
+  }
+  /*
+   * 政策/代理不够时补位：优先补「可代理的项目类型」（项目/招商/供需），
+   * 补出来的也归到「代理项目」板块——不然四个板块的名额会互相串味。
+   */
+  for (const c of candidates) {
+    if (picks.length >= SLOTS - (SECTION_QUOTA.host + SECTION_QUOTA.provider)) break;
+    if (c.bidding) continue;
+    if (picks.includes(c)) continue;
+    if (picks.some((p) => p.section && (p.members || [p.item]).some((x) => (c.members || [c.item]).some((y) => y.id === x.id)))) continue;
+    picks.push({ ...c, section: c.item && isAgencyItem(c.item) ? 'agency' : 'policy' });
+  }
+  // 两篇固定招募篇
+  picks.push({ kind: 'cta', cta: 'host', label: '主理人', section: 'host', title: '', at: 0, rank: 0 });
+  picks.push({ kind: 'cta', cta: 'provider', label: '服务商', section: 'provider', title: '', at: 0, rank: 0 });
+
+  // 依然不够 8 篇时，才允许补招投标（且受 MAX_BID 约束）
+  for (const c of candidates) {
+    if (picks.length >= SLOTS) break;
+    if (!c.bidding) continue;
+    if (picks.filter((p) => p.bidding).length >= MAX_BID) break;
+    picks.push(c);
+  }
+  const cnt = (s) => picks.filter((p) => p.section === s).length;
+  console.log(`  服务号四板块：政策 ${cnt('policy')} / 代理项目 ${cnt('agency')} / 主理人 ${cnt('host')} / 服务商 ${cnt('provider')}｜招投标 ${picks.filter((p) => p.bidding).length}`);
+} else {
+  for (const c of candidates) {
+    if (picks.length >= SLOTS) break;
+    if (c.bidding) {
+      const bidCount = picks.filter((p) => p.bidding).length;
+      if (bidCount >= MAX_BID) continue;          // 招投标到额度就跳过
+    }
+    picks.push(c);
+  }
 }
+
+function c2bid(p) { return p.bidding ? 1 : 0; }
 // 名额没用满，且招投标还有额度 → 用「快截止」补（这类即使不是今天发的也值得提醒）
 if (picks.length < SLOTS) {
   const bidCount = picks.filter((p) => p.bidding).length;
@@ -972,6 +1031,78 @@ function factsOf(p) {
  * 汇总篇：把「差不多的」几条合成一篇，但每条都要有具体内容 + 链接。
  * （用户 2026-12-21）
  */
+/**
+ * 服务号的两篇固定招募篇（用户 2026-12-23：服务号板块含「主理人」「服务商」）。
+ * 这两篇不是流水信息，是「招人进来」的落地页，所以内容写死、不依赖当天数据。
+ */
+function ctaArticle(kind, img) {
+  const host = BASE.replace(/^https?:\/\//, '');
+  const wrap = (inner) => `<section style="${S.wrap}">
+  <p style="${S.followBar}">👆 关注小鱼来了，获取更多信息</p>
+  ${img ? `<img src="${esc(img)}" style="${S.img}" alt="小鱼来了">` : ''}
+  ${inner}
+  <p style="${S.foot}">杭州硕鱼科技有限公司 · 小鱼来了 AI 产业信息平台<br>
+  官网 ${esc(host)}　|　合作邮箱 service@xiaoyulaile.icu</p>
+</section>`;
+
+  if (kind === 'host') {
+    const title = '主理人｜城市 / 行业 / 渠道主理人招募'.slice(0, 64);
+    const digest = clip('在一个城市、一个行业或一条渠道里，帮平台张罗事：组织活动、对接本地项目与资源，平台给身份、给线索、给分成。', 120);
+    const html = wrap(`
+  <p style="${S.h2}">我们在找什么样的人</p>
+  <p style="${S.p}">小鱼来了把各地公共资源交易网、政府采购网、园区与商协会的项目、招投标、政策、供需，
+  用 AI 整理成「能直接判断要不要跟」的要点。信息我们自己会整理，
+  但<strong>在地的关系、活动的组织、服务的落地</strong>，需要本地的人来做。</p>
+
+  <p style="${S.h2}">主理人具体做什么</p>
+  <p style="${S.p}">· 在自己负责的城市 / 行业 / 渠道里，把平台信息变成实际对接<br>
+  · 组织小规模活动（沙龙、路演、供需对接会）<br>
+  · 维护本地的服务商网络（EPC、设计、施工、设备、咨询、监理）<br>
+  · 把本地真实需求反馈给平台，我们补内容和数据</p>
+
+  <p style="${S.h2}">平台给什么</p>
+  <p style="${S.p}">· <strong>身份</strong>：区域/行业主理人（对外可署名）<br>
+  · <strong>线索</strong>：本条线的新增项目、招投标、政策第一时间给你<br>
+  · <strong>分成</strong>：项目对接成功、活动与会员服务，按约定分成<br>
+  · <strong>工具</strong>：账号、素材、内容模板、数据看板</p>
+
+  <p style="${S.h2}">适合谁</p>
+  <p style="${S.p}">在当地有产业资源的人：园区招商、商协会、行业媒体、咨询/中介、工程与设备销售，
+  或者本来就靠「撮合项目」吃饭的团队。不需要坐班。</p>
+
+  <p style="${S.h2}">怎么申请</p>
+  <p style="${S.p}">打开 ${esc(host)}/#/steward 填写意向（城市 / 行业 / 渠道，以及你手上的资源），
+  我们 3 个工作日内联系你聊一次。</p>`);
+    return { title, digest, html, content_source_url: `${BASE}/#/steward`, kind: 'cta', label: '主理人', cover: img };
+  }
+
+  const title = '服务商｜入驻开放：EPC / 设计 / 施工 / 设备 / 咨询 / 监理'.slice(0, 64);
+  const digest = clip('平台每天新增大量项目与招投标信息，需要能实际干活的团队。入驻后可参与项目对接、展示案例。', 120);
+  const html = wrap(`
+  <p style="${S.h2}">为什么现在入驻</p>
+  <p style="${S.p}">平台每天收录上千条项目与招投标信息，其中相当一部分需要<strong>能落地执行的团队</strong>。
+  我们不做「信息二传手」——看到合适的机会，需要有资质、有案例的人接得住。</p>
+
+  <p style="${S.h2}">入驻能得到什么</p>
+  <p style="${S.p}">· <strong>项目对接</strong>：匹配到与你资质、区域相符的项目与招投标<br>
+  · <strong>案例展示</strong>：在平台建立服务商主页，展示资质、业绩、团队<br>
+  · <strong>平台背书</strong>：以平台合作服务商身份对外沟通<br>
+  · <strong>内容曝光</strong>：你的能力会写进我们的政策/项目解读内容里</p>
+
+  <p style="${S.h2}">适合谁</p>
+  <p style="${S.p}">EPC 总包、设计院、施工与安装、设备厂商、咨询与监理、检测认证、
+  以及做财税/法律/知识产权等企业服务的团队。</p>
+
+  <p style="${S.h2}">入驻要什么材料</p>
+  <p style="${S.p}">营业执照、相关资质证书、近三年代表性案例（3 个即可）、联系人。
+  资料齐全的话，1–3 个工作日完成审核。</p>
+
+  <p style="${S.h2}">怎么入驻</p>
+  <p style="${S.p}">打开 ${esc(host)}/#/provider 提交入驻申请，
+  或发邮件到 service@xiaoyulaile.icu（注明「服务商入驻 + 你的专长」）。</p>`);
+  return { title, digest, html, content_source_url: `${BASE}/#/provider`, kind: 'cta', label: '服务商', cover: img };
+}
+
 function groupArticle(p, img) {
   const members = p.members || [];
   const total = members.length + (p.moreCount || 0);
@@ -1088,7 +1219,8 @@ function groupArticle(p, img) {
 }
 
 function articleFor(p, idx, img) {
-  if (p.kind === 'group') return groupArticle(p, img);
+if (p.kind === 'group') return groupArticle(p, img);
+if (p.kind === 'cta') return ctaArticle(p.cta, img);
   const x = p.item;
   const isNews = p.kind === 'news';
   const facts = factsOf(p);
@@ -1175,7 +1307,8 @@ for (let i = 0; i < picks.length; i += 1) {
     console.log(`  [汇总] ${picks[i].theme}（${picks[i].members.length} 条，已拉详情）`);
   }
   // 招投标/项目：先拉详情拿公告原文，正文才有料
-  if (picks[i].kind !== 'news' && picks[i].kind !== 'group') {
+  // cta 是固定招募篇，没有原始条目，别去拉详情
+  if (picks[i].kind !== 'news' && picks[i].kind !== 'group' && picks[i].kind !== 'cta') {
     picks[i].detail = await fetchDetail(picks[i].item.id);
     // 再尝试抓原文页（平台把联系方式脱敏、项目编号截断了，原文更全）
     const srcUrl = picks[i].item.link || (picks[i].detail && picks[i].detail.link) || '';
@@ -1195,7 +1328,20 @@ for (let i = 0; i < picks.length; i += 1) {
     }
     picks[i].mergedFields = merged;
   }
-  const img = DRY ? '' : await coverFor(picks[i], i);
+  // 固定招募篇没有原始条目，直接画一张卡当封面
+  let img = '';
+  if (!DRY) {
+    if (picks[i].kind === 'cta') {
+      const isHost = picks[i].cta === 'host';
+      img = await makeCard(
+        isHost ? '城市 / 行业 / 渠道主理人招募' : '服务商入驻开放',
+        `a${i + 1}`,
+        isHost ? '小鱼来了 · 主理人' : '小鱼来了 · 服务商',
+      );
+    } else {
+      img = await coverFor(picks[i], i);
+    }
+  }
   if (picks[i].kind === 'bidding') picks[i].cardImg = await bidCard(picks[i], `a${i + 1}`);
   articles.push(articleFor(picks[i], i, img));
 }
@@ -1228,9 +1374,13 @@ ${articles.map((a, i) => `${i + 1}. [${a.label}] ${a.title}
 );
 
 if (!argv.includes('--no-ledger')) {
-  const picked = picks.map((p) => p.item.id);
+  // cta（主理人/服务商）是固定招募篇，没有原始条目，不进台账
+  const picked = picks.flatMap((p) => (p.members || (p.item ? [p.item] : [])).map((x) => x.id));
   ledger.ids = [...new Set([...ids, ...picked])];
-  ledger.log = [...log, { date, at: new Date().toISOString(), ids: picked, kind: 'multi-8', count: articles.length }];
+  ledger.log = [...log, {
+    date, at: new Date().toISOString(), ids: picked,
+    kind: PROFILE === 'service' ? 'weekly-service' : 'multi-8', count: articles.length,
+  }];
   await fs.mkdir(path.dirname(LEDGER), { recursive: true });
   await fs.writeFile(LEDGER, JSON.stringify(ledger, null, 2), 'utf8');
 }
