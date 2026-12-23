@@ -486,7 +486,7 @@ export async function renderHome(ctx, query) {
       <div class="promo-ico">📰</div>
       <div class="promo-body">
         <div class="promo-t">新闻资讯</div>
-        <div class="promo-d">政策 · 行业动态，自动抓取并推送</div>
+        <div class="promo-d">用户发布的产业资讯与动态</div>
       </div>
       <div class="promo-go">去看 ›</div>
     </a>
