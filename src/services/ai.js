@@ -742,21 +742,31 @@ async function callProvider(provider, messages, opts) {
   }
 }
 
+/**
+ * 主接口失败后的短暂熔断：冷却期内直接走备用接口，
+ * 避免每次请求都先白等一次主接口超时 / 空回复（实测 17–38 秒）。
+ */
+let primaryDownUntil = 0;
+const PRIMARY_COOLDOWN_MS = 120_000;
+
 export async function chat(messages, opts = {}) {
   const chain = providerChain();
   if (!chain.length) return null;
 
   const errors = [];
   for (const provider of chain) {
+    if (provider.id === 'primary' && chain.length > 1 && Date.now() < primaryDownUntil) continue;
     try {
       const text = await callProvider(provider, messages, opts);
       if (text) {
+        if (provider.id === 'primary') primaryDownUntil = 0;
         if (provider.id !== 'primary') {
           console.warn(`[ai] 主接口不可用，已用「${provider.name}」完成本次生成`);
         }
         return text;
       }
     } catch (err) {
+      if (provider.id === 'primary') primaryDownUntil = Date.now() + PRIMARY_COOLDOWN_MS;
       errors.push({ id: provider.id, name: provider.name, code: err.code, message: err.message });
       // 余额不足/限流/鉴权失败：继续试下一个，不要直接放弃
       continue;
@@ -1175,9 +1185,10 @@ facts 里没有的字段写空字符串。`;
  */
 async function summarizeLongDoc({ input, local, full }) {
   const chunks = splitChunks(full);
-  const partials = [];
-
-  for (let i = 0; i < chunks.length; i++) {
+  // 各块互不依赖：最多 3 块并发（原先串行，N 块 = N 次排队；现在约 N/3 轮）
+  const partialByIndex = new Array(chunks.length).fill(null);
+  let cursor = 0;
+  const runOne = async (i) => {
     try {
       const raw = await chat(
         [
@@ -1194,12 +1205,21 @@ ${input.filename ? `\n（资料名称：${input.filename}）` : ''}
         { json: true, temperature: 0.2, maxTokens: 1600 },
       );
       const p = extractJson(raw);
-      if (p) partials.push({ index: i, digest: String(p.digest || ''), facts: p.facts || {}, points: p.points || [] });
+      if (p) partialByIndex[i] = { index: i, digest: String(p.digest || ''), facts: p.facts || {}, points: p.points || [] };
     } catch (err) {
       // 单块失败不影响整体，记下来继续
       console.warn(`[ai] 第 ${i + 1}/${chunks.length} 块提炼失败:`, err.message);
     }
-  }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(3, chunks.length) }, async () => {
+      while (cursor < chunks.length) {
+        const i = cursor++;
+        await runOne(i);
+      }
+    }),
+  );
+  const partials = partialByIndex.filter(Boolean);
 
   if (!partials.length) return { ...local, note: '分段提炼全部失败，已回退本地引擎' };
 
@@ -1235,7 +1255,7 @@ ${factLines}
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: reduceUser },
       ],
-      { json: true, temperature: 0.3, maxTokens: mode === 'fast' ? 900 : 2600 },
+      { json: true, temperature: 0.3, maxTokens: 2600 },
     );
     const parsed = extractJson(raw);
     if (!parsed || (!parsed.digest && !parsed.points)) {
@@ -1304,8 +1324,8 @@ export async function summarizeProject(input) {
   const user = `请先把下面这些原始资料汇总成一份结构化摘要，供后续生成【${input.categoryName || '项目'}】发布信息使用。
 
 汇总要求：
-1. digest：用 150-300 字客观概述这个项目——是什么、在哪、多大规模、要做什么、有什么条件。只陈述资料里有的内容，不要评价、不要营销词、不要编造；
-2. points：6-10 条要点，每条一句话，尽量覆盖：项目主体、地点、规模与金额、建设或交易内容、工期、资质要求、合作方式、付款条件、关键风险或待确认项；
+1. digest：用 120-200 字客观概述这个项目——是什么、在哪、多大规模、要做什么、有什么条件。只陈述资料里有的内容，不要评价、不要营销词、不要编造；
+2. points：4-6 条要点，每条不超过 50 字，尽量覆盖：项目主体、地点、规模与金额、建设或交易内容、工期、资质要求、合作方式、付款条件、关键风险或待确认项；
 3. facts：把能确定的字段抽出来，资料里没有的留空字符串，不要猜：
    项目名称 projectName / 项目定位 positioning / 项目选址 location / 行业 industry
    项目总投资 totalInvest / 本次融资规模 funding / 金额 amount / 规模 scale
@@ -1313,7 +1333,7 @@ export async function summarizeProject(input) {
    投资者权益（回购、退出）rights / 建设内容 scope / 合作方式 cooperation
    资质与资格要求 requirements / 付款条件 payment / 联系方式 contact
    注意：投资总额与融资规模要分开写；带「亿元/万元」的完整数值不要漏掉单位。
-4. missing：列出原始资料里缺失、但发布时建议补上的信息。
+4. missing：列出原始资料里缺失、但发布时建议补上的信息（最多 5 条）。
 
 用户填写的原始正文：
 """${bodyText.slice(0, 12000)}"""
@@ -1330,7 +1350,8 @@ ${input.filename ? `\n主要附件：${input.filename}` : ''}
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: user },
       ],
-      { json: true, temperature: 0.3 },
+      // 2200 会被截断（实测 19/400 次打满 2200 → JSON 不完整 → 静默回退本地、白等十几秒）；放宽上限
+      { json: true, temperature: 0.3, maxTokens: 3200 },
     );
     const parsed = extractJson(raw);
     if (!parsed || (!parsed.digest && !parsed.points)) return local;
@@ -2014,7 +2035,7 @@ ${input.filename ? `\n主要附件：${input.filename}` : ''}
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: user },
       ],
-      { json: true, temperature: 0.5 },
+      { json: true, temperature: 0.5, maxTokens: 800 },
     );
     const parsed = extractJson(raw);
     if (!parsed || !parsed.title) return local;
