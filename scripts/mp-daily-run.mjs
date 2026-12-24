@@ -74,16 +74,20 @@ async function alreadyPushedToday() {
     const { stdout } = await execFileAsync(
       'ssh',
       ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', `${SSH_USER}@${HOST}`,
-        `node /tmp/verify-on-server2.mjs ${account}`],
+        `node /opt/xiaoyu-laile/scripts/mp-draft-status.mjs ${account} ${today}`],
       { timeout: 40000, maxBuffer: 4e6 },
     );
-    // 输出里每条草稿一行「■ 2026/12/23 18:39　8 篇」
-    const hit = stdout
-      .split('\n')
-      .map((l) => l.match(/■\s*(\d{4})\/(\d{2})\/(\d{2})/))
-      .filter(Boolean)
-      .map((m) => `${m[1]}-${m[2]}-${m[3]}`);
-    return hit.includes(today);
+    /*
+     * 服务器脚本返回 JSON：{ ok, ours:[], others:[] }
+     * ok 的依据是「8 篇 + 至少 5 篇标题带我们的前缀」，而不是「今天有没有草稿」——
+     * 2026-12-24 就是被 08:30 另一来源的稿骗掉了整天。
+     */
+    const line = stdout.trim().split('\n').filter(Boolean).pop() || '{}';
+    const st = JSON.parse(line);
+    if (st.others && st.others.length) {
+      console.log(`  今天另有 ${st.others.length} 条非本系统草稿（无前缀），忽略`);
+    }
+    return st.ok === true;
   } catch (e) {
     console.log(`  幂等检查失败（${(e.message || '').split('\n')[0]}），按「没推过」处理`);
     return false;

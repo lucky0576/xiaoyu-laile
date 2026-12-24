@@ -28,6 +28,12 @@ import { fileURLToPath } from 'node:url';
 const execFileAsync = promisify(execFile);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const API = 'https://api.weixin.qq.com';
+/*
+ * 认「自己的稿子」用标题特征，而不是「今天有没有草稿」。
+ * 2026-12-24 的教训：08:30 有另一个来源推的稿（标题没有前缀），
+ * 只按日期判断会把它当成自己的，于是整天不再出稿。
+ */
+const OUR_PREFIX = /^(招投标|政策|项目|招商|供需|活动|科技|赛事|资讯|主理人|服务商)｜/;
 
 const argv = process.argv.slice(2);
 const arg = (n, d = '') => {
@@ -88,28 +94,40 @@ async function draftsToday() {
     signal: AbortSignal.timeout(25000),
   })).json();
   if (r.errcode) throw new Error(`batchget 失败 ${r.errcode} ${r.errmsg}`);
-  const hits = [];
+  const ours = [];
+  const others = [];
   for (const it of r.item || []) {
     const d = new Date((it.update_time || 0) * 1000 + 8 * 3600e3).toISOString().slice(0, 10);
-    if (d === date) {
-      hits.push({
-        mediaId: it.media_id,
-        count: ((it.content && it.content.news_item) || []).length,
-        time: new Date((it.update_time || 0) * 1000).toLocaleString('zh-CN'),
-      });
-    }
+    if (d !== date) continue;
+    const news = (it.content && it.content.news_item) || [];
+    const titles = news.map((a) => String(a.title || ''));
+    const prefixed = titles.filter((t) => OUR_PREFIX.test(t)).length;
+    const rec = {
+      mediaId: it.media_id,
+      count: news.length,
+      prefixed,
+      time: new Date((it.update_time || 0) * 1000).toLocaleString('zh-CN'),
+      firstTitle: titles[0] || '',
+    };
+    // 一条消息 8 篇 + 至少 5 篇带我们的前缀 → 认定是我们的稿
+    if (news.length === 8 && prefixed >= 5) ours.push(rec);
+    else others.push(rec);
   }
-  return hits;
+  return { ours, others };
 }
 
 if (!force) {
   try {
-    const hits = await draftsToday();
-    if (hits.length) {
-      log(`今天（${date}）${account === 'service' ? '服务号' : '订阅号'}已有 ${hits.length} 条草稿 →`, JSON.stringify(hits[0]), '跳过');
+    const { ours, others } = await draftsToday();
+    if (others.length) {
+      log(`今天另有 ${others.length} 条非本系统草稿（无前缀），不影响本次出稿：`,
+        others.map((o) => `${o.time}/${o.count}篇/${o.firstTitle.slice(0, 18)}`).join(' | '));
+    }
+    if (ours.length) {
+      log(`今天（${date}）${account === 'service' ? '服务号' : '订阅号'}已有本系统草稿 ${ours.length} 条 →`, JSON.stringify(ours[0]), '跳过');
       process.exit(0);
     }
-    log(`今天（${date}）还没有草稿 → 开始出稿`);
+    log(`今天（${date}）还没有本系统的稿 → 开始出稿`);
   } catch (e) {
     log(`幂等检查失败（${e.message}）→ 按「没推过」继续`);
   }
