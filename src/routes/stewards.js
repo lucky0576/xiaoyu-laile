@@ -23,6 +23,8 @@ export default function registerStewardRoutes(app) {
     return data(res, {
       kinds: stewardSvc.STEWARD_KINDS,
       fees: stewardSvc.FEES,
+      plans: Object.values(stewardSvc.PLANS),
+      prices: stewardSvc.PRICES,
       counts,
       total: all.length,
     });
@@ -93,7 +95,7 @@ export default function registerStewardRoutes(app) {
     const b = req.body || {};
     const rec = stewardSvc.confirmPayment(user, req.params.id, {
       status: str(b.status, 20) || 'paid',
-      months: Number(b.months) || 12,
+      months: Number(b.months) || 0,
     });
     return data(res, { application: rec });
   });

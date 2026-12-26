@@ -65,10 +65,10 @@ function payLabel(s) {
   if (s.paymentStatus === 'paid' && s.expiresAt) {
     const t = Date.parse(s.expiresAt);
     const ok = Number.isFinite(t) && t > Date.now();
-    return ok ? `年费有效至 ${ui.fmtDate(s.expiresAt)}` : '年费已到期';
+    return ok ? `有效期至 ${ui.fmtDate(s.expiresAt)}` : '已到期';
   }
   if (s.paymentStatus === 'claimed') return '已提交付款，等待核对';
-  if (s.status === 'approved') return '待支付年费';
+  if (s.status === 'approved') return '待支付服务费';
   return '';
 }
 
@@ -89,13 +89,13 @@ function mineHtml(items) {
           <div class="st-mine-meta">${ui.esc(
             [s.city, s.industry, s.channel].filter(Boolean).join(' · ') || '未填写定位',
           )} · ${ui.fmtRelative(s.createdAt)}</div>
-          <div class="st-mine-fee">年费 ${money(s.fee)} / 年${pay ? ' · ' + ui.esc(pay) : ''}</div>
+          <div class="st-mine-fee">${ui.esc(s.planName || '年付')} ${money(s.fee)}${s.months ? `（开通 ${Number(s.months)} 个月）` : ''}${pay ? ' · ' + ui.esc(pay) : ''}</div>
           ${s.reason ? `<div class="st-mine-reason">原因：${ui.esc(s.reason)}</div>` : ''}
           ${
             needPay
               ? `<button class="btn btn-sm btn-primary mt8" type="button" data-pay="${ui.esc(s.id)}" data-fee="${s.fee}" data-kindname="${ui.esc(
                   s.kindName || '',
-                )}">💳 支付年费 ${money(s.fee)}</button>`
+                )}" data-planname="${ui.esc(s.planName || '')}">💳 支付${ui.esc(s.planName || '年付')} ${money(s.fee)}</button>`
               : ''
           }
         </div>`;
@@ -121,6 +121,23 @@ export async function renderSteward(ctx) {
   const payCfg = payRes?.payment || {};
   const mine = mineRes?.items || [];
   const active = listRes?.items || [];
+  const prices = metaRes?.prices || {};
+  const plans = (metaRes?.plans && metaRes.plans.length ? metaRes.plans : [
+    { id: 'month', name: '月付', months: 1 },
+    { id: 'quarter', name: '季度付', months: 3 },
+    { id: 'year', name: '年付', months: 12 },
+  ]);
+  const planNameOf = (pid) => (plans.find((p) => p.id === pid) || {}).name || pid;
+  const priceOf = (kind, plan) => {
+    const p = prices[kind];
+    if (p && Number.isFinite(Number(p[plan]))) return Number(p[plan]);
+    const y = Number(fees[kind] || 0);
+    if (plan === 'month') return Math.round(y / 10);
+    if (plan === 'quarter') return Math.round(y / 10) * 3;
+    return y;
+  };
+  // 费用从小到大：渠道（¥2,980）→ 行业（¥4,800）→ 城市（¥9,800）
+  const sortedKinds = [...KIND_META].sort((a, b) => priceOf(a.id, 'year') - priceOf(b.id, 'year'));
 
   const html = `<div class="page st-page">
     <div class="st-hero">
@@ -136,6 +153,9 @@ export async function renderSteward(ctx) {
       </div>
       <div class="tiny dim mt8" style="line-height:1.85">
         🎁 三类主理人均享 <b>期权激励</b>；城市主理人赠送 <b>2 个行业主理人名额 + 2 个渠道主理人名额</b>，行业主理人赠送 <b>2 个渠道主理人名额</b>。
+      </div>
+      <div class="tiny dim mt8" style="line-height:1.85">
+        💳 支持 <b>月付 / 季度付 / 年付</b>；费用按 <b>月付 ‹ 季度付 ‹ 年付</b> 递增，年付最省。
       </div>
     </div>
 
@@ -155,7 +175,7 @@ export async function renderSteward(ctx) {
     <div class="card card-pad mt12" id="st-option-plan">
       <div class="strong mb8">🎁 主理人期权奖励计划</div>
       <div class="small muted" style="line-height:1.9">
-        · <b>适用对象</b>：通过审核并开通的<b>城市 / 行业 / 渠道主理人</b>（年费有效期内）。<br>
+        · <b>适用对象</b>：通过审核并开通的<b>城市 / 行业 / 渠道主理人</b>（服务费有效期内）。<br>
         · <b>奖励形式</b>：公司<b>期权</b>，签订《期权授予协议》，通过持股平台 / 股权代持持有。<br>
         · <b>授予方式</b>：<b>基础授予</b>（首次开通并完成首年考核）+ <b>贡献追加</b>（年度项目落地、客户签约、活动与内容贡献达标）。<br>
         · <b>成熟安排</b>：<b>4 年成熟，满 1 年成熟 25%</b>，之后每满一年成熟 25%；退出时未成熟部分自动失效。<br>
@@ -165,18 +185,19 @@ export async function renderSteward(ctx) {
     </div>
 
     <div class="card card-pad mt12">
-      <div class="strong mb8">💳 关于年费</div>
+      <div class="strong mb8">💳 关于费用（月付 / 季度付 / 年付）</div>
       <div class="small muted" style="line-height:1.9">
-        · 主理人是<b>独家身份</b>（一个城市 / 一个行业 / 一条渠道只授权一位），所以要收年费，
+        · 主理人是<b>独家身份</b>（一个城市 / 一个行业 / 一条渠道只授权一位），所以要收服务费，
           避免占坑不用。<br>
-        · 流程：提交申请（<b>同时即可付款</b>）→ 审核 1~3 个工作日 + 确认到账 → 开通一年。<br>
+        · <b>三种付费方式</b>：<b>月付</b>（年费的 1/10，开通 1 个月）&lt;<b>季度付</b>（月付 × 3，开通 3 个月）&lt;<b>年付</b>（年费原价，开通 12 个月，最划算）。<br>
+        · 流程：提交申请并选择付费方式（<b>同时即可付款</b>）→ 审核 1~3 个工作日 + 确认到账 → 按所选周期开通。<br>
         · 审核与付款并行：钱先到、审核后通过，两者都齐了才开通主理人身份。<br>
-        · <b>若审核未通过，已付年费原路全额退回</b>；开通后 30 天内不满意也可申请全额退款。<br>
-        · 年费到期前 30 天会提醒续费，不续则自动下架主理人身份。
+        · <b>若审核未通过，已付费用原路全额退回</b>；开通后 30 天内不满意也可申请全额退款。<br>
+        · 到期前 30 天会提醒续费，不续则自动下架主理人身份。
       </div>
     </div>
 
-    ${KIND_META.map(
+    ${sortedKinds.map(
       (k) => `<div class="st-card" data-kind-card="${k.id}">
         <div class="st-card-head">
           <div class="st-card-ico">${k.icon}</div>
@@ -187,7 +208,7 @@ export async function renderSteward(ctx) {
           <button class="btn btn-sm btn-primary" data-apply="${k.id}" type="button">申请</button>
         </div>
         <div class="st-fee-row">
-          <div class="st-fee">年费 <b>${money(fees[k.id] || 0)}</b> / 年</div>
+          <div class="st-fee">月付 <b>${money(priceOf(k.id, 'month'))}</b>/月　·　季度付 <b>${money(priceOf(k.id, 'quarter'))}</b>/季　·　年付 <b>${money(priceOf(k.id, 'year'))}</b>/年 <span class="st-gift">年付最省</span></div>
           ${k.gift ? `<div class="st-gift">🎁 ${ui.esc(k.gift)}</div>` : ''}
         </div>
         <div class="st-card-desc">${ui.esc(k.desc)}</div>
@@ -266,7 +287,9 @@ export async function renderSteward(ctx) {
       const openForm = (kindId) => {
         const k = KIND_META.find((x) => x.id === kindId);
         if (!k) return;
-        const fee = fees[k.id] || 0;
+        let planId = 'year';
+        const feeOf = (pid) => priceOf(k.id, pid);
+        const planName = (pid) => planNameOf(pid);
         const mask = document.createElement('div');
         mask.className = 'cbook-mask';
         mask.innerHTML = `<div class="cbook-sheet cbook-form">
@@ -274,9 +297,19 @@ export async function renderSteward(ctx) {
             <div class="strong">${k.icon} 申请${ui.esc(k.name)}</div>
             <button class="cbook-x" type="button" aria-label="关闭">✕</button>
           </div>
-          <div class="st-form-fee">年费 <b>${money(fee)}</b> / 年 · 审核通过后支付</div>
+          <div class="st-form-fee">应付：<b id="st-pay-amount">${money(feeOf(planId))}</b> · 审核通过后支付</div>
           ${k.gift ? `<div class="st-form-gift">🎁 ${ui.esc(k.gift)}</div>` : ''}
           <div class="cbook-fields">
+            <label class="cbook-label">付费方式 <span class="cbook-req">*必选</span></label>
+            <div class="chips mb12" id="st-plan-pick">
+              ${plans
+                .map(
+                  (p) =>
+                    `<a class="chip ${p.id === planId ? 'active' : ''}" data-plan="${p.id}" href="javascript:void(0)">${ui.esc(p.name)} ${money(feeOf(p.id))}</a>`,
+                )
+                .join('')}
+            </div>
+            <div class="tiny dim mb8" id="st-plan-hint">月付 1 个月 · 季度付 3 个月 · 年付 12 个月（年付最省）</div>
             <label class="cbook-label">${ui.esc(k.fieldLabel)} <span class="cbook-req">*必填</span></label>
             <input class="input" id="st-field" maxlength="60" placeholder="${ui.esc(k.placeholder)}">
             <label class="cbook-label">姓名 <span class="cbook-req">*必填</span></label>
@@ -291,7 +324,7 @@ export async function renderSteward(ctx) {
             <textarea class="input" id="st-intro" rows="2" maxlength="800"></textarea>
             <label class="st-agree">
               <input type="checkbox" id="st-agree-fee">
-              <span>我已知晓：审核通过后需支付年费 <b>${money(fee)}</b>，才能开通主理人身份</span>
+              <span>我已知晓：审核通过后需支付 <b id="st-agree-amount">${money(feeOf(planId))}</b>（<span id="st-agree-plan">${ui.esc(planName(planId))}</span>），才能开通主理人身份</span>
             </label>
           </div>
           <button class="btn btn-primary btn-block mt12" id="st-submit" type="button">提交申请</button>
@@ -305,6 +338,23 @@ export async function renderSteward(ctx) {
         });
         mask.querySelector('#st-field').focus();
 
+        /* 切换 月付 / 季度付 / 年付：同步金额与确认文案 */
+        const syncPlan = () => {
+          mask.querySelector('#st-pay-amount').textContent = money(feeOf(planId));
+          mask.querySelector('#st-agree-amount').textContent = money(feeOf(planId));
+          mask.querySelector('#st-agree-plan').textContent = planName(planId);
+          const months = (plans.find((p) => p.id === planId) || {}).months || 12;
+          mask.querySelector('#st-plan-hint').textContent = `${planName(planId)}：开通 ${months} 个月${planId === 'year' ? '（最划算）' : ''}`;
+        };
+        mask.querySelector('#st-plan-pick')?.addEventListener('click', (e) => {
+          const a = e.target.closest('[data-plan]');
+          if (!a) return;
+          e.preventDefault();
+          planId = a.getAttribute('data-plan') || 'year';
+          mask.querySelectorAll('#st-plan-pick [data-plan]').forEach((x) => x.classList.toggle('active', x === a));
+          syncPlan();
+        });
+
         mask.querySelector('#st-submit').addEventListener('click', async () => {
           const value = (mask.querySelector('#st-field').value || '').trim();
           const name = (mask.querySelector('#st-name').value || '').trim();
@@ -314,10 +364,11 @@ export async function renderSteward(ctx) {
           if (!value) return ui.toast(`请填写${k.fieldLabel}`, 'err');
           if (!name) return ui.toast('请填写姓名', 'err');
           if (!phone && !wechat) return ui.toast('手机号或微信至少填一个', 'err');
-          if (!agreed) return ui.toast('请先勾选「已知晓年费」', 'err');
+          if (!agreed) return ui.toast('请先勾选「已知晓费用」', 'err');
 
           const body = {
             kind: k.id,
+            plan: planId,
             name,
             phone,
             wechat,
@@ -340,7 +391,7 @@ export async function renderSteward(ctx) {
              * 提交后直接进付款：审核与付款并行，
              * 钱到账 + 审核通过 → 开通一年；审核没过则全额退款。
              */
-            if (app.id) openPay(app.id, app.fee || fee, k.name);
+            if (app.id) openPay(app.id, app.fee || feeOf(planId), k.name, app.planName || planName(planId));
             else ctx.nav(`#/steward?t=${Date.now()}`);
           } catch (err) {
             ui.toast(err.message || '提交失败', 'err');
@@ -358,16 +409,16 @@ export async function renderSteward(ctx) {
         });
       });
 
-      /* ---------------- 付年费（扫码 / 转账 + 我已付款） ---------------- */
-      const openPay = (id, fee, kindName) => {
+      /* ---------------- 付服务费（扫码 / 转账 + 我已付款） ---------------- */
+      const openPay = (id, fee, kindName, planNameArg = '') => {
         const pay = payCfg || {};
         const mask = document.createElement('div');
         mask.className = 'cbook-mask';
         mask.innerHTML = `<div class="cbook-sheet cbook-form">
           <div class="cbook-head">
             <div>
-              <div class="strong">💳 支付年费</div>
-              <div class="tiny dim">${ui.esc(kindName)} · ${money(fee)} / 年</div>
+              <div class="strong">💳 支付服务费</div>
+              <div class="tiny dim">${ui.esc(kindName)}${planNameArg ? ' · ' + ui.esc(planNameArg) : ''} · ${money(fee)}</div>
             </div>
             <button class="cbook-x" type="button" aria-label="关闭">✕</button>
           </div>
@@ -453,7 +504,7 @@ export async function renderSteward(ctx) {
       root.querySelectorAll('[data-pay]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.preventDefault();
-          openPay(btn.getAttribute('data-pay'), Number(btn.getAttribute('data-fee')) || 0, btn.getAttribute('data-kindname') || '');
+          openPay(btn.getAttribute('data-pay'), Number(btn.getAttribute('data-fee')) || 0, btn.getAttribute('data-kindname') || '', btn.getAttribute('data-planname') || '');
         });
       });
     },

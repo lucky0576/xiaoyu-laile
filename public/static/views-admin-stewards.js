@@ -28,15 +28,15 @@ function payBadge(s) {
   if (s.paymentStatus === 'paid') {
     const t = Date.parse(s.expiresAt || '');
     const ok = Number.isFinite(t) && t > Date.now();
-    return `<span class="badge ${ok ? 'ok' : 'gray'}">${ok ? '已开通 · 至 ' + ui.fmtDate(s.expiresAt) : '年费已到期'}</span>`;
+    return `<span class="badge ${ok ? 'ok' : 'gray'}">${ok ? '已开通 · 至 ' + ui.fmtDate(s.expiresAt) : '已到期'}</span>`;
   }
   if (s.paymentStatus === 'claimed') return '<span class="badge warn">已声明付款 · 待核对</span>';
-  return '<span class="badge gray">待支付年费</span>';
+  return '<span class="badge gray">待支付服务费</span>';
 }
 
 function card(s, tab) {
   const locate = [s.city, s.industry, s.channel].filter(Boolean).join(' · ');
-  return `<div class="as-card" data-id="${ui.esc(s.id)}">
+  return `<div class="as-card" data-id="${ui.esc(s.id)}" data-months="${Number(s.months) || 12}" data-plan-name="${ui.esc(s.planName || '年付')}">
     <div class="as-head">
       <div class="as-kind">${KIND_ICON[s.kind] || '🤝'} ${ui.esc(s.kindName || '')}</div>
       <div class="row gap6">
@@ -47,7 +47,7 @@ function card(s, tab) {
     <div class="as-meta">
       ${s.phone ? `<span>📱 ${ui.esc(s.phone)}</span>` : ''}
       ${s.wechat ? `<span>💬 ${ui.esc(s.wechat)}</span>` : ''}
-      <span>💰 ${money(s.fee)} / 年</span>
+      <span>💰 ${money(s.fee)} · ${ui.esc(s.planName || '年付')}（${Number(s.months) || 12} 个月）</span>
       <span>🕒 ${ui.fmtRelative(s.createdAt)}</span>
     </div>
     ${s.resources ? `<div class="as-block"><b>资源：</b>${ui.esc(s.resources)}</div>` : ''}
@@ -101,7 +101,7 @@ export async function renderAdminStewards(ctx, params = {}) {
       ${items.length ? items.map((s) => card(s, tab)).join('') : ui.emptyState('📭', tab === 'pending' ? '没有待审核的申请' : '暂无记录')}
     </div>
     <div class="tiny dim center mt16" style="padding-bottom:20px">
-      年费到账后点「确认到账」，主理人身份立即生效一年
+      服务费到账后点「确认到账」，主理人身份按所选周期开通（月付 1 个月 / 季度付 3 个月 / 年付 12 个月）
     </div>
   </div>`;
 
@@ -123,7 +123,7 @@ export async function renderAdminStewards(ctx, params = {}) {
           if (act === 'approve') {
             try {
               await service.adminStewardReview(id, { status: 'approved' });
-              ui.toast('已通过，等待用户付年费', 'ok');
+              ui.toast('已通过，等待用户付服务费', 'ok');
               ctx.nav(`#/admin-stewards?tab=${tab}&t=${Date.now()}`);
             } catch (err) {
               ui.toast(err.message || '操作失败', 'err');
@@ -149,19 +149,21 @@ export async function renderAdminStewards(ctx, params = {}) {
             return;
           }
           if (act === 'pay' || act === 'unpay') {
+            const months = Number(cardEl?.getAttribute('data-months')) || 12;
+            const planName = cardEl?.getAttribute('data-plan-name') || '年付';
             const ok = await ui.confirmDialog({
               title: act === 'pay' ? '确认到账' : '撤销到账',
               message:
                 act === 'pay'
-                  ? '确认已收到这笔年费？确认后立即开通一年。'
+                  ? `确认已收到这笔服务费（${planName}）？确认后立即开通 ${months} 个月。`
                   : '撤销后主理人身份立即失效（有效期清空）。',
               danger: act === 'unpay',
               okText: act === 'pay' ? '确认已到账' : '确认撤销',
             });
             if (!ok) return;
             try {
-              await service.adminStewardPay(id, { status: act === 'pay' ? 'paid' : 'unpaid' });
-              ui.toast(act === 'pay' ? '已开通一年' : '已撤销', 'ok');
+              await service.adminStewardPay(id, { status: act === 'pay' ? 'paid' : 'unpaid', ...(act === 'pay' ? { months } : {}) });
+              ui.toast(act === 'pay' ? `已开通 ${months} 个月` : '已撤销', 'ok');
               ctx.nav(`#/admin-stewards?tab=${tab}&t=${Date.now()}`);
             } catch (err) {
               ui.toast(err.message || '操作失败', 'err');

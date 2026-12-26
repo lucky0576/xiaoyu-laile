@@ -8,7 +8,7 @@
  *      骞堕€氱煡鎵€鏈夋墦寮€鐨勯〉闈㈠埛鏂颁竴娆? *   3. 闈欐€佽祫婧愮綉缁滀紭鍏堬細鍦ㄧ嚎鏃舵案杩滄嬁鏈€鏂扮殑锛屾柇缃戞墠鍥為€€缂撳瓨
  *   4. SW 鑷韩鐢?updateViaCache:'none' 娉ㄥ唽锛屾敼瀹岀珛鍒荤敓鏁? */
 
-const VERSION = 'xyll-v242';
+const VERSION = 'xyll-v243';
 const STATIC_CACHE = VERSION + '-static';
 const META_CACHE = 'xyll-meta';
 const BUILD_KEY = '/__xyll_build';

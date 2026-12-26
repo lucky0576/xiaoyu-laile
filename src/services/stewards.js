@@ -29,6 +29,29 @@ export const FEES = {
   channel: 2980,
 };
 
+/**
+ * 付费周期（2026-12 起支持 月付 / 季度付 / 年付）。
+ * 定价：月付 = 年费 × 1/10；季度付 = 月付 × 3；年付 = 原年费（年付最省）。
+ * 也就是 月付 < 季度付 < 年付，且年付比按月付 12 个月便宜约 20%。
+ */
+export const PLANS = {
+  month: { id: 'month', name: '月付', months: 1 },
+  quarter: { id: 'quarter', name: '季度付', months: 3 },
+  year: { id: 'year', name: '年付', months: 12 },
+};
+
+export function planFee(kind, plan = 'year') {
+  const y = Number(FEES[kind] || 0);
+  if (plan === 'month') return Math.round(y / 10);
+  if (plan === 'quarter') return Math.round(y / 10) * 3;
+  return y;
+}
+
+/** 每类主理人 × 三种周期的价格（前端直接读 meta.prices） */
+export const PRICES = Object.fromEntries(
+  Object.keys(FEES).map((k) => [k, { month: planFee(k, 'month'), quarter: planFee(k, 'quarter'), year: planFee(k, 'year') }]),
+);
+
 const KINDS = {
   city: { id: 'city', name: '城市主理人', icon: '🏙️', fee: FEES.city },
   industry: { id: 'industry', name: '行业主理人', icon: '🏭', fee: FEES.industry },
@@ -153,6 +176,11 @@ export function apply(user, body = {}) {
     throw e;
   }
 
+  /* 付费周期：不传默认年付（老客户端兼容） */
+  const plan = PLANS[String(body.plan || 'year')] ? String(body.plan || 'year') : 'year';
+  const planDef = PLANS[plan];
+  const fee = planFee(kind, plan);
+
   const rec = col().insert({
     id: newId('st'),
     userId: user.id,
@@ -169,8 +197,12 @@ export function apply(user, body = {}) {
     intro: clean(body.intro, 800),
     status: 'pending',
     reason: '',
-    // 年费
-    fee: KINDS[kind].fee,
+    // 付费周期与本次应付金额（fee 为本次所选周期的金额；annualFee 保留年费原价）
+    plan,
+    planName: planDef.name,
+    months: planDef.months,
+    fee,
+    annualFee: KINDS[kind].fee,
     feeAgreedAt: new Date().toISOString(),
     paymentStatus: 'unpaid',
     paymentClaimedAt: '',
@@ -233,7 +265,7 @@ export function claimPaid(user, id) {
  * 管理员确认到账 → 开通一年
  * @param {{status?:'paid'|'unpaid', months?:number}} opts
  */
-export function confirmPayment(admin, id, { status = 'paid', months = 12 } = {}) {
+export function confirmPayment(admin, id, { status = 'paid', months } = {}) {
   const rec = col().get(id);
   if (!rec) {
     const e = new Error('申请不存在');
@@ -250,11 +282,14 @@ export function confirmPayment(admin, id, { status = 'paid', months = 12 } = {})
     return Number.isFinite(cur) && cur > now.getTime() ? new Date(cur) : now;
   })();
   const exp = new Date(base);
-  exp.setMonth(exp.getMonth() + Number(months || 12));
+  // 按申请所选周期开通（老记录没有 months → 默认 12 个月）；管理员也可显式传 months 覆盖
+  const m = Number(months) || Number(rec.months) || 12;
+  exp.setMonth(exp.getMonth() + m);
   return col().update(id, {
     paymentStatus: 'paid',
     paidAt: now.toISOString(),
     expiresAt: exp.toISOString(),
+    months: m,
     reviewedById: admin.id,
   });
 }
@@ -273,4 +308,7 @@ export default {
   isActive,
   STEWARD_KINDS,
   FEES,
+  PLANS,
+  PRICES,
+  planFee,
 };
