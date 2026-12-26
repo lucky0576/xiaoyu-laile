@@ -13,7 +13,7 @@
  * 「视频号发布」弹层 —— 下载视频 + 一键复制文案 + 上传步骤，
  * 到微信「视频号」或「视频号助手」手动上传即可。
  */
-import { service, isLoggedIn } from './api.js';
+import { service, isLoggedIn, store } from './api.js';
 import * as ui from './ui.js';
 import { showWxCaptionSheet } from './views-home.js';
 
@@ -61,6 +61,10 @@ function cardHtml(f) {
     ? `<img src="${ui.esc(f.coverUrl)}" alt="" loading="lazy" style="width:100%;max-height:300px;object-fit:cover;border-radius:10px;background:#0b2a4a">`
     : '<div style="height:180px;display:flex;align-items:center;justify-content:center;color:#9db2cc;background:#0b2a4a;border-radius:10px">无封面</div>';
   return `<div class="card card-pad mb12" data-video="${id}">
+    ${f.videoUrl ? `<label class="tiny dim" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer">
+      <input type="checkbox" data-pick="${id}" style="width:18px;height:18px;cursor:pointer">
+      <span>选中用于批量下载</span>
+    </label>` : ''}
     ${f.videoUrl
       ? `<video src="${ui.esc(f.videoUrl)}" poster="${ui.esc(f.coverUrl || '')}" controls playsinline preload="none"
            style="width:100%;max-height:420px;border-radius:10px;background:#000"></video>`
@@ -71,6 +75,7 @@ function cardHtml(f) {
       · 👁 ${Number(f.stats?.views || 0)}${f.listingId ? ' · 关联项目' : ''}
     </div>
     <div class="btn-group mt8">
+      ${f.videoUrl ? `<a class="btn grow" href="/api/feeds/${id}/download" download>⬇ 下载视频</a>` : ''}
       ${f.videoUrl ? `<button class="btn grow" data-wx="${id}" type="button">📱 转发到视频号</button>` : ''}
       <a class="btn grow" href="#/shorts?id=${id}">▶ 看原视频</a>
     </div>
@@ -107,6 +112,13 @@ export async function renderMyVideos(ctx, query) {
         ${isAdmin ? '<a class="chip" href="#/admin-shorts">短视频管理 ›</a>' : ''}
       </div>
       <div class="tiny dim mt8">共 ${items.length} 条视频（按发布时间倒序）</div>
+      ${items.some((f) => f.videoUrl) ? `
+      <div class="row gap8 mt10" style="flex-wrap:wrap;align-items:center">
+        <button class="btn btn-sm" id="mv-pick-all" type="button">全选本页</button>
+        <button class="btn btn-sm" id="mv-dl" type="button" disabled>⬇ 批量下载（已选 0）</button>
+        <span class="tiny dim">一次最多 50 条、总量 300MB；打包成 zip</span>
+      </div>
+      <div class="tiny dim mt6" id="mv-dl-tip"></div>` : ''}
     </div>
 
     ${items.length
@@ -144,6 +156,80 @@ export async function renderMyVideos(ctx, query) {
           return;
         }
         showWxCaptionSheet(captionOf(f), { id: f.id });
+      });
+
+      /* ---------------- 批量下载 ---------------- */
+      const dlBtn = root.querySelector('#mv-dl');
+      const pickAll = root.querySelector('#mv-pick-all');
+      const tipEl = root.querySelector('#mv-dl-tip');
+
+      const picks = () => [...root.querySelectorAll('[data-pick]:checked')].map((el) => el.dataset.pick);
+      const refresh = () => {
+        if (!dlBtn) return;
+        const n = picks().length;
+        dlBtn.disabled = n === 0;
+        dlBtn.textContent = `⬇ 批量下载（已选 ${n}）`;
+      };
+
+      root.addEventListener('change', (e) => {
+        if (e.target.closest('[data-pick]')) refresh();
+      });
+
+      pickAll?.addEventListener('click', () => {
+        // 只选「本页已渲染且带视频」的
+        const boxes = [...root.querySelectorAll('[data-pick]')];
+        const allOn = boxes.length > 0 && boxes.every((b) => b.checked);
+        boxes.forEach((b) => { b.checked = !allOn; });
+        pickAll.textContent = allOn ? '全选本页' : '取消全选';
+        refresh();
+      });
+
+      dlBtn?.addEventListener('click', async () => {
+        const ids = picks();
+        if (!ids.length) return;
+        if (ids.length > 50) { ui.toast('一次最多 50 条，请分批下载', 'err'); return; }
+
+        dlBtn.disabled = true;
+        const old = dlBtn.textContent;
+        dlBtn.textContent = `打包中…（${ids.length} 条）`;
+        if (tipEl) tipEl.textContent = '视频较大时需要等一会儿，别关页面';
+
+        try {
+          const res = await fetch('/api/feeds/download-batch', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(store.token ? { Authorization: `Bearer ${store.token}` } : {}),
+            },
+            body: JSON.stringify({ ids }),
+          });
+          if (!res.ok) {
+            let msg = `打包失败（HTTP ${res.status}）`;
+            try { const j = await res.json(); msg = j.error || j.message || msg; } catch { /* 非 JSON */ }
+            throw new Error(msg);
+          }
+          const skipped = Number(res.headers.get('X-Skipped-Count') || 0);
+          const blob = await res.blob();
+          const stamp = new Date().toISOString().slice(0, 10);
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `小鱼来了-短视频-${stamp}.zip`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+          if (tipEl) {
+            tipEl.textContent = `已打包 ${ids.length - skipped} 条（${(blob.size / 1048576).toFixed(1)}MB）`
+              + (skipped ? `，${skipped} 条无视频文件已跳过` : '');
+          }
+        } catch (err) {
+          ui.toast((err && err.message) || '批量下载失败', 'err');
+          if (tipEl) tipEl.textContent = '';
+        } finally {
+          dlBtn.disabled = picks().length === 0;
+          dlBtn.textContent = old || '⬇ 批量下载';
+          refresh();
+        }
       });
     },
   };

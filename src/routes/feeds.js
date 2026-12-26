@@ -7,6 +7,15 @@ import feedsSvc from '../services/feeds.js';
 import { importVideoFromUrl } from '../services/video-import.js';
 import fs from 'node:fs';
 import { saveUploads, filePublic, deleteFile } from '../services/files.js';
+import { getFile } from '../services/files.js';
+import { createZip, uniqueNames, estimateZipSize } from '../lib/zip-write.js';
+
+/** 下载文件名：去掉标题里的非法字符，没有标题就退回 id */
+function downloadName(feed, ext = '.mp4') {
+  const raw = String(feed?.title || feed?.subtitle || '').replace(/[\\/:*?"<>|\r\n]/g, ' ').replace(/\s+/g, ' ').trim();
+  const base = raw ? raw.slice(0, 60) : String(feed?.id || 'video');
+  return base.toLowerCase().endsWith(ext) ? base : base + ext;
+}
 
 export default function registerFeedRoutes(app) {
   /* ---------------------------------------------------------------- */
@@ -134,6 +143,84 @@ export default function registerFeedRoutes(app) {
     const viewer = authUser(req);
     const f = feedsSvc.viewFeed(req.params.id, viewer);
     return data(res, { feed: feedsSvc.feedPublic(f, viewer?.id || null) });
+  });
+
+  /* ---------------------------------------------------------------- */
+  /* 下载：单条 / 批量（2026-12-26）                                    */
+  /* ---------------------------------------------------------------- */
+
+  /**
+   * GET /api/feeds/:id/download
+   * 单条短视频下载。公开可下载（已发布的短视频本来就是公开内容），
+   * 下架的（status=removed）不给。
+   */
+  app.get('/api/feeds/:id/download', (req, res) => {
+    const feed = feedsSvc.getFeed(req.params.id);
+    if (!feed || feed.status === 'removed') return fail(res, '视频不存在或已下架', 404, 'not_found');
+    const file = feed.fileId ? getFile(feed.fileId) : null;
+    if (!file || !file.path) return fail(res, '视频文件不存在', 404, 'file_missing');
+
+    const name = downloadName(feed, file.ext || '.mp4');
+    res.set('Content-Type', file.mime || 'video/mp4');
+    res.set('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(name)}`);
+    res.set('Content-Length', String(file.size || 0));
+    res.set('Cache-Control', 'private, no-store');
+    return res.sendFile(file.path, 'stream');
+  });
+
+  /**
+   * POST /api/feeds/download-batch   { ids: [...] }
+   * 批量打包下载（zip，store 模式）。需要登录，避免被匿名批量抓取。
+   *
+   * 限制：一次最多 50 条、原始总量 ≤ 300MB —— 打 zip 是全内存操作，
+   * 不设上限的话服务器内存会被撑爆。
+   */
+  app.post('/api/feeds/download-batch', (req, res) => {
+    const user = mustAuth(req);
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.map((x) => String(x)).filter(Boolean) : [];
+    if (!ids.length) return fail(res, '请选择要下载的视频', 400, 'bad_request');
+    if (ids.length > 50) return fail(res, '一次最多打包 50 条', 400, 'too_many');
+
+    const entries = [];
+    const names = [];
+    let total = 0;
+    const skipped = [];
+
+    for (const id of ids) {
+      const feed = feedsSvc.getFeed(id);
+      if (!feed || feed.status === 'removed') { skipped.push(id); continue; }
+      const file = feed.fileId ? getFile(feed.fileId) : null;
+      if (!file || !file.path) { skipped.push(id); continue; }
+      // 只允许本人视频或管理员？——已发布短视频是公开内容，登录用户可批量下载
+      try {
+        const data2 = fs.readFileSync(file.path);
+        total += data2.length;
+        if (total > 300 * 1024 * 1024) {
+          return fail(res, '所选视频总量超过 300MB，请分批下载', 400, 'too_large');
+        }
+        entries.push({ name: downloadName(feed, file.ext || '.mp4'), data: data2 });
+        names.push(downloadName(feed, file.ext || '.mp4'));
+      } catch {
+        skipped.push(id);
+      }
+    }
+
+    if (!entries.length) return fail(res, '没有可下载的视频', 404, 'no_video');
+
+    // 同名自动加序号，否则 zip 里会互相覆盖
+    const uniq = uniqueNames(names);
+    entries.forEach((e, i) => { e.name = uniq[i]; });
+
+    const zip = createZip(entries);
+    const stamp = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+    const fname = `小鱼来了-短视频-${stamp}.zip`;
+    res.set('Content-Type', 'application/zip');
+    res.set('Content-Disposition', `attachment; filename="videos-${stamp}.zip"; filename*=UTF-8''${encodeURIComponent(fname)}`);
+    res.set('Content-Length', String(zip.length));
+    res.set('X-Skipped-Count', String(skipped.length));
+    res.set('Cache-Control', 'private, no-store');
+    console.log(`[feeds] 批量下载 ${entries.length} 条（跳过 ${skipped.length}）→ ${(zip.length / 1048576).toFixed(1)}MB by ${user.id}`);
+    return res.end(zip);
   });
 
   /* ---------------------------------------------------------------- */

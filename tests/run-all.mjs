@@ -27,6 +27,7 @@ const SUITES = [
   ['ads-config     流量主广告位配置', 'ads-config.test.mjs'],
   ['geo-channels   GEO 分发渠道清单', 'geo-channels.test.mjs'],
   ['distribution   多平台分发包引擎', 'distribution.test.mjs'],
+  ['zip-write      批量下载 ZIP 打包', 'zip-write.test.mjs'],
 ];
 
 let failedSuites = 0;
