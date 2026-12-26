@@ -138,6 +138,7 @@ export const PUBLIC_USER_FIELDS = [
   'annualMember',
   'annualMemberUntil',
   'annualPlan',
+  'geoEnabled',
   'createdAt',
   'stats',
 ];

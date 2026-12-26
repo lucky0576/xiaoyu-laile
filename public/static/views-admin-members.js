@@ -56,6 +56,7 @@ export async function renderAdminMembers(ctx) {
                       ${ui.esc(u.nickname || '未命名')}
                       ${u.annualMember ? '<span class="am-tag">年度会员</span>' : ''}
                       ${u.isAdmin ? '<span class="am-tag am-tag-admin">管理员</span>' : ''}
+                      ${u.geoEnabled ? '<span class="am-tag">GEO 已开通</span>' : ''}
                     </div>
                     <div class="am-sub">
                       ${ui.esc(u.phone || u.email || '—')}
@@ -66,6 +67,11 @@ export async function renderAdminMembers(ctx) {
                   <button class="am-btn ${u.annualMember ? 'off' : ''}" type="button"
                           data-toggle="${ui.esc(u.id)}" data-on="${u.annualMember ? '1' : '0'}">
                     ${u.annualMember ? '取消年度会员' : '设为年度会员'}
+                  </button>
+                  <button class="am-btn ${u.geoEnabled ? 'off' : ''}" type="button"
+                          data-geo="${ui.esc(u.id)}" data-on="${u.geoEnabled ? '1' : '0'}"
+                          title="GEO 推广要调大模型，按次计费，默认关闭">
+                    ${u.geoEnabled ? '关闭 GEO' : '开通 GEO'}
                   </button>
                 </div>`,
               )
@@ -89,6 +95,23 @@ export async function renderAdminMembers(ctx) {
             annualMemberUntil: next ? new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10) : '',
           });
           ui.toast(next ? '已设为年度会员' : '已取消年度会员', 'success');
+          ctx.nav('#/admin-members');
+        } catch (e) {
+          ui.toast(e?.message || '操作失败', 'error');
+          btn.disabled = false;
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-geo]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const uid = btn.dataset.geo;
+        const nowOn = btn.dataset.on === '1';
+        const next = !nowOn;
+        btn.disabled = true;
+        try {
+          await service.adminSetGeo(uid, next);
+          ui.toast(next ? '已开通 GEO 推广' : '已关闭 GEO 推广', 'success');
           ctx.nav('#/admin-members');
         } catch (e) {
           ui.toast(e?.message || '操作失败', 'error');

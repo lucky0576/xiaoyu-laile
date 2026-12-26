@@ -36,6 +36,19 @@ function mustAdmin(req) {
   return user;
 }
 
+/**
+ * GEO 诊断的准入：管理员直接可用；普通客户要管理员「开通」才行。
+ *
+ * 为什么要闸：一次诊断跑 20 次大模型调用，是按次烧钱的。
+ * 默认全体关闭，由管理员在「会员管理」里逐个开通，避免被随意刷。
+ * 错误码用 geo_not_enabled，前端据此提示「找管理员开通」，而不是当成登录过期。
+ */
+function mustGeo(req) {
+  const user = mustAuth(req);
+  if (user.isAdmin || user.geoEnabled) return user;
+  throw httpError(403, 'GEO 推广尚未开通，请联系管理员开通后再使用', 'geo_not_enabled');
+}
+
 export default function registerGeoRoutes(app) {
   /* ---------------- 公开 ---------------- */
   app.get('/api/geo/meta', (req, res) => {
@@ -130,7 +143,7 @@ export default function registerGeoRoutes(app) {
    * 普通用户每人每天 1 次；管理员可以跑满 20 题（用来给客户出报告）。
    */
   app.post('/api/geo/diagnose', async (req, res) => {
-    const user = mustAuth(req);
+    const user = mustGeo(req);
     const body = req.body || {};
 
     const rl = rateLimit(`geodiag:${user.id}`, user.isAdmin ? 30 : 3, 60_000);
@@ -165,7 +178,7 @@ export default function registerGeoRoutes(app) {
 
   /** 我的诊断历史（摘要）；管理员加 ?all=1 看全部 */
   app.get('/api/geo/diagnoses', async (req, res) => {
-    const user = mustAuth(req);
+    const user = mustGeo(req);
     const all = await geoProbe.listDiagnoses(50);
     const wantAll = user.isAdmin && queryOf(req).all === '1';
     const items = wantAll ? all : all.filter((x) => !x.createdBy || x.createdBy === user.id);
@@ -174,7 +187,7 @@ export default function registerGeoRoutes(app) {
 
   /** 单份诊断报告（逐题明细 + 原始回答摘要） */
   app.get('/api/geo/diagnose/:id', async (req, res) => {
-    mustAuth(req);
+    mustGeo(req);
     const report = await geoProbe.getDiagnosis(req.params.id);
     if (!report) return fail(res, '报告不存在', 404, 'not_found');
     return data(res, report);

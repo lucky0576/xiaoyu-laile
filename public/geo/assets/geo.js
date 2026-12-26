@@ -10,6 +10,21 @@
 export const TOKEN_KEY = 'geo_token';
 export const USER_KEY = 'geo_user';
 
+/*
+ * 从主站「我的」跳过来时会带 ?token=<主站 token>（2026-12-26）。
+ * 这里直接接管登录态，省掉二次登录；顺手把 token 从地址栏抹掉，避免被复制传播。
+ */
+(function adoptTokenFromUrl() {
+  try {
+    const url = new URL(location.href);
+    const t = url.searchParams.get('token');
+    if (!t || t.length < 20) return;
+    localStorage.setItem(TOKEN_KEY, t);
+    url.searchParams.delete('token');
+    history.replaceState(null, '', url.pathname + (url.search || '') + url.hash);
+  } catch { /* 忽略：老浏览器或隐私模式下不接管 */ }
+})();
+
 /* ------------------------------ 登录态 ------------------------------ */
 export function token() {
   return localStorage.getItem(TOKEN_KEY) || '';

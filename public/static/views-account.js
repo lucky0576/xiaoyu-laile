@@ -1504,6 +1504,14 @@ export async function renderMe(ctx, query) {
       </div>`
     : '');
 
+  /*
+   * GEO 推广入口（2026-12-26）：管理员直接可用；普通客户要管理员开通后才显示。
+   * 带 ?token= 跳过去，GEO 页面会接管登录态，不用再登录一次。
+   */
+  const geoCell = (u.isAdmin || u.geoEnabled)
+    ? cell(`/geo/index.html?token=${encodeURIComponent(store.token || '')}`, '📈', 'GEO 推广')
+    : '';
+
   const html = `<div class="page">
     <div class="card card-pad">
       <a class="row gap12" href="#/user/${ui.esc(u.id)}">
@@ -1533,6 +1541,7 @@ export async function renderMe(ctx, query) {
     </div>
 
     ${group('常用', [
+      geoCell,
       cell('#/my-listings', '📁', '我的发布'),
       cell('#/notifications', '🔔', `消息通知${data.unread ? `(${data.unread})` : ''}`),
       cell('#/chat', '💬', `群聊${data.rooms ? `(${data.rooms})` : ''}`),

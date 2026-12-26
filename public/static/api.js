@@ -836,6 +836,8 @@ export const service = {
   adminUsers: (query) => api.get('/api/admin/users', query),
   adminSetUserStatus: (id, status) => api.post(`/api/admin/users/${id}/status`, { status }),
   adminSetAnnualMember: (id, payload) => api.post(`/api/admin/users/${id}/annual-member`, payload),
+  /** 开通 / 关闭某个客户的 GEO 推广（管理员） */
+  adminSetGeo: (id, enabled) => api.post(`/api/admin/users/${id}/geo`, { enabled }),
   mpDaily: (query) => api.get('/api/mp/daily', query),
   mpList: () => api.get('/api/mp/list'),
   mpPushDraft: (payload) => api.post('/api/mp/push-draft', payload),

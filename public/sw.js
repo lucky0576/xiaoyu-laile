@@ -1,11 +1,11 @@
-/* 鐏忓繘濂旈弶銉ょ啊 璺?Service Worker
+/* 閻忓繐绻樻總鏃堝级閵夈倗鍟?鐠?Service Worker
  *
- * 閻╊喗鐖ｉ敍姘箽鐠?PWA 閸欘垰鐣ㄧ憗?+ 缁傝崵鍤庨崗婊冪俺閿涘苯鎮撻弮?*缂佹繀绗夐懗?*鐠佲晝鏁ら幋宄板幢閸︺劍妫悧鍫濆缁旑垬鈧? *
- * 娑斿澧犻惃鍕綑閿? *   app.js 閻劑娼ら幀?import 閸旂姾娴囬崗銊╁劥鐟欏棗娴樺Ο鈥虫健閿涘苯褰х憰浣规箒娑撯偓娑擃亝膩閸ф妲搁弮褏娈戦敍? *   閺佺繝閲?SPA 鐏忓彉绱伴幐鍌涘竴閹存牞顢戞稉鍝勭磽鐢潻绱欑悰銊у箛娑撴亽鈧本瀵滈柦顔界梾閸欏秴绨查妴宥冣偓宀冪箷閺勵垵鈧胶鏅棃顫偓宥忕礆閿? *   閼板奔绗栭崙鐘辩濞屸剝婀佹禒璁崇秿閹躲儵鏁婇幓鎰仛閵? *
- * 閻滄澘婀惃鍕摜閻ｃ儻绱? *   1. 閻楀牊婀伴崣铚傜瑝閸愬秹娼禍鍝勪紣閺€鐟扮埗闁插骏绱濋懓灞炬Ц**闂傤喗婀囬崝锛勵伂** /api/version 閹?build
- *      閿涘潌uild = static 閻╊喖缍嶆稉?js/css 閻ㄥ嫭娓堕弬?mtime閿? *   2. 濮ｅ繑顐肩€佃壈鍩呴弮鑸电槷鐎?build閿涙稐绔撮弮锕€褰夐崠鏍ф皑濞撳懐鈹栭幍鈧張澶夌瑹閸旓紕绱︾€涙﹫绱? *      楠炲爼鈧氨鐓￠幍鈧張澶嬪ⅵ瀵偓閻ㄥ嫰銆夐棃銏犲煕閺傞绔村▎? *   3. 闂堟瑦鈧浇绁┃鎰秹缂佹粈绱崗鍫窗閸︺劎鍤庨弮鑸垫鏉╂粍瀣侀張鈧弬鎵畱閿涘本鏌囩純鎴炲閸ョ偤鈧偓缂傛挸鐡? *   4. SW 閼奉亣闊╅悽?updateViaCache:'none' 濞夈劌鍞介敍灞炬暭鐎瑰瞼鐝涢崚鑽ゆ晸閺? */
+ * 闁烩晩鍠楅悥锝夋晬濮橆偆绠介悹?PWA 闁告瑯鍨伴悾銊ф啑?+ 缂佸倽宕甸崵搴ㄥ礂濠婂啰淇洪柨娑樿嫰閹捇寮?*缂備焦绻€缁楀鎳?*閻犱讲鏅濋弫銈夊箣瀹勬澘骞㈤柛锔哄妽濡偊鎮ч崼婵嗩枀缂佹棏鍨埀? *
+ * 濞戞柨顑呮晶鐘绘儍閸曨偅缍戦柨? *   app.js 闁活潿鍔戝銈夊箑?import 闁告梻濮惧ù鍥礂閵娾晛鍔ラ悷娆忔濞存ê螣閳ヨ櫕鍋ラ柨娑樿嫰瑜把呮啺娴ｈ绠掑☉鎾亾濞戞搩浜濊啯闁秆勵殕濡叉悂寮濞堟垿鏁? *   闁轰胶绻濋柌?SPA 閻忓繐褰夌槐浼村箰閸屾稑绔撮柟瀛樼墳椤㈡垶绋夐崫鍕＝閻㈩垶娼荤槐娆戞偘閵娧冪疀濞戞挻浜介埀顒€鏈€垫粓鏌﹂鐣屾⒕闁告瑥绉寸花鏌ュΥ瀹ュ啠鍋撳畝鍐闁哄嫷鍨甸埀顑胯兌閺咁偊妫冮～顑藉亾瀹ュ繒绀嗛柨? *   闁兼澘濂旂粭鏍礄閻樿京顔呮繛灞稿墲濠€浣圭鐠佸磭绉块柟韬插劦閺佸﹪骞撻幇顔轰粵闁? *
+ * 闁绘粍婢樺﹢顏堟儍閸曨厾鎽滈柣锝冨劵缁? *   1. 闁绘鐗婂﹢浼村矗閾氬倻鐟濋柛鎰Ч濞碱剚绂嶉崫鍕矗闁衡偓閻熸壆鍩楅梺鎻掗獜缁辨繈鎳撶仦鐐?*闂傚偆鍠楀﹢鍥礉閿涘嫷浼?* /api/version 闁?build
+ *      闁挎稑娼寀ild = static 闁烩晩鍠栫紞宥嗙▔?js/css 闁汇劌瀚〒鍫曞棘?mtime闁? *   2. 婵絽绻戦鑲┾偓浣冨閸╁懘寮懜鐢垫Х閻?build闁挎稒绋愮粩鎾籍閿曗偓瑜板宕犻弽褎鐨戞繛鎾虫噽閳规牠骞嶉埀顒勫嫉婢跺鐟归柛鏃撶磿缁憋妇鈧稒锕槐? *      妤犵偛鐖奸埀顒佹皑閻擄繝骞嶉埀顒勫嫉婢跺鈪电€殿喒鍋撻柣銊ュ閵嗗妫冮姀鐘茬厱闁哄倿顣︾粩鏉戔枎? *   3. 闂傚牊鐟﹂埀顑挎祰缁侇偄鈹冮幇顔剧Ч缂備焦绮堢槐顓㈠礂閸剛绐楅柛锔哄妿閸ゅ酣寮懜鍨攳閺夆晜绮嶇€ｄ線寮甸埀顒勫棘閹殿喗鐣遍柨娑樻湰閺屽洨绱旈幋鐐差枀闁搞儳鍋ら埀顑藉亾缂傚倹鎸搁悺? *   4. SW 闁煎浜ｉ棅鈺呮偨?updateViaCache:'none' 婵炲鍔岄崬浠嬫晬鐏炵偓鏆悗鐟扮灱閻濇盯宕氶懡銈嗘櫢闁? */
 
-const VERSION = 'xyll-v237';
+const VERSION = 'xyll-v238';
 const STATIC_CACHE = VERSION + '-static';
 const META_CACHE = 'xyll-meta';
 const BUILD_KEY = '/__xyll_build';
@@ -21,7 +21,7 @@ const PRECACHE = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* 鐎瑰顥?/ 濠碘偓濞?                                                        */
+/* 閻庣懓顦抽ˉ?/ 婵犵鍋撴繛?                                                        */
 /* ------------------------------------------------------------------ */
 
 self.addEventListener('install', (event) => {
@@ -36,8 +36,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      // 濞撳懏甯€閹碘偓閺堝妫悧鍫熸拱閻ㄥ嫮绱︾€涙﹫绱欐穱婵堟殌瑜版挸澧犻悧鍫熸拱 + 閸忓啩淇婇幁顖ょ礆
-      const keys = await caches.keys();
+      // 婵炴挸鎳忕敮鈧柟纰樺亾闁哄牆顦板Λ顐︽偋閸喐鎷遍柣銊ュ缁憋妇鈧稒锕槐娆愮┍濠靛牊娈岀憸鐗堟尭婢х娀鎮ч崼鐔告嫳 + 闁稿繐鍟╂穱濠囧箒椤栥倗绀?      const keys = await caches.keys();
       await Promise.all(
         keys
           .filter((k) => k.startsWith(CACHE_PREFIX) && k !== STATIC_CACHE && k !== META_CACHE)
@@ -49,7 +48,7 @@ self.addEventListener('activate', (event) => {
 });
 
 /* ------------------------------------------------------------------ */
-/* 閻楀牊婀板Λ鈧ù瀣剁窗build 閸欐ü绨＄亸杈ㄧ缂傛挸鐡ㄩ獮鍫曗偓姘辩叀妞ょ敻娼伴崚閿嬫煀                            */
+/* 闁绘鐗婂﹢鏉课涢埀顒€霉鐎ｅ墎绐梑uild 闁告瑦眉缁紕浜告潏銊ь伕缂傚倹鎸搁悺銊╃嵁閸洍鍋撳杈╁弨濡炪倗鏁诲浼村礆闁垮鐓€                            */
 /* ------------------------------------------------------------------ */
 
 let checking = null;
@@ -74,14 +73,14 @@ async function ensureFresh() {
       }
       if (oldBuild === build) return;
 
-      // 閻楀牊婀伴崣妯圭啊閿涙碍绔婚幒澶夌瑹閸旓紕绱︾€涙﹫绱濋崣顏嗘殌娑撳娓堕弬?build 閺嶅洩顔?      const keys = await caches.keys();
+      // 闁绘鐗婂﹢浼村矗濡湱鍟婇柨娑欑缁斿骞掓径澶岀懝闁告棑绱曠槐锔锯偓娑欙公缁辨繈宕ｉ鍡樻畬濞戞挸顑嗗〒鍫曞棘?build 闁哄秴娲╅?      const keys = await caches.keys();
       await Promise.all(
         keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== META_CACHE).map((k) => caches.delete(k)),
       );
       const meta2 = await caches.open(META_CACHE);
       await meta2.put(BUILD_KEY, new Response(build));
 
-      // 闁氨鐓￠幍鈧張澶嬪ⅵ瀵偓閻ㄥ嫰銆夐棃銏犲煕閺傞绔村▎?      const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      // 闂侇偅姘ㄩ悡锟犲箥閳ь剟寮垫径瀣叺鐎殿喒鍋撻柣銊ュ閵嗗妫冮姀鐘茬厱闁哄倿顣︾粩鏉戔枎?      const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       clientsList.forEach((c) => {
         try {
           c.postMessage({ type: 'build-changed', build });
@@ -90,7 +89,7 @@ async function ensureFresh() {
         }
       });
     } catch (e) {
-      /* 缁傝崵鍤庨幋鏍ㄥ复閸欙絽绱撶敮闈╃窗鐠哄疇绻冮悧鍫熸拱濡偓濞村绱濇稉宥呭閸濆秵顒滅敮鍛婄セ鐟?*/
+      /* 缂佸倽宕甸崵搴ㄥ箣閺嶃劌澶嶉柛娆欑到缁辨挾鏁棃鈺冪獥閻犲搫鐤囩换鍐偋閸喐鎷辨俊顐熷亾婵炴潙顑戠槐婵囩▔瀹ュ懎顨涢柛婵嗙У椤掓粎鏁崨濠勩偦閻?*/
     } finally {
       checking = null;
     }
@@ -99,7 +98,7 @@ async function ensureFresh() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 鐠囬攱鐪伴幏锔藉焻                                                            */
+/* 閻犲洭鏀遍惇浼村箯閿旇棄鐒?                                                           */
 /* ------------------------------------------------------------------ */
 
 function withTimeout(promise, ms) {
@@ -121,7 +120,7 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.origin !== self.location.origin) return;
 
-  // API閵嗕椒绗傛导鐘虫瀮娴犺翰鈧讣W 閼奉亣闊╅敍姘瀵板绗夌紓鎾崇摠閿涘本妗堟潻婊嗚泲缂冩垹绮?  if (
+  // API闁靛棔妞掔粭鍌涘閻樿櫕鐎ù鐘虹堪閳ь兛璁 闁煎浜ｉ棅鈺呮晬濮橆偆顏辩€垫澘顑勭粭澶岀磽閹惧磭鎽犻柨娑樻湰濡楀牊娼诲鍡氭巢缂傚啯鍨圭划?  if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/files/') ||
     url.pathname === '/sw.js'
@@ -129,7 +128,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 鐎佃壈鍩呯拠閿嬬湴閿涙氨缍夌紒婊€绱崗鍫礄鐢箒绉撮弮璁圭礆閿涘苯銇戠拹銉ユ礀闁偓缂傛挸鐡ㄦ＃鏍€?  if (req.mode === 'navigate') {
+  // 閻庝絻澹堥崺鍛嫚闁垮婀撮柨娑欐皑缂嶅绱掑鈧槐顓㈠礂閸剛绀勯悽顖ょ畳缁夋挳寮拋鍦闁挎稑鑻妵鎴犳嫻閵夈儲绀€闂侇偀鍋撶紓鍌涙尭閻°劍锛冮弽顓溾偓?  if (req.mode === 'navigate') {
     event.respondWith(
       (async () => {
         try {
@@ -141,13 +140,12 @@ self.addEventListener('fetch', (event) => {
         }
       })(),
     );
-    // 妞よ桨绌跺Λ鈧弻銉у閺堫剨绱欐稉宥夋▎婵夌偛鎼锋惔鏃撶礆
+    // 濡炪倛妗ㄧ粚璺何涢埀顒勫蓟閵壯冾暭闁哄牜鍓ㄧ槐娆愮▔瀹ュ鈻庡┑澶屽仜閹奸攱鎯旈弮鎾剁
     event.waitUntil(ensureFresh());
     return;
   }
 
-  // 闂堟瑦鈧浇绁┃鎰剁窗缂冩垹绮舵导妯哄帥 + 閸愭瑧绱︾€?+ 閺傤厾缍夐崗婊冪俺
-  if (url.pathname.startsWith('/static/')) {
+  // 闂傚牊鐟﹂埀顑挎祰缁侇偄鈹冮幇鍓佺獥缂傚啯鍨圭划鑸靛濡搫甯?+ 闁告劖鐟х槐锔锯偓?+ 闁哄偆鍘剧紞澶愬礂濠婂啰淇?  if (url.pathname.startsWith('/static/')) {
     event.respondWith(
       (async () => {
         try {
@@ -168,7 +166,7 @@ self.addEventListener('fetch', (event) => {
 });
 
 /* ------------------------------------------------------------------ */
-/* 濞戝牊浼呴敍姘愁唨缁涘绶熸稉顓犳畱閺?SW 缁斿宓嗛幒銉ь吀                                        */
+/* 婵炴垵鐗婃导鍛存晬濮樻剚鍞ㄧ紒娑橆槸缁剁喐绋夐鐘崇暠闁?SW 缂佹柨顑呭畵鍡涘箳閵壯屽悁                                        */
 /* ------------------------------------------------------------------ */
 
 self.addEventListener('message', (event) => {

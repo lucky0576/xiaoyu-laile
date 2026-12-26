@@ -123,8 +123,24 @@ export default function registerAdminRoutes(app) {
       total,
       page,
       pages: Math.ceil(total / pageSize) || 1,
-      items: items.slice((page - 1) * pageSize, page * pageSize).map((u) => ({ ...publicUser(u), phone: u.phone, email: u.email, status: u.status, isAdmin: Boolean(u.isAdmin), annualMember: Boolean(u.annualMember), annualMemberUntil: u.annualMemberUntil || '', annualPlan: u.annualPlan || '' })),
+      items: items.slice((page - 1) * pageSize, page * pageSize).map((u) => ({ ...publicUser(u), phone: u.phone, email: u.email, status: u.status, isAdmin: Boolean(u.isAdmin), annualMember: Boolean(u.annualMember), annualMemberUntil: u.annualMemberUntil || '', annualPlan: u.annualPlan || '', geoEnabled: Boolean(u.geoEnabled) })),
     });
+  });
+
+  /**
+   * 开通 / 关闭某个客户的 GEO 推广
+   * POST /api/admin/users/:id/geo   { enabled: true|false }
+   *
+   * 为什么做成「按客户开通」：GEO 诊断要调大模型，是按次烧钱的；
+   * 默认所有人关，由管理员在会员管理页逐个开通，避免被随便刷。
+   */
+  app.post('/api/admin/users/:id/geo', (req, res) => {
+    requireAdmin(req);
+    const user = users().get(req.params.id);
+    if (!user) throw httpError(404, '用户不存在');
+    const enabled = bool(req.body?.enabled);
+    const updated = users().update(user.id, { geoEnabled: enabled });
+    return data(res, { user: publicUser(updated), geoEnabled: Boolean(updated.geoEnabled) });
   });
 
   app.post('/api/admin/users/:id/status', (req, res) => {
