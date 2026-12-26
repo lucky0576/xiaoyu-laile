@@ -4,7 +4,7 @@
  * 管理员在这里看全部短视频，可以把不合适的直接下架。
  * 下架后前台列表和详情都不再出现，但记录还在，可以恢复。
  */
-import { service } from './api.js';
+import { service, store } from './api.js';
 import * as ui from './ui.js';
 
 const KIND_NAME = { short: '短视频', live: '直播' };
@@ -54,7 +54,12 @@ export async function renderAdminShorts(ctx) {
         }
       </div>
       <div class="sh-admin-body">
-        <div class="sh-admin-title">${ui.esc(f.title || '(无标题)')}</div>
+        <div class="sh-admin-title">
+          ${f.video && f.video.url ? `<label class="tiny dim" style="display:inline-flex;align-items:center;gap:6px;margin-right:8px;cursor:pointer;vertical-align:middle">
+            <input type="checkbox" data-pick="${ui.esc(f.id)}" style="width:16px;height:16px;cursor:pointer">
+          </label>` : ''}
+          ${ui.esc(f.title || '(无标题)')}
+        </div>
         <div class="sh-admin-meta">
           ${isAuto ? '<span class="badge">自动</span>' : ''}
           ${isImport ? '<span class="badge">网上获取</span>' : ''}
@@ -71,6 +76,7 @@ export async function renderAdminShorts(ctx) {
               : `<button class="btn btn-sm btn-outline danger" data-takedown>下架</button>`
           }
           ${f.video && f.video.url ? `<a class="btn btn-sm btn-outline" href="${ui.esc(f.video.url)}" target="_blank" rel="noopener">看视频</a>` : ''}
+          ${f.video && f.video.url ? `<a class="btn btn-sm btn-outline" href="/api/feeds/${ui.esc(f.id)}/download" download>⬇ 下载</a>` : ''}
         </div>
       </div>
     </div>`;
@@ -110,6 +116,19 @@ export async function renderAdminShorts(ctx) {
         <button class="chip ${state.type === 'short' ? 'active' : ''}" data-type="short" type="button">短视频</button>
         <button class="chip ${state.type === 'live' ? 'active' : ''}" data-type="live" type="button">直播</button>
       </div>
+    </div>
+
+    <div class="card card-pad mb12">
+      <div class="strong mb8">⬇ 批量下载</div>
+      <div class="tiny dim mb8" style="line-height:1.7">
+        勾选下面的视频后打包成一个 zip 下载（文件名：小鱼来了-短视频-日期.zip）。
+        一次最多 50 条、总量 300MB；已下架的也能下载，方便留档。
+      </div>
+      <div class="row gap8" style="flex-wrap:wrap;align-items:center">
+        <button class="btn btn-sm" id="sh-pick-all" type="button">全选本页</button>
+        <button class="btn btn-sm btn-primary" id="sh-dl" type="button" disabled>⬇ 批量下载（已选 0）</button>
+      </div>
+      <div class="tiny dim mt6" id="sh-dl-tip"></div>
     </div>
 
     <div id="sh-list">${listHtml()}</div>
@@ -219,6 +238,77 @@ export async function renderAdminShorts(ctx) {
           } catch (err) {
             ui.toast(err.message || '操作失败', 'err');
           }
+        }
+      });
+
+      /* ---------------- 批量下载 ---------------- */
+      const dlBtn = $('#sh-dl');
+      const pickAll = $('#sh-pick-all');
+      const dlTip = $('#sh-dl-tip');
+      const picks = () => [...root.querySelectorAll('[data-pick]:checked')].map((el) => el.dataset.pick);
+      const refreshDl = () => {
+        if (!dlBtn) return;
+        const n = picks().length;
+        dlBtn.disabled = n === 0;
+        dlBtn.textContent = `⬇ 批量下载（已选 ${n}）`;
+      };
+
+      root.addEventListener('change', (e) => {
+        if (e.target.closest('[data-pick]')) refreshDl();
+      });
+
+      pickAll?.addEventListener('click', () => {
+        const boxes = [...root.querySelectorAll('[data-pick]')];
+        const allOn = boxes.length > 0 && boxes.every((b) => b.checked);
+        boxes.forEach((b) => { b.checked = !allOn; });
+        pickAll.textContent = allOn ? '全选本页' : '取消全选';
+        refreshDl();
+      });
+
+      dlBtn?.addEventListener('click', async () => {
+        const ids = picks();
+        if (!ids.length) return;
+        if (ids.length > 50) { ui.toast('一次最多 50 条，请分批下载', 'err'); return; }
+
+        dlBtn.disabled = true;
+        const old = dlBtn.textContent;
+        dlBtn.textContent = `打包中…（${ids.length} 条）`;
+        if (dlTip) dlTip.textContent = '视频较大时需要等一会儿，别关页面';
+
+        try {
+          const res = await fetch('/api/feeds/download-batch', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(store.token ? { Authorization: `Bearer ${store.token}` } : {}),
+            },
+            body: JSON.stringify({ ids }),
+          });
+          if (!res.ok) {
+            let msg = `打包失败（HTTP ${res.status}）`;
+            try { const j = await res.json(); msg = j.error || j.message || msg; } catch { /* 非 JSON */ }
+            throw new Error(msg);
+          }
+          const skipped = Number(res.headers.get('X-Skipped-Count') || 0);
+          const blob = await res.blob();
+          const stamp = new Date().toISOString().slice(0, 10);
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `小鱼来了-短视频-${stamp}.zip`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+          if (dlTip) {
+            dlTip.textContent = `已打包 ${ids.length - skipped} 条（${(blob.size / 1048576).toFixed(1)}MB）`
+              + (skipped ? `，${skipped} 条无视频文件已跳过` : '');
+          }
+        } catch (err) {
+          ui.toast((err && err.message) || '批量下载失败', 'err');
+          if (dlTip) dlTip.textContent = '';
+        } finally {
+          dlBtn.textContent = old || '⬇ 批量下载';
+          refreshDl();
         }
       });
     },
