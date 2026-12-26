@@ -139,6 +139,19 @@ export async function renderSteward(ctx) {
       </div>
     </div>
 
+    <div class="card card-pad mt12" id="st-intro-video">
+      <div class="row between mb8" style="align-items:center">
+        <div class="strong">🎬 视频介绍｜主理人计划</div>
+        <button class="btn btn-sm" id="st-share" type="button">🔗 分享</button>
+      </div>
+      <video controls playsinline preload="metadata" poster="/static/intro/steward-poster.jpg"
+        style="width:100%;border-radius:12px;display:block;background:#000;aspect-ratio:16/9;object-fit:contain">
+        <source src="/static/intro/steward-intro.mp4" type="video/mp4">
+        你的浏览器不支持视频播放，<a href="/static/intro/steward-intro.mp4" target="_blank" rel="noopener">点此观看视频介绍</a>。
+      </video>
+      <div class="tiny dim mt8">56 秒看懂主理人计划：三类主理人 · 能获得什么 · 谁适合做。</div>
+    </div>
+
     <div class="card card-pad mt12" id="st-option-plan">
       <div class="strong mb8">🎁 主理人期权奖励计划</div>
       <div class="small muted" style="line-height:1.9">
@@ -221,6 +234,34 @@ export async function renderSteward(ctx) {
     content: html,
     showBack: true,
     mount(root) {
+      /* ---------------- 视频 / 分享 ---------------- */
+      const stewardShareUrl = location.href.split('#')[0] + '#/steward';
+      root.querySelector('#st-share')?.addEventListener('click', () => {
+        import('./share.js')
+          .then((m) =>
+            m.openQuickShare({
+              title: '小鱼来了 · 主理人计划',
+              desc: '每个城市、每个行业、每条渠道，由一位主理人来张罗。城市 / 行业 / 渠道主理人招募中，享期权激励。',
+              url: stewardShareUrl,
+              image: '/static/intro/steward-poster.jpg',
+              tag: '小鱼来了 · 主理人计划',
+            }),
+          )
+          .catch(() => ui.toast('分享失败，请稍后重试', 'err'));
+      });
+      try {
+        import('./share.js')
+          .then((m) =>
+            m.setupWechatTopicShare?.({
+              title: '小鱼来了 · 主理人计划',
+              desc: '每个城市、每个行业、每条渠道，由一位主理人来张罗。',
+              url: stewardShareUrl,
+              image: '/static/intro/steward-poster.jpg',
+            }),
+          )
+          .catch(() => {});
+      } catch {}
+
       /* ---------------- 申请表单 ---------------- */
       const openForm = (kindId) => {
         const k = KIND_META.find((x) => x.id === kindId);

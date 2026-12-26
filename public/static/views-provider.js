@@ -171,6 +171,19 @@ export async function renderProvider(ctx, params) {
       </div>
     </div>
 
+    <div class="card card-pad mt12" id="sp-intro-video">
+      <div class="row between mb8" style="align-items:center">
+        <div class="strong">🎬 视频介绍｜服务商入驻</div>
+        <button class="btn btn-sm" id="sp-share" type="button">🔗 分享</button>
+      </div>
+      <video controls playsinline preload="metadata" poster="/static/intro/provider-poster.jpg"
+        style="width:100%;border-radius:12px;display:block;background:#000;aspect-ratio:16/9;object-fit:contain">
+        <source src="/static/intro/provider-intro.mp4" type="video/mp4">
+        你的浏览器不支持视频播放，<a href="/static/intro/provider-intro.mp4" target="_blank" rel="noopener">点此观看视频介绍</a>。
+      </video>
+      <div class="tiny dim mt8">48 秒看懂服务商入驻：谁能入驻 · 怎么入驻 · 项目方看到什么。</div>
+    </div>
+
     ${viewsServices.serviceEntryHtml({ tip: '想把服务卖进政府 / 园区？看我们的企业服务与报价' })}
 
     <a class="st-entry" href="#/steward">
@@ -196,6 +209,34 @@ export async function renderProvider(ctx, params) {
     activeTab: 'home',
     mount(root) {
       const $ = (s) => root.querySelector(s);
+
+      /* ---------- 视频 / 分享 ---------- */
+      const providerShareUrl = location.href.split('#')[0] + (tab === 'list' ? '#/provider?tab=list' : '#/provider');
+      root.querySelector('#sp-share')?.addEventListener('click', () => {
+        import('./share.js')
+          .then((m) =>
+            m.openQuickShare({
+              title: '小鱼来了 · 服务商入驻',
+              desc: '有落地能力的公司，都该被项目方看见。免费入驻，审核通过后进入服务商名录，项目方可直接找到你。',
+              url: providerShareUrl,
+              image: '/static/intro/provider-poster.jpg',
+              tag: '小鱼来了 · 服务商',
+            }),
+          )
+          .catch(() => ui.toast('分享失败，请稍后重试', 'err'));
+      });
+      try {
+        import('./share.js')
+          .then((m) =>
+            m.setupWechatTopicShare?.({
+              title: '小鱼来了 · 服务商入驻',
+              desc: '免费入驻，审核通过后进入服务商名录，项目方可直接找到你。',
+              url: providerShareUrl,
+              image: '/static/intro/provider-poster.jpg',
+            }),
+          )
+          .catch(() => {});
+      } catch {}
 
       /* ---------- 申请表单 ---------- */
       if ($('#sp-submit')) {
@@ -466,6 +507,19 @@ export async function renderProviderDetail(ctx, params) {
         ${p.intro ? `<div class="spd-intro">${ui.esc(p.intro)}</div>` : ''}
       </div>
 
+      <div class="card card-pad mt12" id="spd-intro-video">
+        <div class="row between mb8" style="align-items:center">
+          <div class="spd-sec-t" style="margin-bottom:0">🎬 视频介绍｜成为小鱼来了服务商</div>
+          <button class="btn btn-sm" id="spd-share" type="button">🔗 分享这家服务商</button>
+        </div>
+        <video controls playsinline preload="metadata" poster="/static/intro/provider-poster.jpg"
+          style="width:100%;border-radius:12px;display:block;background:#000;aspect-ratio:16/9;object-fit:contain">
+          <source src="/static/intro/provider-intro.mp4" type="video/mp4">
+          你的浏览器不支持视频播放，<a href="/static/intro/provider-intro.mp4" target="_blank" rel="noopener">点此观看视频介绍</a>。
+        </video>
+        <div class="tiny dim mt8">有落地能力的公司，都该被项目方看见 —— 48 秒了解服务商入驻。</div>
+      </div>
+
       ${
         p.cases
           ? `<div class="card card-pad mt12">
@@ -514,6 +568,35 @@ export async function renderProviderDetail(ctx, params) {
         const q = encodeURIComponent(`想联系服务商：${p.companyName || ''}`);
         ctx.nav(`#/contact-us?topic=consult&about=${q}`);
       });
+      const detailShareUrl = location.href.split('#')[0] + '#/provider/' + encodeURIComponent(p.id || '');
+      const detailDesc = String(p.intro || p.cases || '小鱼来了服务商 · 查看公司介绍与联系方式').slice(0, 140);
+      root.querySelector('#spd-share')?.addEventListener('click', () => {
+        import('./share.js')
+          .then((m) =>
+            m.openQuickShare({
+              title: p.companyName || '小鱼来了服务商',
+              desc: detailDesc,
+              url: detailShareUrl,
+              image: '/static/intro/provider-poster.jpg',
+              tag: '小鱼来了 · 服务商',
+              contactName: p.contactName || '',
+              contactCompany: p.companyName || '',
+            }),
+          )
+          .catch(() => ui.toast('分享失败，请稍后重试', 'err'));
+      });
+      try {
+        import('./share.js')
+          .then((m) =>
+            m.setupWechatTopicShare?.({
+              title: p.companyName || '小鱼来了服务商',
+              desc: detailDesc,
+              url: detailShareUrl,
+              image: '/static/intro/provider-poster.jpg',
+            }),
+          )
+          .catch(() => {});
+      } catch {}
     },
   };
 }
