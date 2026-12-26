@@ -26,6 +26,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { config } from '../config.js';
+import { effectiveAiConfig } from './settings.js';
+
+/*
+ * AI 配置必须以「数据库在线设置优先」为准（2026-12-26 修）。
+ * 之前直接读 config.ai（只读环境变量），线上 key 是在管理后台填进库的，
+ * 于是诊断永远报 ai_not_configured —— 明明后台测试是通的。
+ */
+function aiCfg() {
+  return effectiveAiConfig();
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIR = path.join(ROOT, 'data', 'geo', 'diagnoses');
@@ -87,7 +97,7 @@ export function buildQuestionSet({ industry, city = '', count = 8 } = {}) {
 /* ------------------------------------------------------------------ */
 
 export function probeModelName() {
-  return String(config.ai?.model || 'deepseek-chat');
+  return String(aiCfg().model || 'deepseek-chat');
 }
 
 /**
@@ -96,7 +106,7 @@ export function probeModelName() {
  * @param {{timeoutMs?:number}} [opts]
  */
 export async function askModel(question, { timeoutMs = 45_000 } = {}) {
-  const { baseUrl, apiKey, model } = config.ai || {};
+  const { baseUrl, apiKey, model } = aiCfg();
   if (!apiKey) {
     const e = new Error('未配置 AI_API_KEY，无法做 GEO 诊断（诊断必须固定模型真实提问，不能走免费通道）');
     e.code = 'ai_not_configured';
@@ -271,7 +281,7 @@ export async function runDiagnose(input = {}) {
    * 否则每道题都会失败、最后交出一份「0 有效题」的空报告，
    * 看报告的人只会以为「品牌在 AI 里完全不存在」——那是误判，不是结论。
    */
-  if (!config.ai?.apiKey) {
+  if (!aiCfg().apiKey) {
     throw Object.assign(
       new Error('未配置 AI_API_KEY，无法做 GEO 诊断（诊断必须固定模型真实提问，不能走免费通道）'),
       { code: 'ai_not_configured' },

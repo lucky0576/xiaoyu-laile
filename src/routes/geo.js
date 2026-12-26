@@ -19,6 +19,7 @@ import { httpError } from '../http/app.js';
 import db, { newId } from '../store/db.js';
 import { data, fail, str, list, mustAuth, rateLimit, queryOf } from './_util.js';
 import geoProbe from '../services/geo-probe.js';
+import { buildKbDraft } from '../services/geo-kb.js';
 import { CHANNEL_CATS, GEO_CHANNELS, LINK_LABEL, INDEX_LABEL, PUBLISH_LABEL, channelStats } from '../data/geo-channels.js';
 import {
   GEO_META, GEO_TREND, SHELF_EVOLUTION, GEO_GAPS, GEO_CAPABILITY,
@@ -92,6 +93,20 @@ export default function registerGeoRoutes(app) {
       labels: { link: LINK_LABEL, index: INDEX_LABEL, publish: PUBLISH_LABEL },
       stats: channelStats(),
     });
+  });
+
+  /**
+   * 企业知识库 · 一键自动草稿（2026-12-26）
+   * 用户点了「AI 自动完成（按小鱼来了）」就调这里：
+   *   · 有 AI → 按平台真实事实扩写（禁止编造客户案例）
+   *   · 没 AI / 调不通 → 退回确定性模板，按钮不会点了没反应
+   */
+  app.post('/api/geo/kb/draft', async (req, res) => {
+    const user = mustGeo(req);
+    const rl = rateLimit(`geokb:${user.id}`, 10, 60_000);
+    if (!rl.ok) return fail(res, `太频繁了，${rl.retryAfter} 秒后再试`, 429, 'rate_limited');
+    const r = await buildKbDraft(user);
+    return data(res, r);
   });
 
   /** 咨询留资 */

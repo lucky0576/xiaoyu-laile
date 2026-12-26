@@ -63,7 +63,9 @@
         <div class="row">
           <button class="btn" id="kb-save">保存知识库</button>
           <button class="btn ghost" id="kb-goto-diag">保存并去诊断 →</button>
+          <button class="btn ghost" id="kb-ai">✨ AI 自动完成（按小鱼来了）</button>
         </div>
+        <div class="muted" id="kb-ai-tip" style="margin-top:8px;font-size:13px;line-height:1.7"></div>
       </div>
 
       <div class="card">
@@ -383,6 +385,49 @@ $('#kb-goto-diag').addEventListener('click', () => {
   paintScore();
   syncDiagForm();
   go('diag');
+});
+
+/*
+ * ✨ AI 自动完成（2026-12-26）
+ * 按小鱼来了的真实材料生成草稿：AI 能扩写就用 AI，不能就用平台模板，
+ * 两种都只写可核对的真实事实（不编造客户案例）。填完仍可手改，再点保存。
+ */
+$('#kb-ai')?.addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  const tip = $('#kb-ai-tip');
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '生成中…';
+  if (tip) tip.textContent = '正在按「小鱼来了」的材料生成草稿（可能要 10~30 秒）';
+  try {
+    const r = await api('/api/geo/kb/draft', { method: 'POST', body: {} });
+    const d = r || {};
+    const k = d.kb || {};
+    if (k.brand) $('#kb-brand').value = k.brand;
+    if (k.industry) $('#kb-industry').value = k.industry;
+    if (k.city) $('#kb-city').value = k.city;
+    if (k.site) $('#kb-site').value = k.site;
+    $('#kb-aliases').value = (k.aliases || []).join('、');
+    $('#kb-comps').value = (k.competitors || []).join('、');
+    $('#kb-products').value = (k.products || []).map((p) => [p.name, p.desc, p.price].filter(Boolean).join(' | ')).join('\n');
+    $('#kb-quals').value = (k.quals || []).join('\n');
+    $('#kb-cases').value = (k.cases || []).join('\n');
+    paintScore();
+    if (tip) {
+      tip.textContent = (d.note || '已生成草稿')
+        + (d.ai ? `（模型 ${d.model || ''} 生成，请核对数字与资质）` : '')
+        + '　—　确认无误后点「保存知识库」';
+    }
+    toast(d.ai ? 'AI 已生成草稿' : '已用平台模板生成', 'ok');
+  } catch (err) {
+    const msg = err && err.message ? err.message : '生成失败';
+    if (err && err.code === 'geo_not_enabled') toast('GEO 推广未开通，请联系管理员', 'err');
+    else toast(msg, 'err');
+    if (tip) tip.textContent = msg;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old || '✨ AI 自动完成（按小鱼来了）';
+  }
 });
 kbToForm();
 
