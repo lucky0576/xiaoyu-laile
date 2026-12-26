@@ -91,12 +91,12 @@
           <label class="f"><i>品牌</i><input id="dg-brand" readonly></label>
           <label class="f"><i>行业词</i><input id="dg-industry" readonly></label>
           <label class="f"><i>城市</i><input id="dg-city" readonly></label>
-          <label class="f"><i>题数（越多越准，也越慢）</i>
+          <label class="f"><i>每平台题数（越多越准，也越慢）</i>
             <select id="dg-limit">
-              <option value="5">5 题（快速看有没有位子）</option>
-              <option value="8" selected>8 题（推荐）</option>
-              <option value="12">12 题</option>
-              <option value="20">20 题（管理员，最完整）</option>
+              <option value="3" selected>3 题（最快，约 1~2 分钟）</option>
+              <option value="5">5 题（约 3~4 分钟）</option>
+              <option value="8">8 题（较完整，约 5~6 分钟）</option>
+              <option value="12">12 题（管理员，最完整）</option>
             </select>
           </label>
         </div>
@@ -104,6 +104,16 @@
           <button class="btn" id="dg-run">开始诊断</button>
           <button class="btn ghost" id="dg-refresh-kb">从知识库刷新</button>
           <span class="muted" id="dg-tip"></span>
+        </div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid #eef1f5">
+          <div class="small" style="font-weight:600;margin-bottom:8px">诊断哪些 AI 平台</div>
+          <div id="dg-platforms" class="row" style="flex-wrap:wrap;gap:8px 14px"></div>
+          <div class="muted" style="font-size:12.5px;line-height:1.7;margin-top:8px">
+            说明：我们不是直连「豆包 App / 元宝 App」提问，而是通过同一家 AI 供应商调用
+            <b>各平台的同厂模型</b>来代表它。报告里会标明用的是哪个模型。
+            标「待接入」的平台，供应商还没提供对应模型，开了也不测——不会假装能测。
+          </div>
+          <div class="muted" id="dg-platform-tip" style="font-size:12.5px;margin-top:6px"></div>
         </div>
         <div id="dg-result" style="margin-top:16px"></div>
       </div>
@@ -440,6 +450,35 @@ function syncDiagForm() {
   const ok = kb.brand && kb.industry;
   $('#dg-run').disabled = !ok;
   $('#dg-tip').textContent = ok ? '' : '先回「企业知识库」填品牌名和行业词';
+  loadPlatforms();
+}
+
+/*
+ * 平台多选（2026-12-26）：默认勾选所有 available 的平台；
+ * 不可用的（文心/元宝）灰掉并标「待接入」，不给勾 —— 免得客户以为开了就能测。
+ */
+let platformsLoaded = false;
+async function loadPlatforms() {
+  if (platformsLoaded) return;
+  const box = $('#dg-platforms');
+  if (!box) return;
+  try {
+    const d = await api('/api/geo/platforms');
+    const list = (d && d.platforms) || [];
+    box.innerHTML = list.map((p) => {
+      const dis = !p.available;
+      return `<label style="display:inline-flex;align-items:center;gap:6px;cursor:${dis ? 'not-allowed' : 'pointer'};opacity:${dis ? 0.45 : 1}" title="${esc(p.note || '')}">
+        <input type="checkbox" data-plat="${esc(p.id)}" ${dis ? 'disabled' : 'checked'} style="width:16px;height:16px">
+        <span style="font-size:13.5px">${esc(p.name)}${dis ? '<span class="tag grey" style="margin-left:4px">待接入</span>' : ''}</span>
+      </label>`;
+    }).join('');
+    const avail = list.filter((p) => p.available).length;
+    const wait = list.filter((p) => !p.available).map((p) => p.name).join('、');
+    $('#dg-platform-tip').textContent = `可选 ${avail} 个平台${wait ? `；${wait} 待接入（供应商未提供模型）` : ''}`;
+    platformsLoaded = true;
+  } catch {
+    box.innerHTML = '<span class="muted">平台列表加载失败（接口 /api/geo/platforms 未部署？）</span>';
+  }
 }
 $('#dg-refresh-kb').addEventListener('click', () => { syncDiagForm(); toast('已从知识库刷新', 'ok'); });
 
@@ -455,6 +494,8 @@ $('#dg-run').addEventListener('click', async (e) => {
   const brand = $('#dg-brand').value.trim();
   const industry = $('#dg-industry').value.trim();
   const limit = Number($('#dg-limit').value);
+  const platformIds = [...document.querySelectorAll('[data-plat]:checked')].map((el) => el.dataset.plat);
+  if (!platformIds.length) { toast('请至少选一个可用的 AI 平台', 'err'); return; }
   spinner(btn, true, '诊断中…（每题一次真实调用）');
   $('#dg-result').innerHTML = '';
   try {
@@ -463,10 +504,11 @@ $('#dg-run').addEventListener('click', async (e) => {
       body: {
         brand, industry,
         city: $('#dg-city').value.trim(),
-        aliases: kb.aliases || [],
-        competitors: kb.competitors || [],
-        limit,
-      },
+      aliases: kb.aliases || [],
+      competitors: kb.competitors || [],
+      limit,
+      platforms: platformIds,
+    },
     });
     latestReport = rep;
     renderDiag(rep);
@@ -495,6 +537,25 @@ function renderDiag(rep) {
   const comps = (m.competitors || []).filter((c) => c.mentionedCount !== undefined || c.mentionRate !== undefined);
 
   $('#dg-result').innerHTML = `
+    ${(rep.platforms || []).length ? `<div class="card" style="margin-bottom:14px">
+      <div class="card-h"><h3>各平台表现</h3><span class="tag grey">${(rep.platforms || []).length} 个平台</span></div>
+      <table><thead><tr><th>平台</th><th>代表模型</th><th>提及率</th><th>平均名次</th><th>有效/提问</th></tr></thead><tbody>
+        ${(rep.platforms || []).map((p) => {
+          const pm = p.metrics || {};
+          return `<tr>
+            <td><b>${esc(p.name)}</b>${p.stopped ? ' <span class="tag warn">未跑完</span>' : ''}</td>
+            <td class="muted" style="font-size:12.5px">${esc(p.model || '')}</td>
+            <td><b>${fmtPct(pm.mentionRate)}</b></td>
+            <td>${pm.avgRank || '—'}</td>
+            <td class="muted">${p.valid || 0}/${p.asked || 0}${p.failed ? `（失败 ${p.failed}）` : ''}</td>
+          </tr>`;
+        }).join('')}
+      </tbody></table>
+      <div class="muted" style="font-size:12.5px;line-height:1.7;margin-top:8px">
+        以上是用<b>各平台同厂模型</b>代表该平台的回答倾向，不是直连各家 App。
+        下面的总览把各平台的有效回答合在一起算。
+      </div>
+    </div>` : ''}
     <div class="grid4">
       <div class="stat hl"><b>${fmtPct(m.mentionRate)}</b><span>提及率（${m.mentionedCount || 0}/${m.valid || 0}）</span></div>
       <div class="stat"><b>${m.avgRank || '—'}</b><span>平均名次</span></div>

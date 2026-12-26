@@ -20,6 +20,7 @@ import db, { newId } from '../store/db.js';
 import { data, fail, str, list, mustAuth, rateLimit, queryOf } from './_util.js';
 import geoProbe from '../services/geo-probe.js';
 import { buildKbDraft } from '../services/geo-kb.js';
+import { platformsPublic, resolvePlatforms } from '../data/geo-platforms.js';
 import { CHANNEL_CATS, GEO_CHANNELS, LINK_LABEL, INDEX_LABEL, PUBLISH_LABEL, channelStats } from '../data/geo-channels.js';
 import {
   GEO_META, GEO_TREND, SHELF_EVOLUTION, GEO_GAPS, GEO_CAPABILITY,
@@ -96,6 +97,15 @@ export default function registerGeoRoutes(app) {
   });
 
   /**
+   * 可诊断的 AI 平台（公开只读）
+   * 如实返回 available 标记：供应商没提供的模型（文心 / 元宝）标成不可用，
+   * 页面上要显示"待接入"，不能假装能测。
+   */
+  app.get('/api/geo/platforms', (req, res) => {
+    return data(res, platformsPublic());
+  });
+
+  /**
    * 企业知识库 · 一键自动草稿（2026-12-26）
    * 用户点了「AI 自动完成（按小鱼来了）」就调这里：
    *   · 有 AI → 按平台真实事实扩写（禁止编造客户案例）
@@ -169,18 +179,28 @@ export default function registerGeoRoutes(app) {
     if (!brand) return fail(res, '请填写品牌 / 公司名');
     if (!industry) return fail(res, '请填写行业词，例如「污水处理设备」');
 
-    const limit = Math.max(3, Math.min(user.isAdmin ? 20 : 8, Number(body.limit) || 8));
+    /*
+     * 多平台诊断（2026-12-26）：每平台跑同样的题，方便横向对比。
+     * 成本控制：单平台题数默认 5（上限 8/12），平台数由 resolvePlatforms 收敛到可用集合，
+     * 所以最坏情况约 5 平台 × 5 题 = 25 次调用，仍在单次预算内。
+     */
+    const platforms = resolvePlatforms(body.platforms);
+    if (!platforms.length) {
+      return fail(res, '所选平台暂不可用（文心/元宝需先接入对应模型），请至少选一个可用平台', 400, 'no_platform');
+    }
+    const limit = Math.max(2, Math.min(user.isAdmin ? 12 : 8, Number(body.limit) || 5));
 
     try {
-      const report = await geoProbe.runDiagnose({
-        brand,
-        industry,
-        city: str(body.city, 20),
-        aliases: list(body.aliases).map((x) => str(x, 40)).filter(Boolean),
-        competitors: list(body.competitors).map((x) => str(x, 40)).filter(Boolean),
-        limit,
-        createdBy: user.id,
-      });
+    const report = await geoProbe.runDiagnose({
+      brand,
+      industry,
+      city: str(body.city, 20),
+      aliases: list(body.aliases).map((x) => str(x, 40)).filter(Boolean),
+      competitors: list(body.competitors).map((x) => str(x, 40)).filter(Boolean),
+      limit,
+      platforms,
+      createdBy: user.id,
+    });
       return data(res, report, 201);
     } catch (e) {
       if (e.code === 'ai_not_configured') {

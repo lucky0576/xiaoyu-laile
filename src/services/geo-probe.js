@@ -43,7 +43,7 @@ const DIR = path.join(ROOT, 'data', 'geo', 'diagnoses');
 /** 单次诊断最多问多少题（多了又慢又贵，而且没意义） */
 export const MAX_QUESTIONS = 20;
 /** 一次请求内最多跑多久，超了就把已跑完的部分当结果交出去 */
-const BUDGET_MS = 150_000;
+const BUDGET_MS = 240_000;
 /** 两题之间的间隔，避免把接口打成限流 */
 const GAP_MS = 300;
 
@@ -105,18 +105,25 @@ export function probeModelName() {
  * @param {string} question
  * @param {{timeoutMs?:number}} [opts]
  */
-export async function askModel(question, { timeoutMs = 45_000 } = {}) {
-  const { baseUrl, apiKey, model } = aiCfg();
+/**
+ * 用**指定模型**真实提问（多平台诊断靠它区分平台）。
+ * 不走降级链：拿不到 key 就明确失败，绝不偷偷换模型。
+ * @param {string} model 模型 id，如 Doubao-Seed-2.1-pro / DeepSeek-V3.1
+ * @param {string} question
+ */
+export async function askOn(model, question, { timeoutMs = 60_000 } = {}) {
+  const { baseUrl, apiKey } = aiCfg();
   if (!apiKey) {
     const e = new Error('未配置 AI_API_KEY，无法做 GEO 诊断（诊断必须固定模型真实提问，不能走免费通道）');
     e.code = 'ai_not_configured';
     throw e;
   }
+  const useModel = String(model || aiCfg().model || 'deepseek-chat');
   const res = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
-      model: model || 'deepseek-chat',
+      model: useModel,
       messages: [
         {
           role: 'system',
@@ -139,6 +146,13 @@ export async function askModel(question, { timeoutMs = 45_000 } = {}) {
   }
   const json = await res.json().catch(() => null);
   return String(json?.choices?.[0]?.message?.content || '').trim();
+}
+
+/**
+ * 默认模型提问（保留给单平台/兼容调用）。
+ */
+export async function askModel(question, opts = {}) {
+  return askOn(aiCfg().model || 'deepseek-chat', question, opts);
 }
 
 /* ------------------------------------------------------------------ */
@@ -288,25 +302,83 @@ export async function runDiagnose(input = {}) {
     );
   }
 
-  const questions = buildQuestionSet({ industry, city: input.city, count: input.limit || 8 });
+  /*
+   * 多平台（2026-12-26）：一次诊断问多个主流平台各自的同厂模型，
+   * 这样客户能看到「同一个问题，豆包提了你、DeepSeek 没提」这种差异。
+   * platforms 由路由层用 geo-platforms.js 收敛好传进来；
+   * 不传就退回「默认单个模型」，保持旧行为。
+   */
+  const platforms = Array.isArray(input.platforms) && input.platforms.length
+    ? input.platforms
+    : [{ id: 'default', name: probeModelName(), vendor: '', model: probeModelName(), note: '' }];
+
+  const perPlatform = Math.max(2, Math.min(10, Number(input.limit) || 5));
+  const questions = buildQuestionSet({ industry, city: input.city, count: perPlatform });
 
   const startedAt = Date.now();
-  const rows = [];
+  const platformResults = [];
   let stopped = '';
 
-  for (const question of questions) {
+  /*
+   * 并发跑平台（2026-12-26 实测后改）：
+   *   · 豆包这类模型单题要 40s+，串行跑 5 个平台会拖到 5 分钟以上
+   *   · 所以平台之间并发（最多 2 个），平台内部逐题顺序跑（避免触发限流）
+   *   · 某平台第一题就失败（模型不可用/超时）→ 直接跳过它的剩余题目，
+   *     否则一个坏模型能吃掉整个预算（踩过：豆包 3 题各 45s 把预算耗尽）
+   */
+  const CONCURRENCY = 2;
+  const queue = [...platforms];
+
+  async function runPlatform(plat) {
+    const rows = [];
+    let platStopped = '';
+    for (const question of questions) {
+      if (Date.now() - startedAt > BUDGET_MS) {
+        platStopped = `超出单次预算 ${Math.round(BUDGET_MS / 1000)} 秒，本平台剩余问题未跑`;
+        stopped = stopped || platStopped;
+        break;
+      }
+      try {
+        const answer = await askOn(plat.model, question);
+        rows.push({ question, ok: Boolean(answer), answer, error: answer ? '' : '空回答' });
+      } catch (e) {
+        rows.push({ question, ok: false, error: String(e.message || e).slice(0, 160) });
+        // 首次就失败 → 这个平台的模型不可用，别再浪费预算
+        if (!rows.some((r) => r.ok)) {
+          platStopped = `该平台调用失败，已跳过剩余题目（${String(e.message || e).slice(0, 60)}）`;
+          stopped = stopped || platStopped;
+          break;
+        }
+      }
+      await new Promise((r) => setTimeout(r, GAP_MS));
+    }
+    const valid = rows.filter((r) => r.ok).length;
+    return {
+      id: plat.id,
+      name: plat.name,
+      vendor: plat.vendor || '',
+      model: plat.model,
+      note: plat.note || '',
+      asked: rows.length,
+      valid,
+      failed: rows.length - valid,
+      stopped: platStopped,
+      rows,
+      metrics: summarize(rows, { brand, aliases, competitors }),
+    };
+  }
+
+  while (queue.length) {
+    const batch = queue.splice(0, CONCURRENCY);
+    const done = await Promise.all(batch.map((p2) => runPlatform(p2)));
+    platformResults.push(...done);
     if (Date.now() - startedAt > BUDGET_MS) {
-      stopped = `超出单次预算 ${Math.round(BUDGET_MS / 1000)} 秒，剩余问题未跑`;
+      stopped = stopped || '超出单次预算，剩余平台未跑';
       break;
     }
-    try {
-      const answer = await askModel(question);
-      rows.push({ question, ok: Boolean(answer), answer, error: answer ? '' : '空回答' });
-    } catch (e) {
-      rows.push({ question, ok: false, error: String(e.message || e).slice(0, 160) });
-    }
-    await new Promise((r) => setTimeout(r, GAP_MS));
   }
+  /* 总览 = 所有平台的有效回答合在一起算（客户最关心「整体有没有被提到」） */
+  const allRows = platformResults.flatMap((p) => p.rows);
 
   const report = {
     id: `geo_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
@@ -317,17 +389,28 @@ export async function runDiagnose(input = {}) {
     city: String(input.city || ''),
     aliases,
     competitors,
-    model: probeModelName(),
+    model: platforms.map((p) => p.model).join(' / '),
+    platforms: platformResults.map((p) => ({
+      id: p.id, name: p.name, vendor: p.vendor, model: p.model, note: p.note,
+      asked: p.asked, valid: p.valid, failed: p.failed, stopped: p.stopped,
+      metrics: p.metrics,
+      rows: p.rows.map((r) => ({
+        question: r.question,
+        ok: r.ok,
+        error: r.error || '',
+        excerpt: String(r.answer || '').slice(0, 600),
+      })),
+    })),
+    platformCount: platformResults.length,
     stopped,
     elapsedMs: Date.now() - startedAt,
-    metrics: summarize(rows, { brand, aliases, competitors }),
+    metrics: summarize(allRows, { brand, aliases, competitors }),
   };
 
   await saveDiagnosis(report);
   return report;
 }
 
-/* ------------------------------------------------------------------ */
 /* 六、存档                                                           */
 /* ------------------------------------------------------------------ */
 
