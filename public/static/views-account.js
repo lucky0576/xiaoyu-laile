@@ -1489,6 +1489,21 @@ export async function renderMe(ctx, query) {
   const stats = data.stats || {};
   const verified = u.verified || u.qualification?.status === 'approved';
 
+  /*
+   * 「我的」改成圆形图标宫格（用户 2026-12-26：太长、长条改成圆圈、短视频/短剧归组、去掉平台简介）
+   * 用内联样式而不是新增 CSS 文件：这样只改一个 JS 就能上线，不依赖 build-css 重跑。
+   */
+  const cell = (href, icon, label, extraAttr = '') => `<a href="${href}"${extraAttr} style="display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;padding:4px 2px;-webkit-tap-highlight-color:transparent">
+    <span style="width:50px;height:50px;border-radius:50%;background:#f1f5fa;display:flex;align-items:center;justify-content:center;font-size:21px;line-height:1;flex:none">${icon}</span>
+    <span style="font-size:12px;color:#5a6573;text-align:center;line-height:1.25">${label}</span>
+  </a>`;
+  const group = (title, cells) => (cells.filter(Boolean).length
+    ? `<div class="card card-pad mt12">
+        <div class="small muted mb8">${title}</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px">${cells.filter(Boolean).join('')}</div>
+      </div>`
+    : '');
+
   const html = `<div class="page">
     <div class="card card-pad">
       <a class="row gap12" href="#/user/${ui.esc(u.id)}">
@@ -1517,50 +1532,55 @@ export async function renderMe(ctx, query) {
       </div>
     </div>
 
-    <div class="card mt12" style="overflow:hidden">
-      <a class="item" href="#/my-listings"><div class="avatar">📁</div><div class="item-body"><div class="item-title">我的发布</div><div class="item-sub">草稿、在线中、已过期与已下架的信息</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/my-videos"><div class="avatar">🎬</div><div class="item-body"><div class="item-title">我的视频</div><div class="item-sub">所有已发布的视频，可转发到视频号</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/short-video-settings"><div class="avatar">🎭</div><div class="item-body"><div class="item-title">短视频设置</div><div class="item-sub">上传形象照片和语音，生成你的 AI 人像（开头 + 内容 + 结尾）</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/my-registrations"><div class="avatar">🎪</div><div class="item-body"><div class="item-title">我的报名</div><div class="item-sub">已报名参加的活动与课程</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/chat"><div class="avatar">💬</div><div class="item-body"><div class="item-title">项目群聊与会议</div><div class="item-sub">${data.rooms || 0} 个群聊</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/contacts"><div class="avatar">📇</div><div class="item-body"><div class="item-title">通讯录</div><div class="item-sub">导入微信 / 手机通讯录，邀请好友注册</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/about"><div class="avatar">🐟</div><div class="item-body"><div class="item-title">平台简介</div><div class="item-sub">我们是谁 · 能为地方做什么</div></div><div class="chev">›</div></a>
+    ${group('常用', [
+      cell('#/my-listings', '📁', '我的发布'),
+      cell('#/notifications', '🔔', `消息通知${data.unread ? `(${data.unread})` : ''}`),
+      cell('#/chat', '💬', `群聊${data.rooms ? `(${data.rooms})` : ''}`),
+      cell('#/my-registrations', '🎪', '我的报名'),
+    ])}
 
-        <a class="item" href="#/verify"><div class="avatar">🪪</div><div class="item-body"><div class="item-title">实名认证</div><div class="item-sub">${
-        u.verification?.status === 'approved'
-          ? (u.accountType === 'company' ? '企业已认证' : '个人已认证')
-          : u.verification?.status === 'pending'
-            ? 'AI 审核中，等待人工复核'
-            : u.verification?.status === 'rejected'
-              ? '未通过，请核对材料后重新提交'
-              : '个人上传身份证 / 企业或机构上传营业执照或执业许可证 + AI 征信审核'
-      }</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/qualification"><div class="avatar">🛡️</div><div class="item-body"><div class="item-title">企业资质认证</div><div class="item-sub">${verified ? '已通过认证' : u.qualification?.status === 'pending' ? '审核中' : '上传营业执照与资质证书'}</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/profile"><div class="avatar">⚙️</div><div class="item-body"><div class="item-title">资料与设置</div><div class="item-sub">头像、企业介绍、通知偏好</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/bindings"><div class="avatar">🔗</div><div class="item-body"><div class="item-title">账号绑定</div><div class="item-sub">邮箱、公众号、抖音、通讯地址</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/tags"><div class="avatar">🏷️</div><div class="item-body"><div class="item-title">我的标签</div><div class="item-sub">城市、行业、业务类型、性格、爱好</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/invest"><div class="avatar">💰</div><div class="item-body"><div class="item-title">小鱼来了融资</div><div class="item-sub">种子轮认购中 · 查看计划与申请</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/mp-article"><div class="avatar">📰</div><div class="item-body"><div class="item-title">公众号文章</div><div class="item-sub">当天全部已发布信息自动成稿，一键复制去公众号</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/favorites"><div class="avatar">⭐</div><div class="item-body"><div class="item-title">我的收藏</div><div class="item-sub">收藏的短视频</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/contact-us"><div class="avatar">📮</div><div class="item-body"><div class="item-title">联系我</div><div class="item-sub">向管理员提问，查看回复</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/referral"><div class="avatar">🎁</div><div class="item-body"><div class="item-title">推荐有礼</div><div class="item-sub">我的专属推荐码与二维码，推荐入驻自动进通讯录</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/membership"><div class="avatar">👑</div><div class="item-body"><div class="item-title">会员等级</div><div class="item-sub">免费 · 入门 · 专业 · 团队 · 定制服务</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/drama"><div class="avatar">🎬</div><div class="item-body"><div class="item-title">短剧频道</div><div class="item-sub">商战创业短剧 · 追剧 · 项目改编内容</div></div><span class="dim">›</span></a>
-      <a class="item" href="#/notifications"><div class="avatar">🔔</div><div class="item-body"><div class="item-title">消息通知</div><div class="item-sub">${data.unread || 0} 条未读</div></div><span class="dim">›</span></a>
-      <a class="item" href="https://exmail.qq.com" target="_blank" rel="noopener"><div class="avatar">📬</div><div class="item-body"><div class="item-title">企业邮箱</div><div class="item-sub">service@xiaoyulaile.icu · 腾讯企业邮 · 收融资 / 客户 / 合作邮件</div></div><span class="dim">↗</span></a>
-      ${u.isAdmin ? '<a class="item" href="#/admin-drama"><div class="avatar">🎬</div><div class="item-body"><div class="item-title">短剧管理</div><div class="item-sub">上传短剧、审核上架、生成切片投放</div></div><span class="dim">›</span></a>' : ''}
-      ${u.isAdmin ? '<a class="item" href="#/admin-shorts"><div class="avatar">🎬</div><div class="item-b"><div class="item-t">短视频管理</div><div class="item-d">下架不合适的内容</div></div></a>' : ''}
-${u.isAdmin ? '<a class="item" href="#/admin-covers"><div class="avatar">🖼</div><div class="item-b"><div class="item-t">封面管理</div><div class="item-d">批量换照片封面、预热图片缓存</div></div></a>' : ''}
-      ${u.isAdmin ? '<a class="item" href="#/admin-ai"><div class="avatar">🤖</div><div class="item-body"><div class="item-title">AI 设置</div><div class="item-sub">绑定 DeepSeek 等大模型，提升汇总与解析质量</div></div><span class="dim">›</span></a>' : ''}
-      ${u.isAdmin ? '<a class="item" href="#/admin-zhejiang"><div class="avatar">📋</div><div class="item-body"><div class="item-title">政策管理</div><div class="item-sub">浙江省政策项目：新增 / 编辑 / 上下架 / 补申报链接</div></div><span class="dim">›</span></a>' : ''}
-      ${u.isAdmin ? '<a class="item" href="#/admin-hangzhou"><div class="avatar">🎯</div><div class="item-body"><div class="item-title">场景管理</div><div class="item-sub">场景广场交易：需求 / 能力批量导入与编辑</div></div><span class="dim">›</span></a>' : ''}
-      ${u.isAdmin ? '<a class="item" href="#/admin-hz-policy"><div class="avatar">🏛</div><div class="item-body"><div class="item-title">杭州政策管理</div><div class="item-sub">政策与通知的编辑、批量导入、抓取日志</div></div><span class="dim">›</span></a>' : ''}
-      ${u.isAdmin ? '<a class="item" href="#/admin-wechat-issue"><div class="avatar">📱</div><div class="item-body"><div class="item-title">公众号内容排产</div><div class="item-sub">每天精选 8 条，一键复制到公众号发布</div></div><span class="dim">›</span></a>' : ''}
-      ${u.isAdmin ? '<a class="item" href="#/admin-level-orders"><div class="avatar">💰</div><div class="item-body"><div class="item-title">会员订单</div><div class="item-sub">确认付款、开通会员</div></div><span class="dim">›</span></a>' : ''}
-      ${u.isAdmin ? '<a class="item" href="#/admin-feedback"><div class="avatar">📮</div><div class="item-body"><div class="item-title">留言管理</div><div class="item-sub">回复用户提问</div></div><span class="dim">›</span></a>' : ''}
-      ${u.isAdmin ? '<a class="item" href="#/admin-stewards"><div class="avatar">🤝</div><div class="item-body"><div class="item-title">主理人审核</div><div class="item-sub">审核申请、确认年费到账</div></div><span class="dim">›</span></a>' : ''}
-      ${u.isAdmin ? '<a class="item" href="#/admin"><div class="avatar">🛠️</div><div class="item-body"><div class="item-title">管理后台</div><div class="item-sub">资质审核、内容治理、平台数据</div></div><span class="dim">›</span></a>' : ''}
-    </div>
+    ${group('短视频', [
+      cell('#/my-videos', '🎬', '我的视频'),
+      cell('#/short-video-settings', '🎭', '短视频设置'),
+      cell('#/favorites', '⭐', '我的收藏'),
+      u.isAdmin ? cell('#/admin-shorts', '🎞️', '短视频管理') : '',
+    ])}
+
+    ${group('短剧', [
+      cell('#/drama', '📺', '短剧频道'),
+      u.isAdmin ? cell('#/admin-drama', '🎬', '短剧管理') : '',
+    ])}
+
+    ${group('账号与认证', [
+      cell('#/verify', '🪪', u.verification?.status === 'approved' ? '实名已认证' : u.verification?.status === 'pending' ? '实名审核中' : '实名认证'),
+      cell('#/qualification', '🛡️', verified ? '资质已认证' : u.qualification?.status === 'pending' ? '资质审核中' : '企业资质'),
+      cell('#/profile', '⚙️', '资料设置'),
+      cell('#/bindings', '🔗', '账号绑定'),
+      cell('#/tags', '🏷️', '我的标签'),
+      cell('#/membership', '👑', '会员等级'),
+      cell('#/invest', '💰', '融资计划'),
+    ])}
+
+    ${group('更多', [
+      cell('#/contacts', '📇', '通讯录'),
+      cell('#/contact-us', '📮', '联系我'),
+      cell('#/referral', '🎁', '推荐有礼'),
+      cell('#/mp-article', '📰', '公众号文章'),
+      cell('https://exmail.qq.com', '📬', '企业邮箱', ' target="_blank" rel="noopener"'),
+    ])}
+
+    ${u.isAdmin ? group('管理', [
+      cell('#/admin', '🛠️', '管理后台'),
+      cell('#/admin-covers', '🖼️', '封面管理'),
+      cell('#/admin-wechat-issue', '📱', '公众号排产'),
+      cell('#/admin-zhejiang', '📋', '政策管理'),
+      cell('#/admin-hz-policy', '🏛️', '杭州政策'),
+      cell('#/admin-hangzhou', '🎯', '场景管理'),
+      cell('#/admin-ai', '🤖', 'AI 设置'),
+      cell('#/admin-level-orders', '💳', '会员订单'),
+      cell('#/admin-feedback', '💌', '留言管理'),
+      cell('#/admin-stewards', '🤝', '主理人审核'),
+    ]) : ''}
 
     <div class="card card-pad mt12">
       <div class="row between">
