@@ -216,7 +216,7 @@ function buildArticleTitle(item, platform) {
       if (pack && pack.title) title = pack.title;
     } catch { /* 用原始标题 */ }
   }
-  const max = platform === '知乎' ? 100 : platform === '头条号' ? 30 : 64;
+  const max = platform === '知乎' ? 100 : platform === '头条号' ? 30 : platform === '新浪微博' ? 32 : 64;
   if (title.length > max) title = title.slice(0, max - 1).trimEnd() + '…';
   if (platform === '知乎' && title.length < 9) title = (title + '：小鱼来了行业观察').slice(0, 100);
   if (title.length < 2) title = '小鱼来了 · 行业信息';
