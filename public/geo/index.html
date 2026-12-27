@@ -966,6 +966,10 @@ const dsPageSize = 20;
 let dsTotal = 0;
 let dsDetail = null;
 let dsPlatform = 'wechat';
+const YX_SUPPORTED = ['百家号', '头条号', '知乎', '新浪微博'];
+let dsYxState = null;
+let dsYxSelected = new Set();
+let dsYxLast = null;
 
 async function loadDistribution() {
   const box = $('#ds-list');
@@ -1053,7 +1057,14 @@ async function openDsItem(type, id) {
   card.style.display = '';
   box.innerHTML = '<div class="note info">正在生成 8 个平台的分发包…</div>';
   try {
-    dsDetail = await api('/api/distribution/item/' + encodeURIComponent(type) + '/' + encodeURIComponent(id));
+    const [detail, yx] = await Promise.all([
+      api('/api/distribution/item/' + encodeURIComponent(type) + '/' + encodeURIComponent(id)),
+      api('/api/geo/yixiaoer/state').catch(() => null),
+    ]);
+    dsDetail = detail;
+    dsYxState = yx;
+    dsYxSelected = new Set();
+    dsYxLast = null;
     dsPlatform = 'wechat';
     renderDsDetail();
     card.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1066,7 +1077,12 @@ async function refreshDsDetail() {
   if (!dsDetail || !dsDetail.item) return;
   const it = dsDetail.item;
   try {
-    dsDetail = await api('/api/distribution/item/' + encodeURIComponent(it.type) + '/' + encodeURIComponent(it.id));
+    const [detail, yx] = await Promise.all([
+      api('/api/distribution/item/' + encodeURIComponent(it.type) + '/' + encodeURIComponent(it.id)),
+      api('/api/geo/yixiaoer/state').catch(() => null),
+    ]);
+    dsDetail = detail;
+    if (yx) dsYxState = yx;
     renderDsDetail();
     await loadDistribution();
   } catch (e) {
@@ -1089,6 +1105,40 @@ async function dsCopyText(text, label) {
     ta.remove();
     toast(ok ? (label || '已复制') : '复制失败，请手动选中复制', ok ? 'ok' : 'err');
   }
+}
+
+function buildYxBoxHtml(it) {
+  const state = dsYxState;
+  const accounts = (state && Array.isArray(state.accounts)) ? state.accounts.filter((a) => Number(a.status) === 1 && YX_SUPPORTED.includes(String(a.platformName || ''))) : [];
+  const checks = accounts.map((a) => {
+    const id = String(a.id);
+    return `<label style="display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13.5px"><input type="checkbox" data-yx-acc="${esc(id)}" data-yx-platform="${esc(a.platformName || '')}" ${dsYxSelected.has(id) ? 'checked' : ''} style="width:16px;height:16px"><span>${esc(a.platformName || '')} · ${esc(a.platformAccountName || '')}</span></label>`;
+  }).join('');
+  const stateNote = !state ? '<div class="note warn">读取蚁小二状态失败，请先到「⑦ 蚁小二」页面检查登录。</div>'
+    : !state.loggedIn ? '<div class="note warn">蚁小二尚未登录，请先到左侧「⑦ 蚁小二」配置 API Key。</div>'
+    : !accounts.length ? '<div class="note warn">当前没有可发布的已授权账号（支持百家号 / 头条号 / 知乎 / 新浪微博）。</div>'
+    : `<div style="margin-bottom:8px">${checks}</div>`;
+  let lastHtml = '';
+  if (dsYxLast && Array.isArray(dsYxLast.results)) {
+    const rows = dsYxLast.results.map((r) => `<tr>
+        <td>${esc(r.platform || '')}${r.accountName ? ' · ' + esc(r.accountName) : ''}</td>
+        <td>${r.ok ? `<span class="tag ok">${dsYxLast.mode === 'publish' ? '已提交' : '可发布'}</span>` : '<span class="tag bad">失败</span>'}</td>
+        <td class="muted">${esc(r.error || r.message || r.result || '')}${r.taskSetId ? ' · ' + esc(r.taskSetId) : ''}</td>
+      </tr>`).join('');
+    lastHtml = `<div class="note ${dsYxLast.ok ? 'ok' : 'warn'}" style="margin-top:10px">${dsYxLast.mode === 'publish' ? '蚁小二发布结果：' : '校验 / dry-run 预览结果（尚未发布）：'}</div>
+      <table><thead><tr><th>平台 / 账号</th><th>结果</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  return `<div class="ds-box" id="ds-yx-box">
+    <h4>通过蚁小二发布到已授权账号（文章）</h4>
+    <div class="muted" style="font-size:12.5px;margin-bottom:8px">勾选目标账号 → 先「校验并预览」（validate + dry-run，不发布）→ 确认预览结果后点「确认发布」。</div>
+    ${stateNote}
+    ${accounts.length ? `<div class="row" style="margin-bottom:8px">
+      <button class="btn sm ghost" id="ds-yx-preview">校验并预览（不发布）</button>
+      <button class="btn sm" id="ds-yx-publish">确认发布到所选账号</button>
+      <span class="muted" id="ds-yx-tip"></span>
+    </div>` : ''}
+    <div id="ds-yx-out">${lastHtml}</div>
+  </div>`;
 }
 
 function renderDsDetail() {
@@ -1140,6 +1190,7 @@ function renderDsDetail() {
     </div>
     <div id="ds-push-out" style="margin-top:8px"></div>
   </div>` : '';
+  const yxBox = buildYxBoxHtml(it);
   const markBox = `<div class="ds-box">
     <h4>分发台账</h4>
     <div class="row">
@@ -1157,7 +1208,7 @@ function renderDsDetail() {
     ${tips}${warn}${htmlNote}
     <div class="ds-box"><h4>标题（${pack.title.length}/${pack.titleMax}）</h4><div style="font-weight:700">${esc(pack.title)}</div></div>
     <div class="ds-box"><h4>正文（${(pack.body || '').length}/${pack.bodyMax}）</h4><pre class="ds-pre">${esc(pack.body || '')}</pre></div>
-    ${digest}${tags}${actions}${wechatPush}${markBox}`;
+    ${digest}${tags}${actions}${wechatPush}${markBox}${yxBox}`;
 
   $$('[data-ds-tab]', box).forEach((b) => b.addEventListener('click', () => {
     dsPlatform = b.dataset.dsTab || 'wechat';
@@ -1225,6 +1276,54 @@ function renderDsDetail() {
       toast(e.message || '操作失败', 'err');
     } finally {
       const still = $('#ds-reset');
+      if (still) spinner(still, false);
+    }
+  });
+  $$('[data-yx-acc]', box).forEach((el) => el.addEventListener('change', () => {
+    if (el.checked) dsYxSelected.add(el.dataset.yxAcc); else dsYxSelected.delete(el.dataset.yxAcc);
+  }));
+  const yxSelectedAccounts = () => Array.from(dsYxSelected).map((id) => {
+    const a = (dsYxState && Array.isArray(dsYxState.accounts) ? dsYxState.accounts : []).find((x) => String(x.id) === id);
+    return a ? { accountId: id, platform: String(a.platformName || '') } : null;
+  }).filter(Boolean);
+  const yxPreviewBtn = $('#ds-yx-preview');
+  if (yxPreviewBtn) yxPreviewBtn.addEventListener('click', async () => {
+    const accounts = yxSelectedAccounts();
+    if (!accounts.length) { toast('请先勾选要发布的蚁小二账号', 'warn'); return; }
+    spinner(yxPreviewBtn, true, '校验中…');
+    try {
+      const r = await api('/api/geo/yixiaoer/preview', { method: 'POST', body: { type: it.type, id: it.id, accounts } });
+      const list = r.results || [];
+      dsYxLast = { mode: 'preview', ok: list.length > 0 && list.every((x) => x.ok), results: list };
+      renderDsDetail();
+      toast(dsYxLast.ok ? '校验与 dry-run 通过，可确认发布' : '部分账号校验失败，请查看结果', dsYxLast.ok ? 'ok' : 'warn');
+    } catch (e) {
+      toast(e.message || '预览失败', 'err');
+    } finally {
+      const still = $('#ds-yx-preview');
+      if (still) spinner(still, false);
+    }
+  });
+  const yxPublishBtn = $('#ds-yx-publish');
+  if (yxPublishBtn) yxPublishBtn.addEventListener('click', async () => {
+    const accounts = yxSelectedAccounts();
+    if (!accounts.length) { toast('请先勾选要发布的蚁小二账号', 'warn'); return; }
+    const names = accounts.map((a) => {
+      const found = (dsYxState && Array.isArray(dsYxState.accounts) ? dsYxState.accounts : []).find((x) => String(x.id) === a.accountId);
+      return (a.platform || '') + ' · ' + ((found && found.platformAccountName) || a.accountId);
+    });
+    if (!window.confirm('确认通过蚁小二正式发布到以下账号？\n' + names.join('\n'))) return;
+    spinner(yxPublishBtn, true, '发布中…');
+    try {
+      const r = await api('/api/geo/yixiaoer/publish', { method: 'POST', body: { type: it.type, id: it.id, accounts, confirm: true } });
+      const list = r.results || [];
+      dsYxLast = { mode: 'publish', ok: list.length > 0 && list.every((x) => x.ok), results: list };
+      await refreshDsDetail();
+      toast(dsYxLast.ok ? '蚁小二发布已提交' : '部分账号发布失败，请查看结果', dsYxLast.ok ? 'ok' : 'warn');
+    } catch (e) {
+      toast(e.message || '发布失败', 'err');
+    } finally {
+      const still = $('#ds-yx-publish');
       if (still) spinner(still, false);
     }
   });

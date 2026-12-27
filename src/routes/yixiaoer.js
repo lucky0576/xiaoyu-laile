@@ -8,6 +8,7 @@
 import { httpError } from '../http/app.js';
 import { data, fail, mustAuth, str } from './_util.js';
 import yixiaoer from '../services/yixiaoer.js';
+import distribution from '../services/distribution.js';
 
 function mustAdmin(req) {
   const user = mustAuth(req);
@@ -43,6 +44,33 @@ export default function registerYixiaoerRoutes(app) {
       return data(res, await yixiaoer.logout());
     } catch (e) {
       return fail(res, e.message || '清除蚁小二配置失败', 500, e.code || 'yixiaoer_logout_failed');
+    }
+  });
+
+  /** 校验 + dry-run 预览（不实际发布），前端展示后再让用户确认 */
+  app.post('/api/geo/yixiaoer/preview', async (req, res) => {
+    mustAdmin(req);
+    const body = req.body || {};
+    const item = distribution.getPublishedItem(str(body.type, 40), str(body.id, 120));
+    if (!item) return fail(res, '内容不存在或未发布', 404, 'not_found');
+    try {
+      return data(res, await yixiaoer.previewItem(item, body.accounts));
+    } catch (e) {
+      return fail(res, e.message || '蚁小二校验失败', 400, e.code || 'yixiaoer_preview_failed');
+    }
+  });
+
+  /** 真正提交发布：必须带 confirm=true；内部依次 validate -> dry-run -> publish */
+  app.post('/api/geo/yixiaoer/publish', async (req, res) => {
+    mustAdmin(req);
+    const body = req.body || {};
+    if (body.confirm !== true) return fail(res, '正式发布前请先确认（confirm=true）', 400, 'confirm_required');
+    const item = distribution.getPublishedItem(str(body.type, 40), str(body.id, 120));
+    if (!item) return fail(res, '内容不存在或未发布', 404, 'not_found');
+    try {
+      return data(res, await yixiaoer.publishItem(item, body.accounts));
+    } catch (e) {
+      return fail(res, e.message || '蚁小二发布失败', 400, e.code || 'yixiaoer_publish_failed');
     }
   });
 

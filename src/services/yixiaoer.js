@@ -11,6 +11,8 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { ROOT, DATA_DIR } from '../config.js';
+import db, { newId } from '../store/db.js';
+import distribution from './distribution.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -180,4 +182,262 @@ export async function logout() {
   return await overview();
 }
 
-export default { overview, loginWithKey, logout, normalizeAccounts };
+/* ------------------------------ 通过蚁小二发布文章 ------------------------------ */
+
+export const SUPPORTED_ARTICLE_PLATFORMS = ['百家号', '头条号', '知乎', '新浪微博'];
+const PLATFORM_PACK = { 百家号: 'baijiahao', 头条号: 'toutiao', 知乎: 'zhihu' };
+const PLATFORM_TO_DIST = { 百家号: 'baijiahao', 头条号: 'toutiao', 知乎: 'zhihu' };
+
+function escHtml(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function errorText(res) {
+  if (!res) return 'yxer 无返回';
+  const e = res.error;
+  if (!e) return 'yxer 返回失败';
+  return [e.message || '', e.hint || '', e.details || ''].filter(Boolean).join('；').slice(0, 300);
+}
+
+function summarizePublish(data) {
+  if (!data || typeof data !== 'object') return 'submitted';
+  const taskSetId = data.taskSetId || data.task_set_id || data.taskSet?.id || data.id || '';
+  const status = data.status || data.state || 'submitted';
+  return taskSetId ? 'taskSetId=' + taskSetId + ' · ' + status : status;
+}
+
+function buildArticleTitle(item, platform) {
+  let title = String(item.title || '').replace(/\s+/g, ' ').trim();
+  const packId = PLATFORM_PACK[platform];
+  if (packId) {
+    try {
+      const pack = distribution.buildPack(item, packId);
+      if (pack && pack.title) title = pack.title;
+    } catch { /* 用原始标题 */ }
+  }
+  const max = platform === '知乎' ? 100 : platform === '头条号' ? 30 : 64;
+  if (title.length > max) title = title.slice(0, max - 1).trimEnd() + '…';
+  if (platform === '知乎' && title.length < 9) title = (title + '：小鱼来了行业观察').slice(0, 100);
+  if (title.length < 2) title = '小鱼来了 · 行业信息';
+  return title;
+}
+
+function buildArticleHtml(item, platform, title) {
+  const max = platform === '知乎' ? 10000 : 50000;
+  const raw = String(item.body || item.summary || item.title || '').replace(/\r/g, '');
+  const paras = raw.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+  let html = `<h2>${escHtml(title)}</h2>`;
+  let truncated = false;
+  for (const p of paras) {
+    const seg = `<p>${escHtml(p)}</p>`;
+    if (html.length + seg.length + 280 > max) { truncated = true; break; }
+    html += seg;
+  }
+  if (truncated) html += '<p>……</p>';
+  const foot = `<p>来源：${escHtml(item.sourceName || '小鱼来了')}${item.publishedAt ? ' · ' + escHtml(String(item.publishedAt).slice(0, 10)) : ''}</p><p>—— 小鱼来了 · AI 信息发布平台</p>`;
+  if (html.length + foot.length <= max) html += foot;
+  if (html.length < 9) html += '<p>小鱼来了 · AI 信息发布平台</p>';
+  if (html.length > max) html = html.slice(0, max - 12) + '……';
+  return html;
+}
+
+async function ensureCover() {
+  const coverFile = path.join(ROOT, 'public', 'static', 'mp', 'default-cover.png');
+  const cacheFile = path.join(CONFIG_DIR, 'cover.json');
+  try {
+    const cached = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+    if (cached && cached.key && cached.width && cached.height && cached.size) return cached;
+  } catch { /* 重新上传 */ }
+  if (!fs.existsSync(coverFile)) {
+    throw Object.assign(new Error('默认封面文件不存在：' + coverFile), { code: 'cover_missing' });
+  }
+  const res = await runYxer(['upload', '--file', coverFile, '--bucket', 'cloud-publish', '--json'], 60000);
+  if (!res || !res.ok || !res.data?.key) {
+    throw Object.assign(new Error('封面上传失败：' + (errorText(res) || '未知错误')), { code: 'cover_upload_failed' });
+  }
+  const meta = {
+    key: res.data.key,
+    size: Number(res.data.size) || 0,
+    width: Number(res.data.width) || 0,
+    height: Number(res.data.height) || 0,
+    format: res.data.format || 'png',
+    uploadedAt: new Date().toISOString(),
+  };
+  fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(cacheFile, JSON.stringify(meta, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
+  return meta;
+}
+
+export async function accountsList() {
+  const res = await runYxer(['accounts', 'list', '--all', '--json']);
+  if (!res || !res.ok) {
+    throw Object.assign(new Error(errorText(res) || '查询蚁小二账号失败'), { code: (res && res.error && res.error.code) || 'yixiaoer_accounts_failed' });
+  }
+  return normalizeAccounts(res.data);
+}
+
+export async function resolveTargets(targets) {
+  const wanted = (Array.isArray(targets) ? targets : [])
+    .map((t) => ({ accountId: String(t && t.accountId || '').trim(), platform: String(t && t.platform || '').trim() }))
+    .filter((t) => t.accountId);
+  if (!wanted.length) throw Object.assign(new Error('请先选择要发布的蚁小二账号'), { code: 'no_targets' });
+  const accounts = await accountsList();
+  const map = new Map(accounts.map((a) => [String(a.id), a]));
+  const out = [];
+  const seen = new Set();
+  for (const w of wanted) {
+    if (seen.has(w.accountId)) continue;
+    seen.add(w.accountId);
+    const a = map.get(w.accountId);
+    if (!a) throw Object.assign(new Error('蚁小二账号不存在或未授权：' + w.accountId), { code: 'account_not_found' });
+    if (Number(a.status) !== 1) throw Object.assign(new Error('账号状态不可用：' + (a.platformAccountName || a.platformName || w.accountId)), { code: 'account_unavailable' });
+    const platform = String(a.platformName || w.platform || '');
+    if (!SUPPORTED_ARTICLE_PLATFORMS.includes(platform)) {
+      throw Object.assign(new Error('暂不支持发布到平台：' + platform), { code: 'platform_unsupported' });
+    }
+    if (w.platform && w.platform !== platform) {
+      throw Object.assign(new Error('账号与平台不匹配：' + w.platform + ' / ' + platform), { code: 'platform_mismatch' });
+    }
+    out.push({ platform, accountId: w.accountId, accountName: a.platformAccountName || a.platformName || w.accountId });
+  }
+  return out;
+}
+
+function buildArticlePayload(item, target, cover) {
+  const title = buildArticleTitle(item, target.platform);
+  const html = buildArticleHtml(item, target.platform, title);
+  const coverObj = { key: cover.key, size: Number(cover.size) || 0, width: Number(cover.width) || 0, height: Number(cover.height) || 0 };
+  const cpf = { formType: 'task', title, pubType: 1, covers: [coverObj] };
+  if (target.platform === '百家号') { cpf.coverType = 'single'; cpf.declaration = 0; }
+  else if (target.platform === '头条号') { cpf.advertisement = 3; cpf.declaration = 0; }
+  else if (target.platform === '知乎') { cpf.declaration = 0; }
+  const payload = {
+    action: 'publish',
+    publishType: 'article',
+    platforms: [target.platform],
+    publishArgs: {
+      covers: [coverObj],
+      coverKey: cover.key,
+      content: html,
+      accountForms: [{
+        platformAccountId: target.accountId,
+        platformName: target.platform,
+        coverKey: cover.key,
+        cover: coverObj,
+        contentPublishForm: cpf,
+      }],
+    },
+  };
+  return { title, html, payload };
+}
+
+async function runPayloadCommand(platform, payload, mode) {
+  const tmpDir = path.join(CONFIG_DIR, 'tmp');
+  fs.mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
+  const file = path.join(tmpDir, `${platform}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`);
+  fs.writeFileSync(file, JSON.stringify(payload, null, 2), 'utf8');
+  try {
+    if (mode === 'validate') return await runYxer(['validate', platform, 'article', file, '--json'], 30000);
+    if (mode === 'dry-run') return await runYxer(['publish', 'article', platform, file, '--dry-run', '--json'], 60000);
+    if (mode === 'publish') return await runYxer(['publish', 'article', platform, file, '--json'], 120000);
+    throw new Error('未知模式：' + mode);
+  } finally {
+    try { fs.rmSync(file, { force: true }); } catch { /* ignore */ }
+  }
+}
+
+export async function previewItem(item, targetsRaw) {
+  const targets = await resolveTargets(targetsRaw);
+  const cover = await ensureCover();
+  const results = [];
+  for (const t of targets) {
+    const built = buildArticlePayload(item, t, cover);
+    const res = {
+      platform: t.platform, accountId: t.accountId, accountName: t.accountName,
+      title: built.title, contentLength: built.html.length,
+    };
+    try {
+      const v = await runPayloadCommand(t.platform, built.payload, 'validate');
+      if (!v || !v.ok) {
+        res.ok = false; res.stage = 'validate'; res.error = errorText(v);
+      } else {
+        const d = await runPayloadCommand(t.platform, built.payload, 'dry-run');
+        if (!d || !d.ok) {
+          res.ok = false; res.stage = 'dry-run'; res.error = errorText(d);
+        } else {
+          res.ok = true; res.stage = 'previewed';
+          res.message = '校验与 dry-run 通过，可确认发布';
+        }
+      }
+    } catch (e) {
+      res.ok = false; res.stage = 'error'; res.error = String(e.message || e).slice(0, 300);
+    }
+    results.push(res);
+  }
+  return { type: item.type, id: item.id, title: item.title, results };
+}
+
+export async function publishItem(item, targetsRaw) {
+  const targets = await resolveTargets(targetsRaw);
+  const cover = await ensureCover();
+  const col = db.collection('geo_yixiaoer_publish');
+  const results = [];
+  for (const t of targets) {
+    const built = buildArticlePayload(item, t, cover);
+    const res = {
+      platform: t.platform, accountId: t.accountId, accountName: t.accountName,
+      title: built.title, contentLength: built.html.length,
+    };
+    try {
+      const v = await runPayloadCommand(t.platform, built.payload, 'validate');
+      if (!v || !v.ok) {
+        res.ok = false; res.stage = 'validate'; res.error = errorText(v);
+      } else {
+        const d = await runPayloadCommand(t.platform, built.payload, 'dry-run');
+        if (!d || !d.ok) {
+          res.ok = false; res.stage = 'dry-run'; res.error = errorText(d);
+        } else {
+          const p = await runPayloadCommand(t.platform, built.payload, 'publish');
+          if (!p || !p.ok) {
+            res.ok = false; res.stage = 'publish'; res.error = errorText(p);
+          } else {
+            const data = p.data || {};
+            res.ok = true; res.stage = 'published';
+            res.taskSetId = data.taskSetId || data.task_set_id || data.taskSet?.id || data.id || '';
+            res.result = summarizePublish(data);
+            res.message = '已提交到蚁小二发布任务';
+          }
+        }
+      }
+    } catch (e) {
+      res.ok = false; res.stage = 'error'; res.error = String(e.message || e).slice(0, 300);
+    }
+    try {
+      col.insert({
+        id: newId('yxp'), itemType: item.type, itemId: item.id, itemTitle: item.title,
+        platform: res.platform, accountId: res.accountId, accountName: res.accountName,
+        status: res.ok ? 'published' : res.stage,
+        taskSetId: res.taskSetId || '', error: res.error || '',
+        createdAt: new Date().toISOString(),
+      });
+    } catch { /* ignore */ }
+    if (res.ok) {
+      const distPlatform = PLATFORM_TO_DIST[t.platform];
+      if (distPlatform) {
+        try {
+          distribution.setRecord({
+            type: item.type, id: item.id, platform: distPlatform, status: 'published',
+            note: '蚁小二发布：' + t.accountName + (res.taskSetId ? ' · ' + res.taskSetId : ''),
+            by: '蚁小二', itemTitle: item.title,
+          });
+        } catch { /* ignore */ }
+      }
+    }
+    results.push(res);
+  }
+  db.flush();
+  return { type: item.type, id: item.id, title: item.title, ok: results.every((r) => r.ok), results };
+}
+
+export default { overview, loginWithKey, logout, normalizeAccounts, accountsList, previewItem, publishItem };
