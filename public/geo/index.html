@@ -1457,8 +1457,8 @@ function renderYixiaoer(d) {
       };
       const htmlRows = accounts.map((a) => `<tr>
         <td>${esc(value(a, ['platformName', 'platform', 'platformId']) || '—')}</td>
-        <td>${esc(value(a, ['name', 'nickname', 'accountName', 'account', 'title']) || '—')}</td>
-        <td>${esc(String(value(a, ['loginStatus', 'status', 'authStatus', 'isOnline']) || '—'))}</td>
+        <td>${esc(value(a, ['platformAccountName', 'name', 'nickname', 'accountName', 'account', 'title']) || '—')}</td>
+        <td>${esc(String(value(a, ['loginStatus', 'status', 'authStatus', 'isOnline'])) === '1' ? '已授权 / 正常' : String(value(a, ['loginStatus', 'status', 'authStatus', 'isOnline'])) === '0' ? '异常' : (value(a, ['loginStatus', 'status', 'authStatus', 'isOnline']) || '—'))}</td>
         <td class="muted">${esc(String(value(a, ['id', 'accountId', 'uid']) || ''))}</td>
       </tr>`).join('');
       box.innerHTML = `<table><thead><tr><th>平台</th><th>账号</th><th>状态</th><th>ID</th></tr></thead><tbody>${htmlRows}</tbody></table>`;
