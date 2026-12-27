@@ -306,6 +306,15 @@ export async function resolveTargets(targets) {
 
 function buildArticlePayload(item, target, cover) {
   const title = buildArticleTitle(item, target.platform);
+  return buildArticlePayloadWithTitle(item, target, cover, title);
+}
+
+function buildArticlePayloadWithTitle(item, target, cover, rawTitle) {
+  let title = String(rawTitle || '').replace(/\s+/g, ' ').trim();
+  const max = target.platform === '知乎' ? 100 : target.platform === '头条号' ? 30 : target.platform === '新浪微博' ? 32 : 64;
+  if (title.length > max) title = title.slice(0, max - 1).trimEnd() + '…';
+  if (target.platform === '知乎' && title.length < 9) title = (title + '：小鱼来了行业观察').slice(0, 100);
+  if (title.length < 2) title = '小鱼来了 · 行业信息';
   const html = buildArticleHtml(item, target.platform, title);
   const coverObj = { key: cover.key, size: Number(cover.size) || 0, width: Number(cover.width) || 0, height: Number(cover.height) || 0 };
   const cpf = { formType: 'task', title, pubType: 1, covers: [coverObj] };
@@ -330,6 +339,180 @@ function buildArticlePayload(item, target, cover) {
     },
   };
   return { title, html, payload };
+}
+
+/* ------------------------------ 今日公众号组稿（data/mp-8） ------------------------------ */
+
+function shanghaiDate() {
+  return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function htmlToText(html) {
+  return String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<(br|\/p|\/section|\/div|\/h\d|\/li)[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n\s*\n+/g, '\n')
+    .trim();
+}
+
+export function loadMpIssue(dateArg) {
+  const date = String(dateArg || shanghaiDate()).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw Object.assign(new Error('日期格式应为 YYYY-MM-DD'), { code: 'bad_date' });
+  }
+  const dir = path.join(DATA_DIR, 'mp-8', date);
+  const file = path.join(dir, 'articles.json');
+  if (!fs.existsSync(file)) {
+    throw Object.assign(new Error('未找到 ' + date + ' 的公众号组稿'), { code: 'mp_issue_not_found' });
+  }
+  let j;
+  try { j = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {
+    throw Object.assign(new Error('公众号组稿 articles.json 无法解析'), { code: 'mp_issue_bad_json' });
+  }
+  const articles = (Array.isArray(j.articles) ? j.articles : []).map((a, i) => ({
+    index: i + 1,
+    title: String(a.title || '').trim(),
+    digest: String(a.digest || '').trim(),
+    cover: String(a.cover || ''),
+    sourceUrl: String(a.content_source_url || ''),
+    kind: String(a.kind || ''),
+    label: String(a.label || ''),
+    body: htmlToText(a.html || ''),
+  }));
+  return { date, generatedAt: j.generatedAt || '', count: articles.length, articles };
+}
+
+const mpCoverCache = new Map();
+
+async function uploadMpCover(date, relPath) {
+  const safeRel = String(relPath || '').replace(/\\/g, '/');
+  if (!/^images\/[A-Za-z0-9._-]+$/.test(safeRel)) {
+    throw Object.assign(new Error('封面路径不合法：' + relPath), { code: 'bad_cover_path' });
+  }
+  const file = path.join(DATA_DIR, 'mp-8', date, safeRel);
+  if (!fs.existsSync(file)) throw Object.assign(new Error('封面文件不存在：' + safeRel), { code: 'cover_missing' });
+  const cacheKey = date + ':' + safeRel;
+  if (mpCoverCache.has(cacheKey)) return mpCoverCache.get(cacheKey);
+  const res = await runYxer(['upload', '--file', file, '--bucket', 'cloud-publish', '--json'], 60000);
+  if (!res || !res.ok || !res.data?.key) {
+    throw Object.assign(new Error('封面上传失败（' + safeRel + '）：' + errorText(res)), { code: 'cover_upload_failed' });
+  }
+  const meta = {
+    key: res.data.key,
+    size: Number(res.data.size) || 0,
+    width: Number(res.data.width) || 0,
+    height: Number(res.data.height) || 0,
+    format: res.data.format || 'png',
+  };
+  mpCoverCache.set(cacheKey, meta);
+  return meta;
+}
+
+function buildMpItem(article, date) {
+  return {
+    type: 'mp_issue', typeLabel: '公众号图文', id: 'mp_' + date + '_' + article.index,
+    title: article.title, summary: article.digest, body: article.body,
+    sourceName: '小鱼来了', sourceUrl: article.sourceUrl, publishedAt: date,
+    tags: [article.label].filter(Boolean),
+  };
+}
+
+export async function previewMpIssue(dateArg, targetsRaw) {
+  const issue = loadMpIssue(dateArg);
+  const targets = await resolveTargets(targetsRaw);
+  if (!issue.articles.length) throw Object.assign(new Error(issue.date + ' 的公众号组稿里没有文章'), { code: 'mp_issue_empty' });
+  const results = [];
+  for (const art of issue.articles) {
+    const item = buildMpItem(art, issue.date);
+    let cover;
+    try { cover = await uploadMpCover(issue.date, art.cover); }
+    catch (e) {
+      for (const t of targets) results.push({ articleIndex: art.index, articleTitle: art.title, platform: t.platform, accountName: t.accountName, ok: false, stage: 'cover', error: e.message });
+      continue;
+    }
+    for (const t of targets) {
+      const built = buildArticlePayloadWithTitle(item, t, cover, art.title);
+      const res = {
+        articleIndex: art.index, articleTitle: art.title, platform: t.platform,
+        accountId: t.accountId, accountName: t.accountName, title: built.title, contentLength: built.html.length,
+      };
+      try {
+        const v = await runPayloadCommand(t.platform, built.payload, 'validate');
+        if (!v || !v.ok) { res.ok = false; res.stage = 'validate'; res.error = errorText(v); }
+        else {
+          const d = await runPayloadCommand(t.platform, built.payload, 'dry-run');
+          if (!d || !d.ok) { res.ok = false; res.stage = 'dry-run'; res.error = errorText(d); }
+          else { res.ok = true; res.stage = 'previewed'; res.message = '校验与 dry-run 通过'; }
+        }
+      } catch (e) { res.ok = false; res.stage = 'error'; res.error = String(e.message || e).slice(0, 300); }
+      results.push(res);
+    }
+  }
+  return { date: issue.date, articleCount: issue.articles.length, targetCount: targets.length, ok: results.every((r) => r.ok), results };
+}
+
+export async function publishMpIssue(dateArg, targetsRaw) {
+  const issue = loadMpIssue(dateArg);
+  const targets = await resolveTargets(targetsRaw);
+  if (!issue.articles.length) throw Object.assign(new Error(issue.date + ' 的公众号组稿里没有文章'), { code: 'mp_issue_empty' });
+  const col = db.collection('geo_yixiaoer_publish');
+  const results = [];
+  for (const art of issue.articles) {
+    const item = buildMpItem(art, issue.date);
+    let cover;
+    try { cover = await uploadMpCover(issue.date, art.cover); }
+    catch (e) {
+      for (const t of targets) results.push({ articleIndex: art.index, articleTitle: art.title, platform: t.platform, accountName: t.accountName, ok: false, stage: 'cover', error: e.message });
+      continue;
+    }
+    for (const t of targets) {
+      const built = buildArticlePayloadWithTitle(item, t, cover, art.title);
+      const res = {
+        articleIndex: art.index, articleTitle: art.title, platform: t.platform,
+        accountId: t.accountId, accountName: t.accountName, title: built.title, contentLength: built.html.length,
+      };
+      try {
+        const v = await runPayloadCommand(t.platform, built.payload, 'validate');
+        if (!v || !v.ok) { res.ok = false; res.stage = 'validate'; res.error = errorText(v); }
+        else {
+          const d = await runPayloadCommand(t.platform, built.payload, 'dry-run');
+          if (!d || !d.ok) { res.ok = false; res.stage = 'dry-run'; res.error = errorText(d); }
+          else {
+            const p = await runPayloadCommand(t.platform, built.payload, 'publish');
+            if (!p || !p.ok) { res.ok = false; res.stage = 'publish'; res.error = errorText(p); }
+            else {
+              const data = p.data || {};
+              res.ok = true; res.stage = 'published';
+              res.taskSetId = data.taskSetId || data.task_set_id || data.taskSet?.id || data.id || '';
+              res.result = summarizePublish(data);
+              res.message = '已提交到蚁小二发布任务';
+            }
+          }
+        }
+      } catch (e) { res.ok = false; res.stage = 'error'; res.error = String(e.message || e).slice(0, 300); }
+      try {
+        col.insert({
+          id: newId('yxp'), itemType: 'mp_issue', itemId: item.id, itemTitle: art.title,
+          platform: res.platform, accountId: res.accountId, accountName: res.accountName,
+          status: res.ok ? 'published' : res.stage,
+          taskSetId: res.taskSetId || '', error: res.error || '',
+          createdAt: new Date().toISOString(),
+        });
+      } catch { /* ignore */ }
+      results.push(res);
+    }
+  }
+  db.flush();
+  return { date: issue.date, articleCount: issue.articles.length, targetCount: targets.length, ok: results.every((r) => r.ok), results };
 }
 
 async function runPayloadCommand(platform, payload, mode) {
@@ -440,4 +623,4 @@ export async function publishItem(item, targetsRaw) {
   return { type: item.type, id: item.id, title: item.title, ok: results.every((r) => r.ok), results };
 }
 
-export default { overview, loginWithKey, logout, normalizeAccounts, accountsList, previewItem, publishItem };
+export default { overview, loginWithKey, logout, normalizeAccounts, accountsList, previewItem, publishItem, loadMpIssue, previewMpIssue, publishMpIssue, SUPPORTED_ARTICLE_PLATFORMS };
