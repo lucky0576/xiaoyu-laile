@@ -181,7 +181,7 @@ export async function renderProvider(ctx, params) {
         <source src="/static/intro/provider-intro.mp4" type="video/mp4">
         你的浏览器不支持视频播放，<a href="/static/intro/provider-intro.mp4" target="_blank" rel="noopener">点此观看视频介绍</a>。
       </video>
-      <div class="tiny dim mt8">48 秒看懂服务商入驻：谁能入驻 · 怎么入驻 · 项目方看到什么。</div>
+      <div class="tiny dim mt8">89 秒看懂服务商入驻：谁能入驻 · 怎么入驻 · 项目方看到什么。</div>
     </div>
 
     ${viewsServices.serviceEntryHtml({ tip: '想把服务卖进政府 / 园区？看我们的企业服务与报价' })}
@@ -517,7 +517,7 @@ export async function renderProviderDetail(ctx, params) {
           <source src="/static/intro/provider-intro.mp4" type="video/mp4">
           你的浏览器不支持视频播放，<a href="/static/intro/provider-intro.mp4" target="_blank" rel="noopener">点此观看视频介绍</a>。
         </video>
-        <div class="tiny dim mt8">有落地能力的公司，都该被项目方看见 —— 48 秒了解服务商入驻。</div>
+        <div class="tiny dim mt8">有落地能力的公司，都该被项目方看见 —— 89 秒了解服务商入驻：招投标 · 政府场景 · 项目对接 · GEO · 短视频 · 投融资。</div>
       </div>
 
       ${
