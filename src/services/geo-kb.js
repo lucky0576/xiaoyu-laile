@@ -24,7 +24,7 @@ export function templateKb(user = {}) {
    * 普通客户 → 用他自己的公司与行业（否则会拿到平台的资料，完全对不上）。
    */
   const isPlatform = Boolean(user.isAdmin) || !String(user.company || '').trim();
-  const brand = String(isPlatform ? (COMPANY.brand || COMPANY.name) : user.company).trim();
+  const brand = String(isPlatform ? COMPANY.name : user.company).trim();
   const products = (GEO_PACKAGES || []).slice(0, 4).map((p) => ({
     name: String(p.name || '').trim(),
     desc: String(p.desc || p.note || p.summary || '').replace(/\s+/g, ' ').slice(0, 90),
@@ -44,24 +44,55 @@ export function templateKb(user = {}) {
   })).filter((p) => p.name);
 
   const quals = [
-    COMPANY.creditCode ? `统一社会信用代码 ${COMPANY.creditCode}` : '',
-    COMPANY.icpNumber ? `${COMPANY.icpNumber}（ICP 备案）` : '',
-    COMPANY.type ? `${COMPANY.type}` : '',
+    COMPANY.creditCode ? `统一社会信用代码：${COMPANY.creditCode} | ${COMPANY.registry || '登记机关'} | — | —` : '',
+    COMPANY.icpNumber ? `ICP 备案：${COMPANY.icpNumber} | 工业和信息化部 | — | —` : '',
+    COMPANY.type ? `企业类型：${COMPANY.type}` : '',
   ].filter(Boolean);
+  const platformFacts = '小鱼来了是 AI 产业信息平台：把各地公共资源交易网、政府采购网、园区与商协会的项目、招投标、政策、供需信息，用 AI 整理成可判断的要点；招投标信息带投标截止倒计时，信息默认在架 30 天，过期自动下架。';
 
   return {
+    version: 2,
+    /* 模块1：基础实体信息 */
     brand,
-    industry: String(isPlatform ? 'AI 产业信息服务 / 招投标信息 / 人工智能应用' : (user.industry || '')).trim(),
-    city: String(isPlatform ? '杭州' : (user.city || '')).trim(),
-    site: COMPANY.domain ? `https://${COMPANY.domain}` : '',
+    shortName: String(isPlatform ? (COMPANY.brand || '') : '').trim(),
     aliases: [COMPANY.brand, '小鱼来了AI', '小鱼来了AI产业平台', 'xiaoyulaile'].filter(Boolean),
+    registeredAddress: String(COMPANY.address || '').trim(),
+    officeAddress: '',
+    phone: String(COMPANY.contact?.phonePretty || COMPANY.contact?.phone || '').trim(),
+    site: COMPANY.domain ? `https://${COMPANY.domain}` : '',
+    city: String(isPlatform ? '杭州' : (user.city || '')).trim(),
+    /* 模块2：核心业务与服务信息 */
+    industry: String(isPlatform ? 'AI 产业信息服务 / 招投标信息 / 人工智能应用' : (user.industry || '')).trim(),
+    serviceAreas: String(isPlatform ? '杭州（线上服务全国）' : (user.city || '')).trim(),
+    audience: String(isPlatform ? '中小企业、园区管委会、商协会、招投标参与企业' : '').trim(),
+    priceRange: String(isPlatform ? '诊断包免费一次；基础包 12,800 元/年；标准包 28,800 元/年；定制包按需报价' : '').trim(),
+    serviceProcess: String(isPlatform ? '需求沟通 → 现状诊断 → 方案与报价 → 签约交付 → 月度/季度监测复盘' : '').trim(),
     competitors: [],
+    /* 模块3：产品/服务详情与差异化优势 */
     products,
+    advantages: String(isPlatform
+      ? '自建 GEO 诊断与多平台分发系统：固定问题集、固定模型（GLM-4.6）可复测对比；数据沉淀在自己平台；不承诺固定排名位次，只承诺可验收指标（提及率、平均名次、情感倾向）。'
+      : '').trim(),
+    guarantee: String(isPlatform
+      ? '诊断包先免费看现状；效果验收标准写进合同，不承诺固定排名位次；媒体分发费用单列。'
+      : '').trim(),
+    /* 模块4：资质与权威背书 */
     quals,
-    cases: [
-      '小鱼来了是 AI 产业信息平台：把各地公共资源交易网、政府采购网、园区与商协会的项目、招投标、政策、供需信息，用 AI 整理成可判断的要点。',
-      '平台按行业与城市推送，招投标带投标截止倒计时，快到期单独提醒；信息默认在架 30 天，过期自动下架。',
-    ],
+    honors: [],
+    ip: [],
+    endorsements: [],
+    /* 模块5：标杆客户案例（没有真实案例就留空，绝不编造） */
+    cases: [],
+    /* 模块6：现有数字资产盘点 */
+    officialAccounts: isPlatform
+      ? ['微信公众号：小鱼来了AI（订阅号）', '微信公众号：小鱼来了AI产业平台（服务号）']
+      : [],
+    platforms: [],
+    /* 模块7：补充信息 */
+    slogan: String(isPlatform ? '让每一条好项目，都被对的人看见' : '').trim(),
+    extra: String(isPlatform
+      ? `${COMPANY.name}（${COMPANY.brand}）成立于 ${COMPANY.establishedAt || ''}。${platformFacts}`
+      : '').trim(),
   };
 }
 
@@ -71,9 +102,13 @@ const SYSTEM = [
   '1) 只能基于用户给出的事实改写措辞；**不得编造客户名称、案例、金额、排名、资质**。',
   '2) 缺失的信息留空字符串或空数组，不要猜。',
   '3) 用简体中文，句子短、具体、可直接对外发布。',
-  '4) 只输出 JSON，不要代码块、不要解释：',
-  '{"brand":"","industry":"","city":"","aliases":[""],"competitors":[""],',
-  ' "products":[{"name":"","desc":"","price":""}],"quals":[""],"cases":[""]}',
+  '4) 多用数据、少用形容词；没有把握的字段留空字符串或空数组。',
+  '5) 只输出 JSON，不要代码块、不要解释：',
+  '{"brand":"","shortName":"","aliases":[""],"registeredAddress":"","officeAddress":"","phone":"","site":"","city":"",',
+  ' "industry":"","serviceAreas":"","audience":"","priceRange":"","serviceProcess":"","competitors":[""],',
+  ' "products":[{"name":"","desc":"","price":""}],"advantages":"","guarantee":"",',
+  ' "quals":[""],"honors":[""],"ip":[""],"endorsements":[""],',
+  ' "cases":[""],"officialAccounts":[""],"platforms":[""],"slogan":"","extra":""}',
 ].join('\n');
 
 /** 调一次固定模型（不走降级链），失败抛错由调用方兜底 */
@@ -95,8 +130,8 @@ async function askJson(prompt, { timeoutMs = 60_000 } = {}) {
         { role: 'user', content: prompt },
       ],
       temperature: 0.3,
-      // 知识库有 9 个字段，1200 容易被截断导致 JSON 不完整（踩过：报「AI 未返回 JSON」）
-      max_tokens: 2500,
+      // 知识库扩展到 7 大模块，2500 容易被截断导致 JSON 不完整（踩过：报「AI 未返回 JSON」）
+      max_tokens: 4000,
     }),
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -151,31 +186,60 @@ export async function buildKbDraft(user = {}) {
       address: COMPANY.address,
       establishedAt: COMPANY.establishedAt,
       packages: base.products,
-      platformFacts: base.cases,
+      platformFacts: [base.advantages, base.guarantee, base.extra, base.slogan].filter(Boolean),
+      facts: {
+        shortName: base.shortName,
+        serviceAreas: base.serviceAreas,
+        audience: base.audience,
+        priceRange: base.priceRange,
+        serviceProcess: base.serviceProcess,
+        officialAccounts: base.officialAccounts,
+      },
       user: { company: user.company || '', industry: user.industry || '', city: user.city || '', bio: user.bio || '' },
     }, null, 1),
     '',
-    '要求：industry 写 2~4 个词组（用 / 分隔，便于诊断生成问题）；',
-    'aliases 写客户可能用来搜它的称呼（3~6 个）；products 用上面给的套餐；',
-    'quals 只写执照/备案类事实；cases 写平台能力描述，**不要写任何客户案例**。',
+      '要求：industry 写 2~4 个词组（用 / 分隔，便于诊断生成问题）；aliases 写客户可能用来搜它的称呼（3~6 个）；',
+      'products 用上面给的套餐；quals / honors / ip / endorsements 只写上面事实里有的，没有就留空；',
+      'cases 没有真实客户案例就留空数组，**禁止编造客户名称、案例、金额、资质、排名**；',
+      'advantages / guarantee 只能用上面事实能推出的表述；platforms 没有已入驻的第三方平台就留空。',
   ].join('\n');
 
   try {
     const ai = await askJson(prompt);
+    const txt = (v, fallback, max) => String(v || fallback || '').replace(/\s+/g, ' ').trim().slice(0, max);
+    const pickArr = (v, fallback, max = 8) => (asList(v, max).length ? asList(v, max) : fallback);
     const kb = {
-      brand: String(ai.brand || base.brand).trim().slice(0, 60),
-      industry: String(ai.industry || base.industry).trim().slice(0, 60),
-      city: String(ai.city || base.city).trim().slice(0, 20),
+      brand: txt(ai.brand, base.brand, 80),
+      shortName: txt(ai.shortName, base.shortName, 20),
+      aliases: pickArr(ai.aliases, base.aliases, 8),
+      registeredAddress: txt(ai.registeredAddress, base.registeredAddress, 120),
+      officeAddress: txt(ai.officeAddress, base.officeAddress, 120),
+      phone: txt(ai.phone, base.phone, 30),
       site: base.site,
-      aliases: asList(ai.aliases, 8).length ? asList(ai.aliases, 8) : base.aliases,
+      city: txt(ai.city, base.city, 20),
+      industry: txt(ai.industry, base.industry, 60),
+      serviceAreas: txt(ai.serviceAreas, base.serviceAreas, 80),
+      audience: txt(ai.audience, base.audience, 100),
+      priceRange: txt(ai.priceRange, base.priceRange, 100),
+      serviceProcess: txt(ai.serviceProcess, base.serviceProcess, 160),
       competitors: asList(ai.competitors, 8),
-      products: (Array.isArray(ai.products) ? ai.products : base.products).slice(0, 6).map((p) => ({
+      products: (Array.isArray(ai.products) && ai.products.length ? ai.products : base.products).slice(0, 6).map((p) => ({
         name: String(p?.name || '').trim().slice(0, 40),
-        desc: String(p?.desc || '').replace(/\s+/g, ' ').trim().slice(0, 100),
-        price: String(p?.price || '').trim().slice(0, 20),
+        desc: String(p?.desc || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+        price: String(p?.price || '').trim().slice(0, 30),
       })).filter((p) => p.name),
-      quals: asList(ai.quals, 6).length ? asList(ai.quals, 6) : base.quals,
-      cases: asList(ai.cases, 6).length ? asList(ai.cases, 6) : base.cases,
+      advantages: txt(ai.advantages, base.advantages, 300),
+      guarantee: txt(ai.guarantee, base.guarantee, 200),
+      // 资质、荣誉、知识产权、背书、案例：只认模板里的可核对事实，不让 AI 自行新增
+      quals: base.quals,
+      honors: base.honors,
+      ip: base.ip,
+      endorsements: base.endorsements,
+      cases: base.cases,
+      officialAccounts: pickArr(ai.officialAccounts, base.officialAccounts, 8),
+      platforms: pickArr(ai.platforms, base.platforms, 12),
+      slogan: txt(ai.slogan, base.slogan, 80),
+      extra: txt(ai.extra, base.extra, 400),
     };
     // 兜底：AI 把必填写空了就用模板值
     if (!kb.brand) kb.brand = base.brand;

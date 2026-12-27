@@ -27,6 +27,7 @@ const SUITES = [
   ['ads-config     流量主广告位配置', 'ads-config.test.mjs'],
   ['geo-channels   GEO 分发渠道清单', 'geo-channels.test.mjs'],
   ['distribution   多平台分发包引擎', 'distribution.test.mjs'],
+  ['geo-kb         GEO 企业知识库 7 大模块', 'geo-kb.test.mjs'],
   ['zip-write      批量下载 ZIP 打包', 'zip-write.test.mjs'],
   ['geo-platforms  GEO 多平台诊断注册表', 'geo-platforms.test.mjs'],
 ];

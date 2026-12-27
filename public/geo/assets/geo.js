@@ -148,43 +148,126 @@ export function kbKey() {
 }
 
 export const KB_DEFAULT = {
+  version: 2,
+  /* 模块1：基础实体信息（NAP） */
   brand: '',
+  shortName: '',
   aliases: [],
-  industry: '',
-  city: '',
-  competitors: [],
+  registeredAddress: '',
+  officeAddress: '',
+  phone: '',
   site: '',
+  city: '',
+  /* 模块2：核心业务与服务信息 */
+  industry: '',
+  serviceAreas: '',
+  audience: '',
+  priceRange: '',
+  serviceProcess: '',
+  competitors: [],
+  /* 模块3：产品/服务详情与差异化优势 */
   products: [], // {name, desc, price}
-  quals: [], // 资质/证书
-  cases: [], // 案例
+  advantages: '',
+  guarantee: '',
+  /* 模块4：资质与权威背书 */
+  quals: [], // 行业准入资质
+  honors: [], // 行业荣誉 / 体系认证
+  ip: [], // 专利 / 软著 / 知识产权
+  endorsements: [], // 第三方协会 / 机构背书
+  /* 模块5：标杆客户案例 */
+  cases: [],
+  /* 模块6：现有数字资产盘点 */
+  officialAccounts: [],
+  platforms: [],
+  /* 模块7：补充信息 */
+  slogan: '',
+  extra: '',
   updatedAt: '',
 };
+
+const KB_TEXT_KEYS = [
+  'brand', 'shortName', 'registeredAddress', 'officeAddress', 'phone', 'site', 'city',
+  'industry', 'serviceAreas', 'audience', 'priceRange', 'serviceProcess',
+  'advantages', 'guarantee', 'slogan', 'extra',
+];
+const KB_ARRAY_KEYS = [
+  'aliases', 'competitors', 'quals', 'honors', 'ip', 'endorsements', 'cases',
+  'officialAccounts', 'platforms',
+];
+
+/** 兼容旧版知识库：补齐 7 大模块字段、把历史字符串/数组统一成安全结构 */
+export function normalizeKB(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const out = { ...KB_DEFAULT, ...src, version: 2 };
+  for (const k of KB_TEXT_KEYS) out[k] = String(out[k] == null ? '' : out[k]).trim();
+  for (const k of KB_ARRAY_KEYS) {
+    out[k] = (Array.isArray(out[k]) ? out[k] : [])
+      .map((x) => String(x == null ? '' : x).trim())
+      .filter(Boolean);
+  }
+  out.products = (Array.isArray(out.products) ? out.products : [])
+    .map((p) => (typeof p === 'string'
+      ? { name: p.trim(), desc: '', price: '' }
+      : { name: String(p && p.name || '').trim(), desc: String(p && p.desc || '').trim(), price: String(p && p.price || '').trim() }))
+    .filter((p) => p.name);
+  return out;
+}
 
 export function loadKB() {
   try {
     const raw = JSON.parse(localStorage.getItem(kbKey()) || 'null');
-    return { ...KB_DEFAULT, ...(raw || {}) };
+    return normalizeKB(raw || {});
   } catch {
-    return { ...KB_DEFAULT };
+    return normalizeKB({});
   }
 }
 
 export function saveKB(kb) {
-  const next = { ...kb, updatedAt: new Date().toISOString() };
+  const next = normalizeKB({ ...kb, updatedAt: new Date().toISOString() });
   localStorage.setItem(kbKey(), JSON.stringify(next));
   return next;
 }
 
-/** 知识库完整度：诊断前先看这个，缺项会直接影响诊断质量 */
+/**
+ * 知识库完整度：按文章里的 7 大模块逐项打分（满分 100）。
+ * 缺项直接影响 AI 能不能准确识别企业、能不能匹配到精准客户。
+ */
 export function kbScore(kb) {
+  const k = normalizeKB(kb);
+  const arr = (name) => (k[name] || []).length > 0;
+  const hasProductPrice = (k.products || []).some((p) => p.price);
   const items = [
-    { k: '品牌名', ok: Boolean(kb.brand), w: 20 },
-    { k: '行业词', ok: Boolean(kb.industry), w: 20 },
-    { k: '所在城市', ok: Boolean(kb.city), w: 10 },
-    { k: '别名/简称', ok: (kb.aliases || []).length > 0, w: 10 },
-    { k: '竞品', ok: (kb.competitors || []).length > 0, w: 15 },
-    { k: '产品线', ok: (kb.products || []).length > 0, w: 15 },
-    { k: '资质/证书', ok: (kb.quals || []).length > 0, w: 10 },
+    // 模块1 基础实体信息（26）
+    { k: '工商注册全称', ok: Boolean(k.brand), w: 10, m: '基础实体信息' },
+    { k: '官方统一简称', ok: Boolean(k.shortName) || arr('aliases'), w: 4, m: '基础实体信息' },
+    { k: '注册地址', ok: Boolean(k.registeredAddress), w: 4, m: '基础实体信息' },
+    { k: '官方联系电话', ok: Boolean(k.phone), w: 4, m: '基础实体信息' },
+    { k: '官网 / 落地页', ok: Boolean(k.site), w: 4, m: '基础实体信息' },
+    // 模块2 核心业务与服务信息（21）
+    { k: '核心主营服务 / 行业词', ok: Boolean(k.industry), w: 6, m: '核心业务与服务' },
+    { k: '服务覆盖地域', ok: Boolean(k.serviceAreas) || Boolean(k.city), w: 4, m: '核心业务与服务' },
+    { k: '目标客户群体', ok: Boolean(k.audience), w: 4, m: '核心业务与服务' },
+    { k: '价格区间', ok: Boolean(k.priceRange) || hasProductPrice, w: 4, m: '核心业务与服务' },
+    { k: '标准服务流程 / 交付周期', ok: Boolean(k.serviceProcess), w: 3, m: '核心业务与服务' },
+    // 模块3 产品/服务详情与差异化优势（14）
+    { k: '产品 / 服务详情', ok: arr('products'), w: 7, m: '产品与差异化' },
+    { k: '差异化优势 / 核心优势', ok: Boolean(k.advantages), w: 4, m: '产品与差异化' },
+    { k: '服务保障 / 售后承诺', ok: Boolean(k.guarantee), w: 3, m: '产品与差异化' },
+    // 模块4 资质与权威背书（16）
+    { k: '行业准入资质', ok: arr('quals'), w: 6, m: '资质与背书' },
+    { k: '行业荣誉 / 体系认证', ok: arr('honors'), w: 4, m: '资质与背书' },
+    { k: '专利 / 软著 / 知识产权', ok: arr('ip'), w: 3, m: '资质与背书' },
+    { k: '第三方协会 / 机构背书', ok: arr('endorsements'), w: 3, m: '资质与背书' },
+    // 模块5 标杆客户案例（8）
+    { k: '标杆客户案例', ok: arr('cases'), w: 8, m: '标杆案例' },
+    // 模块6 现有数字资产盘点（8）
+    { k: '已认证官方账号', ok: arr('officialAccounts'), w: 4, m: '数字资产' },
+    { k: '已入驻第三方平台', ok: arr('platforms'), w: 4, m: '数字资产' },
+    // 模块7 补充信息（5）
+    { k: '企业 Slogan', ok: Boolean(k.slogan), w: 2, m: '补充信息' },
+    { k: '分支机构 / 品牌历史 / 其他', ok: Boolean(k.extra), w: 3, m: '补充信息' },
+    // 诊断对比用
+    { k: '主要竞品', ok: arr('competitors'), w: 2, m: '诊断对比' },
   ];
   const score = items.reduce((s, x) => s + (x.ok ? x.w : 0), 0);
   return { score, items };

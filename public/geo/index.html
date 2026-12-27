@@ -31,35 +31,16 @@
 
   <main class="main">
 
-    <!-- ① 企业知识库 -->
+    <!-- ① 企业知识库（按 GEO 标准 7 大模块整理） -->
     <section class="page on" id="p-kb">
       <div class="card">
-        <div class="card-h"><h3>企业知识库</h3><span class="tag" id="kb-score-tag">完整度 0%</span></div>
+        <div class="card-h"><h3>企业知识库 · GEO 标准 7 大模块</h3><span class="tag" id="kb-score-tag">完整度 0%</span></div>
         <p class="muted" style="margin-top:0">
-          这块是地基：诊断要用它生成问题，内容要用它写卖点。填得越全，后面两步越准。
+          知识库不是给客户看的宣传册，是给 AI 读取、核验、采信的「信息基准库」。
+          诊断用它生成问题，内容用它写卖点；<b>所有平台统一用这一套口径</b>，AI 才能确认「你是谁、做什么的、值不值得推荐」。
         </p>
         <div class="bar" style="margin-bottom:14px"><i id="kb-bar" style="width:0%"></i></div>
         <div id="kb-missing" class="note warn" style="display:none"></div>
-
-        <div class="grid2">
-          <label class="f"><i>品牌 / 公司名 *</i><input id="kb-brand" placeholder="工商全名或对外品牌"></label>
-          <label class="f"><i>行业词 *（用于生成问题，如「污水处理设备」）</i><input id="kb-industry" placeholder="不要写「我们做环保」这种大词"></label>
-          <label class="f"><i>所在城市</i><input id="kb-city" placeholder="如：杭州"></label>
-          <label class="f"><i>官网 / 落地页</i><input id="kb-site" placeholder="https://"></label>
-          <label class="f"><i>别名 / 简称（逗号分隔）</i><input id="kb-aliases" placeholder="AI 可能这么叫你，如：博引、博引科技"></label>
-          <label class="f"><i>主要竞品（逗号分隔）</i><input id="kb-comps" placeholder="用于对比，如：某某环保、另一家"></label>
-        </div>
-
-        <label class="f"><i>产品线（一行一个：名称 | 一句话说明 | 参考价）</i>
-          <textarea id="kb-products" placeholder="市政污水处理设备 | 日处理 500-5000 吨，含安装调试 | 30-200 万&#10;工业废水零排放 | 电镀/印染行业，回用率 75% | 面议"></textarea>
-        </label>
-        <label class="f"><i>资质 / 证书（一行一个）</i>
-          <textarea id="kb-quals" placeholder="环保工程专业承包二级&#10;ISO9001&#10;高新技术企业"></textarea>
-        </label>
-        <label class="f"><i>代表案例（一行一个）</i>
-          <textarea id="kb-cases" placeholder="绍兴某印染厂 2000 吨/日 废水回用&#10;杭州某园区 污水处理站提标改造"></textarea>
-        </label>
-
         <div class="row">
           <button class="btn" id="kb-save">保存知识库</button>
           <button class="btn ghost" id="kb-goto-diag">保存并去诊断 →</button>
@@ -68,14 +49,109 @@
         <div class="muted" id="kb-ai-tip" style="margin-top:8px;font-size:13px;line-height:1.7"></div>
       </div>
 
+      <!-- 模块1 基础实体信息 -->
       <div class="card">
-        <div class="card-h"><h3>为什么这些字段能提升 GEO 效果</h3></div>
-        <table><tbody>
-          <tr><td style="width:130px"><b>行业词</b></td><td>AI 被问的是「XX哪家好」，行业词决定你出现在哪些问题里。写太宽的词，竞争不过全国品牌。</td></tr>
-          <tr><td><b>别名</b></td><td>AI 提到你时可能用简称，不登记别名会把「提过」误判成「没提」。</td></tr>
-          <tr><td><b>产品线</b></td><td>客户问「多少钱、适不适合我」，AI 要有结构化信息才答得出来。</td></tr>
-          <tr><td><b>资质 / 案例</b></td><td>AI 采信可验证的信源；只有你自己网站上说过，可信度低。</td></tr>
-        </tbody></table>
+        <div class="card-h"><h3>模块 1 · 基础实体信息</h3><span class="tag warn">核心必填 · AI 确权依据</span></div>
+        <p class="muted" style="margin-top:0">对应 NAP 原则（名称 Name、地址 Address、电话 Phone）。所有平台必须完全统一，差一个字都可能被 AI 判成两家企业。</p>
+        <div class="grid2">
+          <label class="f"><i>工商注册全称 *（与营业执照完全一致）</i><input id="kb-brand" placeholder="如：杭州硕鱼科技有限公司"></label>
+          <label class="f"><i>官方统一简称（全平台通用 1 个）</i><input id="kb-short-name" placeholder="如：小鱼来了（禁止多个简称混用）"></label>
+          <label class="f"><i>所在城市（用于生成本地问题）</i><input id="kb-city" placeholder="如：杭州"></label>
+          <label class="f"><i>官方联系电话（只留 1 个核心电话，优先固话）</i><input id="kb-phone" placeholder="如：0571-XXXXXXX"></label>
+          <label class="f"><i>别名 / 简称（逗号分隔，AI 可能这么叫你）</i><input id="kb-aliases" placeholder="如：博引、博引科技"></label>
+          <label class="f"><i>官网 / 落地页</i><input id="kb-site" placeholder="https://"></label>
+        </div>
+        <label class="f"><i>注册地址（精确到门牌号，与营业执照一致）</i><input id="kb-registered-address" placeholder="如：浙江省杭州市滨江区西兴街道滨文路7号1幢24楼2402-4室"></label>
+        <label class="f"><i>实际办公地址（与注册地址不同时单独说明）</i><input id="kb-office-address" placeholder="与注册地址一致可留空"></label>
+      </div>
+
+      <!-- 模块2 核心业务与服务信息 -->
+      <div class="card">
+        <div class="card-h"><h3>模块 2 · 核心业务与服务信息</h3><span class="tag">语义匹配核心</span></div>
+        <p class="muted" style="margin-top:0">别写「一站式服务」「综合解决方案」这种空话。直接写具体做什么、服务谁、多少钱、多久交付。</p>
+        <div class="grid2">
+          <label class="f"><i>核心主营服务 / 行业词 *（按优先级排序）</i><input id="kb-industry" placeholder="如：污水处理设备 / 工业废水零排放"></label>
+          <label class="f"><i>服务覆盖地域（市 / 重点区县 / 商圈）</i><input id="kb-service-areas" placeholder="如：杭州本地，重点覆盖滨江、萧山"></label>
+          <label class="f"><i>目标客户群体</i><input id="kb-audience" placeholder="如：杭州本地制造企业、园区管委会"></label>
+          <label class="f"><i>价格区间（尽量量化）</i><input id="kb-price-range" placeholder="如：代理记账 200-500 元/月"></label>
+          <label class="f"><i>标准服务流程 / 交付周期</i><input id="kb-service-process" placeholder="如：需求沟通 → 方案报价 → 签约交付，3 天出方案"></label>
+          <label class="f"><i>主要竞品（逗号分隔，用于诊断对比）</i><input id="kb-comps" placeholder="如：某某环保、另一家"></label>
+        </div>
+      </div>
+
+      <!-- 模块3 产品/服务详情与差异化优势 -->
+      <div class="card">
+        <div class="card-h"><h3>模块 3 · 产品 / 服务详情与差异化优势</h3><span class="tag">推荐排序关键</span></div>
+        <p class="muted" style="margin-top:0">别用「实力雄厚、技术领先」这种空泛形容词，多用可验证的数据和承诺。</p>
+        <label class="f"><i>产品线（一行一个：名称 | 详细介绍 | 参考价）</i>
+          <textarea id="kb-products" placeholder="市政污水处理设备 | 日处理 500-5000 吨，含安装调试 | 30-200 万&#10;工业废水零排放 | 电镀/印染行业，回用率 75% | 面议"></textarea>
+        </label>
+        <div class="grid2">
+          <label class="f"><i>差异化优势 / 核心优势（可验证表述）</i><input id="kb-advantages" placeholder="如：15 年行业经验、3 天出方案、不成功全额退款"></label>
+          <label class="f"><i>服务保障 / 售后承诺</i><input id="kb-guarantee" placeholder="如：7×12 小时响应、质保 1 年、上门回访"></label>
+        </div>
+      </div>
+
+      <!-- 模块4 资质与权威背书 -->
+      <div class="card">
+        <div class="card-h"><h3>模块 4 · 资质与权威背书</h3><span class="tag">信任加分项</span></div>
+        <p class="muted" style="margin-top:0">只说「我们有资质」没用，必须有编号、有发证机关，AI 能查到才算数。没有的项留空，不要编造。</p>
+        <label class="f"><i>行业准入资质（一行一个：证书全称 | 颁发机构 | 证书编号 | 有效期）</i>
+          <textarea id="kb-quals" placeholder="环保工程专业承包二级 | 浙江省住建厅 | D233XXXXXX | 2028-12-31&#10;统一社会信用代码：91330108MAKRA7183D"></textarea>
+        </label>
+        <label class="f"><i>行业荣誉 / 体系认证（一行一个：名称 | 颁发机构 | 年份）</i>
+          <textarea id="kb-honors" placeholder="ISO9001 质量管理体系认证 | 某某认证中心 | 2025&#10;高新技术企业 | 浙江省科技厅 | 2025"></textarea>
+        </label>
+        <div class="grid2">
+          <label class="f"><i>专利 / 软著 / 知识产权（一行一个：名称 | 编号 | 授权时间）</i>
+            <textarea id="kb-ip" placeholder="一种废水回用装置 | ZL2024XXXXXX | 2024-06"></textarea>
+          </label>
+          <label class="f"><i>第三方协会 / 机构背书（一行一个）</i>
+            <textarea id="kb-endorsements" placeholder="浙江省环保产业协会 会员单位&#10;杭州高新区（滨江）官方合作机构"></textarea>
+          </label>
+        </div>
+      </div>
+
+      <!-- 模块5 标杆客户案例 -->
+      <div class="card">
+        <div class="card-h"><h3>模块 5 · 标杆客户案例</h3><span class="tag">经验佐证</span></div>
+        <p class="muted" style="margin-top:0">AI 和用户都信「结果」。一行一个案例，按「客户背景 | 核心痛点 | 解决方案 | 量化效果」写，用数据说话。</p>
+        <label class="f"><i>标杆客户案例（一行一个：客户背景 | 核心痛点 | 解决方案 | 量化效果）</i>
+          <textarea id="kb-cases" placeholder="绍兴某印染厂 | 废水回用率低、成本高 | 建设 2000 吨/日 废水回用系统 | 回用率提升到 75%，年省水费 180 万&#10;杭州某园区 | 污水处理站排放不达标 | 提标改造 + 智能运维 | 出水稳定达到一级 A 标准"></textarea>
+        </label>
+      </div>
+
+      <!-- 模块6 现有数字资产盘点 -->
+      <div class="card">
+        <div class="card-h"><h3>模块 6 · 现有数字资产盘点</h3><span class="tag">复用已有阵地</span></div>
+        <div class="grid2">
+          <label class="f"><i>已认证官方账号（一行一个，写清账号名称）</i>
+            <textarea id="kb-official-accounts" placeholder="微信公众号：小鱼来了AI（订阅号）&#10;微信公众号：小鱼来了AI产业平台（服务号）&#10;抖音：小鱼来了"></textarea>
+          </label>
+          <label class="f"><i>已入驻第三方平台（一行一个）</i>
+            <textarea id="kb-platforms" placeholder="百度地图 / 高德地图&#10;大众点评 / 58同城&#10;行业垂直平台：北极星电力网"></textarea>
+          </label>
+        </div>
+      </div>
+
+      <!-- 模块7 补充信息 -->
+      <div class="card">
+        <div class="card-h"><h3>模块 7 · 补充信息</h3></div>
+        <div class="grid2">
+          <label class="f"><i>企业官方宣传语 / Slogan</i><input id="kb-slogan" placeholder="如：让每一条好项目，都被对的人看见"></label>
+          <label class="f"><i>分支机构 / 品牌历史 / 其他需要说明的信息</i><input id="kb-extra" placeholder="如：成立于 2026 年，在杭州、宁波设有分支"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>整理知识库的 5 个原则</h3></div>
+        <ul style="margin:0;padding-left:20px;color:#4a5568;line-height:1.9">
+          <li><b>真实准确，不虚构</b>：不编造资质、案例、金额和效果，假信息会被 AI 拉低整体信任评级。</li>
+          <li><b>口径唯一，不混乱</b>：全公司只维护这一套知识库，官网、自媒体、第三方平台都从这里取信息。</li>
+          <li><b>结构清晰，好读取</b>：按模块分点写，别写成一大段流水账。</li>
+          <li><b>多用数据，少用形容词</b>：「3 天出方案、7 天落地」比「效率高」更有说服力。</li>
+          <li><b>定期更新</b>：新增资质、案例或业务调整时，及时更新并同步到各平台。</li>
+        </ul>
       </div>
     </section>
 
@@ -310,7 +386,7 @@
 <script type="module">
 import {
   requireLogin, user, logout, api, esc, toast, spinner, fmtPct, fmtDate,
-  $, $$, loadKB, saveKB, kbScore, splitList,
+  $, $$, loadKB, saveKB, kbScore, splitList, normalizeKB,
 } from './assets/geo.js';
 
 if (!requireLogin()) throw new Error('need login');
@@ -335,37 +411,90 @@ function go(p) {
 $$('.side .nav[data-p]').forEach((el) => el.addEventListener('click', () => go(el.dataset.p)));
 go((location.hash || '#kb').slice(1));
 
-/* ------------------------ ① 知识库 ------------------------ */
+/* ------------------------ ① 知识库（7 大模块） ------------------------ */
 let kb = loadKB();
 
+function fillKbForm(k) {
+  const val = (sel, v) => { const el = $(sel); if (el) el.value = String(v == null ? '' : v); };
+  const linesOf = (sel) => { const el = $(sel); return el ? el.value : ''; };
+  val('#kb-brand', k.brand);
+  val('#kb-short-name', k.shortName);
+  val('#kb-city', k.city);
+  val('#kb-phone', k.phone);
+  val('#kb-aliases', (k.aliases || []).join('、'));
+  val('#kb-site', k.site);
+  val('#kb-registered-address', k.registeredAddress);
+  val('#kb-office-address', k.officeAddress);
+  val('#kb-industry', k.industry);
+  val('#kb-service-areas', k.serviceAreas);
+  val('#kb-audience', k.audience);
+  val('#kb-price-range', k.priceRange);
+  val('#kb-service-process', k.serviceProcess);
+  val('#kb-comps', (k.competitors || []).join('、'));
+  val('#kb-products', (k.products || []).map((p) => [p.name, p.desc, p.price].filter(Boolean).join(' | ')).join('\n'));
+  val('#kb-advantages', k.advantages);
+  val('#kb-guarantee', k.guarantee);
+  val('#kb-quals', (k.quals || []).join('\n'));
+  val('#kb-honors', (k.honors || []).join('\n'));
+  val('#kb-ip', (k.ip || []).join('\n'));
+  val('#kb-endorsements', (k.endorsements || []).join('\n'));
+  val('#kb-cases', (k.cases || []).join('\n'));
+  val('#kb-official-accounts', (k.officialAccounts || []).join('\n'));
+  val('#kb-platforms', (k.platforms || []).join('\n'));
+  val('#kb-slogan', k.slogan);
+  val('#kb-extra', k.extra);
+  void linesOf;
+}
+
 function kbToForm() {
-  $('#kb-brand').value = kb.brand || '';
-  $('#kb-industry').value = kb.industry || '';
-  $('#kb-city').value = kb.city || '';
-  $('#kb-site').value = kb.site || '';
-  $('#kb-aliases').value = (kb.aliases || []).join('、');
-  $('#kb-comps').value = (kb.competitors || []).join('、');
-  $('#kb-products').value = (kb.products || []).map((p) => [p.name, p.desc, p.price].filter(Boolean).join(' | ')).join('\n');
-  $('#kb-quals').value = (kb.quals || []).join('\n');
-  $('#kb-cases').value = (kb.cases || []).join('\n');
+  kb = loadKB();
+  fillKbForm(kb);
   paintScore();
 }
 
 function formToKB() {
-  const lines = (v) => String(v || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  const lines = (sel) => {
+    const el = $(sel);
+    return String(el ? el.value : '').split('\n').map((x) => x.trim()).filter(Boolean);
+  };
+  const value = (sel) => { const el = $(sel); return el ? el.value.trim() : ''; };
   return {
-    brand: $('#kb-brand').value.trim(),
-    industry: $('#kb-industry').value.trim(),
-    city: $('#kb-city').value.trim(),
-    site: $('#kb-site').value.trim(),
-    aliases: splitList($('#kb-aliases').value),
-    competitors: splitList($('#kb-comps').value),
-    products: lines($('#kb-products').value).map((l) => {
+    // 模块1 基础实体信息
+    brand: value('#kb-brand'),
+    shortName: value('#kb-short-name'),
+    city: value('#kb-city'),
+    phone: value('#kb-phone'),
+    aliases: splitList($('#kb-aliases') ? $('#kb-aliases').value : ''),
+    site: value('#kb-site'),
+    registeredAddress: value('#kb-registered-address'),
+    officeAddress: value('#kb-office-address'),
+    // 模块2 核心业务与服务
+    industry: value('#kb-industry'),
+    serviceAreas: value('#kb-service-areas'),
+    audience: value('#kb-audience'),
+    priceRange: value('#kb-price-range'),
+    serviceProcess: value('#kb-service-process'),
+    competitors: splitList($('#kb-comps') ? $('#kb-comps').value : ''),
+    // 模块3 产品与差异化
+    products: lines('#kb-products').map((l) => {
       const [name, desc, price] = l.split('|').map((x) => (x || '').trim());
       return { name, desc, price };
-    }),
-    quals: lines($('#kb-quals').value),
-    cases: lines($('#kb-cases').value),
+    }).filter((p) => p.name),
+    advantages: value('#kb-advantages'),
+    guarantee: value('#kb-guarantee'),
+    // 模块4 资质与背书
+    quals: lines('#kb-quals'),
+    honors: lines('#kb-honors'),
+    ip: lines('#kb-ip'),
+    endorsements: lines('#kb-endorsements'),
+    // 模块5 案例
+    cases: lines('#kb-cases'),
+    // 模块6 数字资产
+    officialAccounts: lines('#kb-official-accounts'),
+    platforms: lines('#kb-platforms'),
+    // 模块7 补充
+    slogan: value('#kb-slogan'),
+    extra: value('#kb-extra'),
   };
 }
 
@@ -413,15 +542,9 @@ $('#kb-ai')?.addEventListener('click', async (e) => {
     const r = await api('/api/geo/kb/draft', { method: 'POST', body: {} });
     const d = r || {};
     const k = d.kb || {};
-    if (k.brand) $('#kb-brand').value = k.brand;
-    if (k.industry) $('#kb-industry').value = k.industry;
-    if (k.city) $('#kb-city').value = k.city;
-    if (k.site) $('#kb-site').value = k.site;
-    $('#kb-aliases').value = (k.aliases || []).join('、');
-    $('#kb-comps').value = (k.competitors || []).join('、');
-    $('#kb-products').value = (k.products || []).map((p) => [p.name, p.desc, p.price].filter(Boolean).join(' | ')).join('\n');
-    $('#kb-quals').value = (k.quals || []).join('\n');
-    $('#kb-cases').value = (k.cases || []).join('\n');
+    const merged = normalizeKB({ ...kb, ...k });
+    fillKbForm(merged);
+    kb = merged;
     paintScore();
     if (tip) {
       tip.textContent = (d.note || '已生成草稿')
