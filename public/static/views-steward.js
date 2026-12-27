@@ -13,6 +13,7 @@
 
 import * as ui from './ui.js';
 import { service, isLoggedIn } from './api.js';
+import { openQuickShare, setupWechatTopicShare } from './share.js';
 
 /* 三类主理人的文案（价格从后台 meta 拿，前台不写死） */
 const KIND_META = [
@@ -61,15 +62,15 @@ const KIND_META = [
 
 const money = (n) => '¥' + Number(n || 0).toLocaleString('zh-CN');
 
-/* 代理项目佣金比例（渠道主理人 / 行业主理人 / 城市主理人） */
+/* 代理项目佣金（表格：项目 × 渠道 / 行业 / 城市） */
 const COMMISSION = [
-  { name: '江浙沪光伏开发', rate: '0.1–0.4 元/W，约 1MW 就有 10 万元收入', note: '按项目结算' },
-  { name: 'AI 线下培训', rate: '渠道主理人 10% · 行业主理人 12% · 城市主理人 13%', note: '20 人开班' },
-  { name: '杭州公墓', rate: '渠道主理人 7% · 行业主理人 9% · 城市主理人 11%', note: '按成交结算' },
-  { name: '强脑科技出售', rate: '渠道主理人 7% · 行业主理人 9% · 城市主理人 11%', note: '按成交结算' },
-  { name: '360GEO', rate: '渠道主理人 20% · 行业主理人 30% · 城市主理人 40%', note: '按签约金额结算' },
-  { name: '工程项目推进成功', rate: '渠道主理人 60% · 行业主理人 70% · 城市主理人 80%', note: '项目推进成功佣金' },
-  { name: '签订新增代理项目', rate: '小鱼来了只收取利润的 10%', note: '其余 90% 归主理人' },
+  { name: '江浙沪光伏开发', span: '<b>0.1–0.4 元/W</b><small>约 1MW ≈ 10 万元收入（按 0.1 元/W 测算）</small>' },
+  { name: 'AI 线下培训', ch: '10%', ind: '12%', city: '13%', note: '20 人开班' },
+  { name: '杭州公墓', ch: '7%', ind: '9%', city: '11%' },
+  { name: '强脑科技出售', ch: '7%', ind: '9%', city: '11%' },
+  { name: '360GEO', ch: '20%', ind: '30%', city: '40%' },
+  { name: '工程项目推进成功', ch: '60%', ind: '70%', city: '80%' },
+  { name: '签订新增代理项目', span: '小鱼来了只收取利润的 <b>10%</b><small>其余 90% 归主理人</small>' },
 ];
 
 const STATUS_TEXT = { pending: '审核中', approved: '已通过', rejected: '未通过' };
@@ -165,6 +166,7 @@ export async function renderSteward(ctx) {
         <span>行业主理人 20 个</span>
         <span>渠道主理人 50 个</span>
       </div>
+      <div class="mt12"><button class="btn btn-sm" id="st-share-top" type="button">🔗 分享给朋友</button></div>
       <div class="tiny dim mt8" style="line-height:1.85">
         🎓 主理人<b>有机会免费参加杭州科技经理人考试（初级，价值 ¥2,000）</b>。
       </div>
@@ -203,16 +205,18 @@ export async function renderSteward(ctx) {
 
     <div class="card card-pad mt12" id="st-commission">
       <div class="strong mb8">💰 代理项目佣金</div>
-      <div class="small muted mb8" style="line-height:1.8">主理人推荐并促成的代理项目，按下列比例结算佣金：</div>
-      <div class="st-comm-list">
-        ${COMMISSION.map(
-          (c) =>
-            `<div class="st-comm-row">
-              <div class="st-comm-name">${ui.esc(c.name)}</div>
-              <div class="st-comm-rate">${ui.esc(c.rate)}</div>
-              ${c.note ? `<div class="st-comm-note">${ui.esc(c.note)}</div>` : ''}
-            </div>`,
-        ).join('')}
+      <div class="small muted mb8" style="line-height:1.8">主理人推荐并促成的代理项目，按下表比例结算佣金：</div>
+      <div class="st-comm-wrap">
+        <table class="st-comm-table">
+          <thead><tr><th>代理项目</th><th>渠道主理人</th><th>行业主理人</th><th>城市主理人</th></tr></thead>
+          <tbody>
+            ${COMMISSION.map((c) =>
+              c.span
+                ? `<tr><td class="st-comm-name">${ui.esc(c.name)}</td><td class="st-comm-span" colspan="3">${c.span}</td></tr>`
+                : `<tr><td class="st-comm-name">${ui.esc(c.name)}${c.note ? `<small>${ui.esc(c.note)}</small>` : ''}</td><td class="rate">${c.ch}</td><td class="rate">${c.ind}</td><td class="rate">${c.city}</td></tr>`,
+            ).join('')}
+          </tbody>
+        </table>
       </div>
       <div class="tiny dim mt8" style="line-height:1.75">· 佣金比例按主理人类型（渠道 / 行业 / 城市）分档，具体以《主理人合作协议》及单个项目约定为准；<br>· 光伏 1MW 约 10 万元收入按 0.1 元/W 测算，最终以项目实际装机容量与合同为准。</div>
     </div>
@@ -298,31 +302,30 @@ export async function renderSteward(ctx) {
     mount(root) {
       /* ---------------- 视频 / 分享 ---------------- */
       const stewardShareUrl = location.href.split('#')[0] + '#/steward';
-      root.querySelector('#st-share')?.addEventListener('click', () => {
-        import('./share.js')
-          .then((m) =>
-            m.openQuickShare({
-              title: '小鱼来了 · 主理人计划',
-              desc: '城市主理人 5 个 · 行业主理人 20 个 · 渠道主理人 50 个。你出人脉和判断，我们出平台和工具：期权激励、项目佣金、赠送主理人名额，还有机会免费参加杭州科技经理人考试（初级，价值 ¥2,000）。',
-              url: stewardShareUrl,
-              image: '/static/intro/steward-poster.jpg',
-              tag: '小鱼来了 · 主理人计划',
-            }),
-          )
-          .catch(() => ui.toast('分享失败，请稍后重试', 'err'));
-      });
+      const stewardShareDesc = '城市主理人 5 个 · 行业主理人 20 个 · 渠道主理人 50 个。你出人脉和判断，我们出平台和工具：期权激励、项目佣金、赠送主理人名额，还有机会免费参加杭州科技经理人考试（初级，价值 ¥2,000）。';
+      const shareSteward = () => {
+        try {
+          openQuickShare({
+            title: '小鱼来了 · 主理人计划',
+            desc: stewardShareDesc,
+            url: stewardShareUrl,
+            image: '/static/intro/steward-poster.jpg',
+            tag: '小鱼来了 · 主理人计划',
+          }).catch(() => ui.toast('分享失败，请稍后重试', 'err'));
+        } catch (e) {
+          ui.toast('分享失败，请稍后重试', 'err');
+        }
+      };
+      root.querySelector('#st-share')?.addEventListener('click', shareSteward);
+      root.querySelector('#st-share-top')?.addEventListener('click', shareSteward);
       try {
-        import('./share.js')
-          .then((m) =>
-            m.setupWechatTopicShare?.({
-              title: '小鱼来了 · 主理人计划',
-              desc: '城市主理人 5 个 · 行业主理人 20 个 · 渠道主理人 50 个。期权激励 + 项目佣金，等你来。',
-              url: stewardShareUrl,
-              image: '/static/intro/steward-poster.jpg',
-            }),
-          )
-          .catch(() => {});
-      } catch {}
+        setupWechatTopicShare({
+          title: '小鱼来了 · 主理人计划',
+          desc: '城市主理人 5 个 · 行业主理人 20 个 · 渠道主理人 50 个。期权激励 + 项目佣金，等你来。',
+          url: stewardShareUrl,
+          image: '/static/intro/steward-poster.jpg',
+        }).catch(() => {});
+      } catch (e) {}
 
       /* ---------------- 申请表单 ---------------- */
       const openForm = (kindId) => {

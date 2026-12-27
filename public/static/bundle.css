@@ -4783,6 +4783,21 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .st-comm-note { grid-column: 2; color: #7a8798; font-size: 11px; }
 @media (max-width: 520px) { .st-comm-row { grid-template-columns: 1fr; } .st-comm-note { grid-column: 1; } }
 
+
+/* ================= 主理人：代理项目佣金表格（2026-12-27） ================= */
+.st-comm-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; }
+.st-comm-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 12.5px; line-height: 1.5; }
+.st-comm-table th { background: #0b1f3a; color: #fff; font-weight: 700; text-align: left; padding: 10px 10px; white-space: nowrap; font-size: 12px; }
+.st-comm-table th:not(:first-child), .st-comm-table td:not(:first-child) { text-align: center; }
+.st-comm-table td { padding: 10px; border-bottom: 1px solid #e3ebf4; color: #1f2d40; vertical-align: middle; }
+.st-comm-table tbody tr:nth-child(even) td { background: #f7fafc; }
+.st-comm-table td.st-comm-name { font-weight: 800; color: #0b1f3a; text-align: left; font-size: 13px; line-height: 1.5; }
+.st-comm-table td.st-comm-name small { display: block; font-weight: 400; color: #7a8798; font-size: 11px; margin-top: 2px; }
+.st-comm-table td.rate { font-weight: 800; color: #1d4f91; font-size: 14px; }
+.st-comm-table td.st-comm-span { text-align: left; color: #1d4f91; font-weight: 700; line-height: 1.6; }
+.st-comm-table td.st-comm-span small { display: block; color: #7a8798; font-size: 11px; font-weight: 400; margin-top: 2px; }
+.st-comm-table td.st-comm-span b { font-size: 15px; }
+
 /* ==== home.css ==== */
 /* ==========================================================================
    小鱼来了 — 首页（参照移动端 App 首页布局重做）
