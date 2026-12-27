@@ -24,6 +24,7 @@ import registerHzPolicyRoutes from './hzpolicy.js';
 import registerWeChatIssueRoutes from './wechat-issue.js';
 import registerGeoRoutes from './geo.js';
 import registerDistributionRoutes from './distribution.js';
+import registerYixiaoerRoutes from './yixiaoer.js';
 import registerMpRoutes from './mp.js';
 import registerTrainingRoutes from './training.js';
 import registerSupplierRoutes from './suppliers.js';
@@ -57,6 +58,7 @@ export default function registerRoutes(app) {
   registerWeChatIssueRoutes(app);
   registerGeoRoutes(app);
   registerDistributionRoutes(app);
+  registerYixiaoerRoutes(app);
   registerTrainingRoutes(app);
   registerSupplierRoutes(app);
   registerAmbassadorRoutes(app);

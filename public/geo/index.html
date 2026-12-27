@@ -24,6 +24,7 @@
     <div class="nav" data-p="board">④ 数据看板</div>
     <div class="nav" data-p="publish">⑤ 多平台发布</div>
     <div class="nav" data-p="channels">⑥ 信源分发</div>
+    <div class="nav" data-p="yixiaoer">⑦ 蚁小二</div>
     <div style="margin:14px 10px 0;padding-top:12px;border-top:1px solid var(--line)">
       <a class="nav" href="./test.html" style="color:var(--dim)">↗ 测试页（演示）</a>
     </div>
@@ -380,6 +381,52 @@
       </div>
     </section>
 
+    <!-- ⑦ 蚁小二 -->
+    <section class="page" id="p-yixiaoer">
+      <div class="card">
+        <div class="card-h"><h3>蚁小二 · 登录与授权</h3><span class="tag grey" id="yx-status-tag">加载中…</span></div>
+        <p class="muted" style="margin-top:0">
+          蚁小二通过 <b>API Key</b> 接入（不是账号密码）。登录后可查询已授权的抖音、小红书、视频号、头条号等平台账号；
+          真正的多平台发布会在后续接通「⑤ 多平台发布」。
+        </p>
+        <div id="yx-state"><div class="note info">正在检查蚁小二连接状态…</div></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn sm ghost" id="yx-refresh">刷新状态</button>
+          <a class="btn ghost sm" href="https://www.yixiaoer.cn/" target="_blank" rel="noopener" style="display:inline-block">打开蚁小二官网登录 ↗</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>API Key 登录</h3></div>
+        <p class="muted" style="margin-top:0">
+          在蚁小二客户端或开放平台获取 API Key 后填到下方；保存后系统会调用 yxer CLI 验证 Key 是否有效。已保存的 Key 不会回显。
+        </p>
+        <label class="f"><i>蚁小二 API Key</i>
+          <input id="yx-api-key" type="password" placeholder="输入新的 API Key" autocomplete="off">
+        </label>
+        <div class="row">
+          <button class="btn" id="yx-login">保存并登录</button>
+          <button class="btn ghost" id="yx-logout">清除登录配置</button>
+          <span class="muted" id="yx-tip"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>已授权平台账号</h3><span class="tag grey" id="yx-account-count">—</span></div>
+        <div class="note info">如果账号列表为空：打开蚁小二官网/客户端登录 → 账号管理 → 添加并授权要发布的平台账号，再回来点「刷新状态」。</div>
+        <div id="yx-accounts"><div class="muted">登录后加载…</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>使用步骤</h3></div>
+        <ol style="margin:0;padding-left:20px;color:#4a5568;line-height:1.95">
+          <li>在蚁小二官网/客户端登录，进入「账号管理」添加并授权要发布的平台账号（抖音、小红书、视频号、头条号等）。</li>
+          <li>在蚁小二里获取 API Key，填到这里点「保存并登录」。</li>
+          <li>刷新状态，确认已授权账号列表出现；之后在「⑤ 多平台发布」选中的内容可走蚁小二分发。</li>
+        </ol>
+      </div>
+    </section>
+
   </main>
 </div>
 
@@ -397,7 +444,7 @@ $('#logout').addEventListener('click', logout);
 $('#burger').addEventListener('click', () => $('#side').classList.toggle('open'));
 
 /* ------------------------ 路由 ------------------------ */
-const PAGES = ['kb', 'diag', 'content', 'board', 'publish', 'channels'];
+const PAGES = ['kb', 'diag', 'content', 'board', 'publish', 'channels', 'yixiaoer'];
 function go(p) {
   if (!PAGES.includes(p)) p = 'kb';
   $$('.page').forEach((el) => el.classList.toggle('on', el.id === 'p-' + p));
@@ -407,6 +454,7 @@ function go(p) {
   if (p === 'diag') syncDiagForm();
   if (p === 'channels') loadChannels();
   if (p === 'publish') loadDistribution();
+  if (p === 'yixiaoer') loadYixiaoer();
 }
 $$('.side .nav[data-p]').forEach((el) => el.addEventListener('click', () => go(el.dataset.p)));
 go((location.hash || '#kb').slice(1));
@@ -1356,6 +1404,108 @@ $('#ch-copy')?.addEventListener('click', async () => {
     toast(`已复制 ${todo.length} 个待注册平台`, 'ok');
   } catch {
     toast('复制失败，请手动选择表格内容', 'err');
+  }
+});
+
+/* ------------------------ ⑦ 蚁小二 ------------------------ */
+let yxStateData = null;
+
+async function loadYixiaoer() {
+  const box = $('#yx-state');
+  if (box) box.innerHTML = '<div class="note info">正在检查蚁小二连接状态…</div>';
+  try {
+    const d = await api('/api/geo/yixiaoer/state');
+    yxStateData = d;
+    renderYixiaoer(d);
+  } catch (e) {
+    if (box) box.innerHTML = `<div class="note err">${esc(e.message || '读取失败')}${e.status === 404 ? '<br>接口未部署或服务器未更新' : ''}</div>`;
+    const tag = $('#yx-status-tag');
+    if (tag) { tag.textContent = '读取失败'; tag.className = 'tag bad'; }
+  }
+}
+
+function renderYixiaoer(d) {
+  const tag = $('#yx-status-tag');
+  if (tag) {
+    tag.textContent = d.loggedIn ? '已登录' : (d.apiKeyPresent ? '连接异常' : '未登录');
+    tag.className = 'tag ' + (d.loggedIn ? 'ok' : d.apiKeyPresent ? 'warn' : 'grey');
+  }
+  const state = $('#yx-state');
+  if (state) {
+    const rows = [
+      ['登录状态', d.loggedIn ? '<span class="tag ok">已登录（API Key 有效）</span>' : `<span class="tag ${d.apiKeyPresent ? 'warn' : 'grey'}">${esc(d.message || '未登录')}</span>`],
+      ['API Key', d.apiKeyPresent ? `<code>${esc(d.apiKeyMasked || '已配置')}</code>` : '未配置'],
+      ['yxer CLI', d.cliInstalled ? '<span class="tag ok">已安装</span>' : '<span class="tag bad">未安装</span>'],
+      ['云发布通道', d.cloudConfigured ? '<span class="tag ok">已就绪</span>' : '<span class="tag grey">未确认</span>'],
+      ['蚁小二 API', esc(d.apiUrl || 'https://www.yixiaoer.cn/api')],
+    ];
+    state.innerHTML = `<table><tbody>${rows.map(([k, v]) => `<tr><td style="width:120px"><b>${k}</b></td><td>${v}</td></tr>`).join('')}</tbody></table>`;
+  }
+  const count = $('#yx-account-count');
+  const box = $('#yx-accounts');
+  const accounts = Array.isArray(d.accounts) ? d.accounts : [];
+  if (count) count.textContent = accounts.length ? `已授权 ${accounts.length} 个` : '暂无账号';
+  if (box) {
+    if (!accounts.length) {
+      box.innerHTML = d.loggedIn
+        ? '<div class="note warn">API Key 有效，但还没有查询到已授权的平台账号。请先到蚁小二添加/授权账号。</div>'
+        : '<div class="note info">配置正确的 API Key 并登录后，这里会显示已授权的平台账号。</div>';
+    } else {
+      const value = (a, keys) => {
+        for (const k of keys) if (a && a[k] !== undefined && a[k] !== null && a[k] !== '') return a[k];
+        return '';
+      };
+      const htmlRows = accounts.map((a) => `<tr>
+        <td>${esc(value(a, ['platformName', 'platform', 'platformId']) || '—')}</td>
+        <td>${esc(value(a, ['name', 'nickname', 'accountName', 'account', 'title']) || '—')}</td>
+        <td>${esc(String(value(a, ['loginStatus', 'status', 'authStatus', 'isOnline']) || '—'))}</td>
+        <td class="muted">${esc(String(value(a, ['id', 'accountId', 'uid']) || ''))}</td>
+      </tr>`).join('');
+      box.innerHTML = `<table><thead><tr><th>平台</th><th>账号</th><th>状态</th><th>ID</th></tr></thead><tbody>${htmlRows}</tbody></table>`;
+    }
+  }
+}
+
+$('#yx-refresh')?.addEventListener('click', (e) => {
+  const btn = e.currentTarget;
+  spinner(btn, true, '检查中…');
+  loadYixiaoer().finally(() => spinner(btn, false));
+});
+
+$('#yx-login')?.addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  const tip = $('#yx-tip');
+  const input = $('#yx-api-key');
+  const apiKey = input ? input.value.trim() : '';
+  if (!apiKey) { toast('请填写蚁小二 API Key', 'warn'); return; }
+  spinner(btn, true, '验证中…');
+  if (tip) tip.textContent = '正在验证 API Key…';
+  try {
+    const d = await api('/api/geo/yixiaoer/login', { method: 'POST', body: { apiKey } });
+    yxStateData = d;
+    if (input) input.value = '';
+    renderYixiaoer(d);
+    if (tip) tip.textContent = d.loggedIn ? '保存成功，已登录蚁小二' : (d.message || '已保存');
+    toast(d.loggedIn ? '蚁小二登录成功' : (d.message || '已保存，请检查连接'), d.loggedIn ? 'ok' : 'warn');
+  } catch (err) {
+    if (tip) tip.textContent = err.message || '登录失败';
+    toast(err.message || '登录失败', 'err');
+  } finally {
+    spinner(btn, false);
+  }
+});
+
+$('#yx-logout')?.addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  spinner(btn, true, '处理中…');
+  try {
+    const d = await api('/api/geo/yixiaoer/logout', { method: 'POST', body: {} });
+    renderYixiaoer(d);
+    toast('已清除蚁小二配置', 'ok');
+  } catch (err) {
+    toast(err.message || '清除失败', 'err');
+  } finally {
+    spinner(btn, false);
   }
 });
 </script>
