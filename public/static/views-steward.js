@@ -188,7 +188,7 @@ export async function renderSteward(ctx) {
         <source src="/static/intro/steward-intro.mp4" type="video/mp4">
         你的浏览器不支持视频播放，<a href="/static/intro/steward-intro.mp4" target="_blank" rel="noopener">点此观看视频介绍</a>。
       </video>
-      <div class="tiny dim mt8">89 秒看懂主理人计划：5 席城市 · 20 席行业 · 50 席渠道，佣金与权益一次看懂。</div>
+      <div class="tiny dim mt8">86 秒看懂主理人计划：35 岁以后的出路 · 5 席城市 · 20 席行业 · 50 席渠道 · 佣金与权益。</div>
     </div>
 
     <div class="card card-pad mt12" id="st-option-plan">
