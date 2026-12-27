@@ -62,15 +62,15 @@ const KIND_META = [
 
 const money = (n) => '¥' + Number(n || 0).toLocaleString('zh-CN');
 
-/* 代理项目佣金（表格：项目 × 渠道 / 行业 / 城市） */
+/* 代理项目佣金（表格：项目 / 渠道 / 行业 / 城市 / 备注） */
 const COMMISSION = [
-  { name: '江浙沪光伏开发', span: '<b>0.1–0.4 元/W</b><small>约 1MW ≈ 10 万元收入（按 0.1 元/W 测算）</small>' },
+  { name: '江浙沪光伏开发', ch: '0.1–0.4 元/W', ind: '0.1–0.4 元/W', city: '0.1–0.4 元/W', note: '约 1MW ≈ 10 万元收入（按 0.1 元/W 测算）' },
   { name: 'AI 线下培训', ch: '10%', ind: '12%', city: '13%', note: '20 人开班' },
-  { name: '杭州公墓', ch: '7%', ind: '9%', city: '11%' },
-  { name: '强脑科技出售', ch: '7%', ind: '9%', city: '11%' },
-  { name: '360GEO', ch: '20%', ind: '30%', city: '40%' },
-  { name: '工程项目推进成功', ch: '60%', ind: '70%', city: '80%' },
-  { name: '签订新增代理项目', span: '小鱼来了只收取利润的 <b>10%</b><small>其余 90% 归主理人</small>' },
+  { name: '杭州公墓', ch: '7%', ind: '9%', city: '11%', note: '按成交结算' },
+  { name: '强脑科技出售', ch: '7%', ind: '9%', city: '11%', note: '按成交结算' },
+  { name: '360GEO', ch: '20%', ind: '30%', city: '40%', note: '按签约金额结算' },
+  { name: '工程项目推进成功', ch: '60%', ind: '70%', city: '80%', note: '项目推进成功佣金' },
+  { name: '签订新增代理项目', ch: '—', ind: '—', city: '—', note: '小鱼来了只收取利润的 10%（其余 90% 归主理人）' },
 ];
 
 const STATUS_TEXT = { pending: '审核中', approved: '已通过', rejected: '未通过' };
@@ -208,13 +208,15 @@ export async function renderSteward(ctx) {
       <div class="small muted mb8" style="line-height:1.8">主理人推荐并促成的代理项目，按下表比例结算佣金：</div>
       <div class="st-comm-wrap">
         <table class="st-comm-table">
-          <thead><tr><th>代理项目</th><th>渠道主理人</th><th>行业主理人</th><th>城市主理人</th></tr></thead>
+          <thead><tr><th>项目</th><th>渠道主理人佣金</th><th>行业主理人佣金</th><th>城市主理人佣金</th><th>备注</th></tr></thead>
           <tbody>
-            ${COMMISSION.map((c) =>
-              c.span
-                ? `<tr><td class="st-comm-name">${ui.esc(c.name)}</td><td class="st-comm-span" colspan="3">${c.span}</td></tr>`
-                : `<tr><td class="st-comm-name">${ui.esc(c.name)}${c.note ? `<small>${ui.esc(c.note)}</small>` : ''}</td><td class="rate">${c.ch}</td><td class="rate">${c.ind}</td><td class="rate">${c.city}</td></tr>`,
-            ).join('')}
+            ${COMMISSION.map((c) => `<tr>
+              <td class="st-comm-name">${ui.esc(c.name)}</td>
+              <td class="rate">${ui.esc(c.ch)}</td>
+              <td class="rate">${ui.esc(c.ind)}</td>
+              <td class="rate">${ui.esc(c.city)}</td>
+              <td class="st-comm-note">${ui.esc(c.note || '')}</td>
+            </tr>`).join('')}
           </tbody>
         </table>
       </div>

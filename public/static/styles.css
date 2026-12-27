@@ -4796,3 +4796,11 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .st-comm-table td.st-comm-span { text-align: left; color: #1d4f91; font-weight: 700; line-height: 1.6; }
 .st-comm-table td.st-comm-span small { display: block; color: #7a8798; font-size: 11px; font-weight: 400; margin-top: 2px; }
 .st-comm-table td.st-comm-span b { font-size: 15px; }
+
+
+/* 主理人佣金表 5 列（项目 / 渠道 / 行业 / 城市 / 备注） */
+.st-comm-table { min-width: 720px; }
+.st-comm-table th:last-child, .st-comm-table td.st-comm-note { text-align: left; }
+.st-comm-table td.st-comm-note { color: #5b6c82; font-size: 12px; line-height: 1.55; font-weight: 400; padding-left: 12px; }
+.st-comm-table td.rate { font-size: 13px; white-space: nowrap; }
+@media (max-width: 760px) { .st-comm-table { min-width: 660px; } }
