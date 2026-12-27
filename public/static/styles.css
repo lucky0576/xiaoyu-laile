@@ -4772,3 +4772,12 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .st-fee-row .st-fee { margin-top: 0; }
 .st-gift { font-size: 12px; font-weight: 800; color: #14503a; background: #e8f5ee; border: 1px solid #b8dcc9; border-radius: 9px; padding: 6px 8px; display: inline-block; }
 .st-form-gift { margin-top: 6px; padding: 7px 8px; border-radius: 9px; background: #e8f5ee; border: 1px solid #b8dcc9; color: #14503a; font-size: 12px; font-weight: 800; }
+
+
+/* ================= 主理人：代理项目佣金（2026-12-27） ================= */
+.st-comm-list { display: flex; flex-direction: column; gap: 8px; }
+.st-comm-row { display: grid; grid-template-columns: 150px 1fr; gap: 4px 12px; padding: 10px 12px; border-radius: 10px; background: #f7fafc; border: 1px solid #e3ebf4; }
+.st-comm-name { font-weight: 800; color: #0b1f3a; font-size: 13px; line-height: 1.5; }
+.st-comm-rate { color: #1d4f91; font-size: 12.5px; line-height: 1.6; font-weight: 700; }
+.st-comm-note { grid-column: 2; color: #7a8798; font-size: 11px; }
+@media (max-width: 520px) { .st-comm-row { grid-template-columns: 1fr; } .st-comm-note { grid-column: 1; } }
