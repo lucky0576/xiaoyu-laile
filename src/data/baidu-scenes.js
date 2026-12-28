@@ -1,33 +1,1992 @@
 /**
- * 小鱼来了 — 百度众测「采集渠道项目广场」场景快照（2026-12-28 抓取）
+ * 小鱼来了 — 百度众测「采集渠道项目广场」场景（2026-12-28 抓取，含详情正文与附件）
  * 来源：https://test.baidu.com/collection/channel/square （需登录百度众测渠道账号）
- * 说明：静态快照，后续更新请重新抓取后替换本文件（字段：id / kind / title / ... / url）。
+ * 字段：kind=inquiry/recruit; detail=详情正文；files[].url=平台已转存附件(/files/...)
  */
 
-export const BAIDU_SCENES_CAPTURED_AT = '2026-12-28 10:45';
+export const BAIDU_SCENES_CAPTURED_AT = '2026-12-28 11:55';
 export const BAIDU_SCENES_SOURCE_URL = 'https://test.baidu.com/collection/channel/square';
 export const BAIDU_SCENES_SOURCE_NAME = '百度众测 · 采集渠道项目广场';
 
 export const BAIDU_SCENES = [
-  { id: "1464", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "现实场景建模和网页设计开发数据", period: "2026-12-25 \u81f3 2027-01-31", deadline: "2026-12-28 18:37:34", joined: 2, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/1464" },
-  { id: "1463", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "中文视频与音视频数据采购项目", period: "2026-12-25 \u81f3 2027-01-31", deadline: "2026-12-28 17:57:02", joined: 2, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/1463" },
-  { id: "1462", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "剪辑及返修视频数据", period: "2026-12-25 \u81f3 2026-12-31", deadline: "2026-12-28 17:57:11", joined: 4, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/1462" },
-  { id: "1461", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "CAD图纸征集", period: "2026-12-25 \u81f3 2026-12-31", deadline: "2026-12-29 10:19:12", joined: 7, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/1461" },
-  { id: "1460", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "屏幕理解数据采集项目", period: "2026-12-25 \u81f3 2027-01-31", deadline: "2026-12-28 17:21:06", joined: 2, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/1460" },
-  { id: "1457", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "轨迹数据采集", period: "2026-12-25 \u81f3 2027-01-31", deadline: "2026-12-30 16:49:22", joined: 0, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/1457" },
-  { id: "1456", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "芯片IC设计数据", period: "2026-12-25 \u81f3 2026-12-31", deadline: "2026-12-29 10:19:58", joined: 0, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/1456" },
-  { id: "1455", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "运动轨迹数据采集", period: "2026-12-28 \u81f3 2027-01-16", deadline: "2026-12-29 18:29:47", joined: 2, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/1455" },
-  { id: "1452", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "科研智能体软件成品采购", period: "2026-12-24 \u81f3 2027-01-24", deadline: "2027-01-01 18:42:01", joined: 1, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/1452" },
-  { id: "1450", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "高质量训练数据集综合采购（语音、文本、图像、视频四大类，300+ 数据集方向", period: "2026-12-24 \u81f3 2027-12-23", deadline: "2027-01-01 02:53:03", joined: 7, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/1450" },
-  { id: "1448", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "真实硬件高速快门拍摄素材需求", period: "2026-12-23 \u81f3 2026-12-31", deadline: "2026-12-29 10:17:29", joined: 1, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/1448" },
-  { id: "1445", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "音视频数据", period: "2026-12-23 \u81f3 2026-12-31", deadline: "2026-12-29 10:19:31", joined: 1, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/1445" },
-  { id: "1331", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "自驾同源数据集采购", period: "2026-11-24 \u81f3 2026-12-31", deadline: "2027-01-01 10:44:56", joined: 1, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/1331" },
-  { id: "364", kind: "inquiry", kindName: "\u8be2\u4ef7\u4efb\u52a1", title: "服务商可售卖数据集收集", period: "2025-08-07 \u81f3 2029-08-01", deadline: "2027-03-27 07:50:49", joined: 86, status: "\u8be2\u4ef7\u4e2d", url: "https://test.baidu.com/collection/channelInquiry/detail/iId/364" },
-  { id: "3038", kind: "recruit", kindName: "\u5782\u7c7b\u62db\u52df\u4efb\u52a1", title: "祛碎发mask项目", deadline: "2026-12-29 16:00:00", value: 87500, scope: "优先基地服务商", recruitCount: 1, joined: 0, priceType: "\u7ade\u4ef7\u62db\u6807", status: "\u9884\u70ed\u4e2d", url: "https://test.baidu.com/collection/channelRecruit/detail/rId/3038" },
-  { id: "3036", kind: "recruit", kindName: "\u5782\u7c7b\u62db\u52df\u4efb\u52a1", title: "高质量长焦数据采集1125-补充招募", deadline: "2026-12-28 18:32:52", value: 203600, scope: "优先基地服务商", recruitCount: 2, joined: 2, priceType: "\u7ade\u4ef7\u62db\u6807", status: "\u8865\u62db\u4e2d", url: "https://test.baidu.com/collection/channelRecruit/detail/rId/3036" },
-  { id: "3035", kind: "recruit", kindName: "\u5782\u7c7b\u62db\u52df\u4efb\u52a1", title: "人像和多景深数据采集-补充招募", deadline: "2026-12-29 10:12:43", value: 20097, scope: "优先基地服务商", recruitCount: 2, joined: 1, priceType: "\u7ade\u4ef7\u62db\u6807", status: "\u8865\u62db\u4e2d", url: "https://test.baidu.com/collection/channelRecruit/detail/rId/3035" },
-  { id: "2986", kind: "recruit", kindName: "\u5782\u7c7b\u62db\u52df\u4efb\u52a1", title: "割草机采集招募-1-补充招募", deadline: "2026-11-20 17:22:00", value: 1798500, scope: "优先基地服务商", recruitCount: 54, joined: 61, priceType: "\u7ade\u4ef7\u62db\u6807", status: "\u8865\u62db\u4e2d", url: "https://test.baidu.com/collection/channelRecruit/detail/rId/2986" },
-  { id: "2920", kind: "recruit", kindName: "\u5782\u7c7b\u62db\u52df\u4efb\u52a1", title: "血压趋势与姿势联合采集-补充招募", deadline: "2026-12-28 19:59:31", value: 1021250, scope: "优先基地服务商", recruitCount: 3, joined: 4, priceType: "\u7ade\u4ef7\u62db\u6807", status: "\u8865\u62db\u4e2d", url: "https://test.baidu.com/collection/channelRecruit/detail/rId/2920" },
+ {
+  "id": "1466",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "德国/法国/波兰采集需求",
+  "titleEn": "Data collection requirements for Germany/France/Poland",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1466",
+  "expectBegin": "2027-01-01 00:00:00",
+  "expectEnd": "2028-01-01 00:00:00",
+  "deadline": "2026-12-31 11:47:05",
+  "publishBegin": "2026-12-28 11:47:05",
+  "status": "询价中",
+  "summary": "1、采集国家以及量级：德国16000km，法国14000km，波兰6000km；\n2、需供应商负责内容：①采集车辆及设备报关清关及运输；②采集合规手续办理；③采集人员提供以及执行客户要求的采集内容；④数据脱敏脱密处理；⑤数据回传至国内交付；\n3、采集车辆&设备由客户提供，需供应商负责采集车辆和采集设备的报关清关及运输；供应商需安排人员在惠州学习车辆改装，在采集目的国进行车辆组装；\n4、按照各国车辆",
+  "detail": "1、采集国家以及量级：德国16000km，法国14000km，波兰6000km；\n2、需供应商负责内容：①采集车辆及设备报关清关及运输；②采集合规手续办理；③采集人员提供以及执行客户要求的采集内容；④数据脱敏脱密处理；⑤数据回传至国内交付；\n3、采集车辆&设备由客户提供，需供应商负责采集车辆和采集设备的报关清关及运输；供应商需安排人员在惠州学习车辆改装，在采集目的国进行车辆组装；\n4、按照各国车辆同步执行来预估对应所需的人力；\n5、需求详细内容以及答疑文档&报价模；\n6、需提交报价以及方案，其中方案与报价应相互对应，如方案中介绍的采集设备运输方案为海运，对应报价也需为海运。方案需为全流程方案，包括但不限于采集车辆及设备报关清关运输方案以及周期、海外车辆组装场地/标定间介绍及所需周期、目的国法规要求介绍&合规手续办理方案流程及周期、采集人员储备信息（司机驾照&测试工程师简历或介绍）、项目管理及应急预案、数据脱敏脱密处理资源及周期、数据交付方案及周期、历史执行需求案例等，方案要求PPT格式",
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "欧洲数据采集项目(德国、法国、波兰).docx",
+    "url": "/files/f_my6r8pxwx6p74w/collection_2026-12-28_1798429363_%E6%AC%A7%E6%B4%B2%E6%95%B0%E6%8D%AE%E9%87%87%E9%9B%86%E9%A1%B9%E7%9B%AE(%E5%BE%B7%E5%9B%BD%E3%80%81%E6%B3%95%E5%9B%BD%E3%80%81%E6%B3%A2%E5%85%B0).docx",
+    "fileId": "f_my6r8pxwx6p74w"
+   },
+   {
+    "name": "海外数据采集-德国_法国_波兰-疑问文档&报价表.xlsx",
+    "url": "/files/f_my6r8qh3c9niuu/collection_2026-12-28_1798429366_%E6%B5%B7%E5%A4%96%E6%95%B0%E6%8D%AE%E9%87%87%E9%9B%86-%E5%BE%B7%E5%9B%BD_%E6%B3%95%E5%9B%BD_%E6%B3%A2%E5%85%B0-%E7%96%91%E9%97%AE%E6%96%87%E6%A1%A3%26%E6%8A%A5%E4%BB%B7%E8%A1%A8.xlsx",
+    "fileId": "f_my6r8qh3c9niuu"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "整包",
+    "quantity": "36000",
+    "unit": "km",
+    "deviceReq": "1",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 11:47:05",
+  "raw": {
+   "clue_id": "3692",
+   "type": "0",
+   "expect_begin_time": "2027-01-01 00:00:00",
+   "expect_end_time": "2028-01-01 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 11:47:05",
+   "publish_end_time": "2026-12-31 11:47:05",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_hanxiayu",
+   "create_time": "2026-12-28 11:45:13",
+   "update_time": "2026-12-28 11:47:05",
+   "is_running": 1,
+   "apply_channel_list": []
+  }
+ },
+ {
+  "id": "1465",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "场景数据采集",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1465",
+  "expectBegin": "2026-12-28 00:00:00",
+  "expectEnd": "2027-02-28 00:00:00",
+  "deadline": "2026-12-29 11:16:52",
+  "publishBegin": "2026-12-28 11:16:52",
+  "status": "询价中",
+  "summary": "项目名称：场景数据采集项目\n1.需求总量：10万\n2.价格：见图片“阶梯价格”\n3.结算周期：3天验收；次月结算\n4.周期：收满截止\n注：\n1. 设备需要5000元押金\n2. 采集场景不能重复/同质化\n3. 会进行规则的培训讲解\n4. 数据填写：每天20：00前完成当天数据上传，并将百度网盘链接发送至工作对接群内，同步完成线上表格登记（表格内信息不得留白，需全部填写），百度网盘链接以天为单位填写；",
+  "detail": "项目名称：场景数据采集项目\n1.需求总量：10万\n2.价格：见图片“阶梯价格”\n3.结算周期：3天验收；次月结算\n4.周期：收满截止\n注：\n1. 设备需要5000元押金\n2. 采集场景不能重复/同质化\n3. 会进行规则的培训讲解\n4. 数据填写：每天20：00前完成当天数据上传，并将百度网盘链接发送至工作对接群内，同步完成线上表格登记（表格内信息不得留白，需全部填写），百度网盘链接以天为单位填写；\n5.审核标准：采集时长10-15分钟；文件体积≥2G；场景面积≥100㎡（面积够、房子封、家具在、灯全开、无活物、无设备包。详情见操作手册）\n6. 如同一场景多次采集，请结合采集情况选择1个文件上传，避免出现重复场景占用重建资源；\n7. 图表“需求场景清单”中的场景目前均可采集，标黄场景为客户端优先急需场景，可根据采集场景实际情况进行调整采集顺序；\n8. 关注设备使用情况，如果单设备超过7天未使用，需操作退还设备。\n具体详情参照需求文档\n有无特殊能力要求：需有场景资源协调能力",
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "07-3D场景采集_数据回传说明-1109更新(1).pdf",
+    "url": "/files/f_my6r8lwdp2264r/collection_2026-12-28_1798427706_07-3D%E5%9C%BA%E6%99%AF%E9%87%87%E9%9B%86_%E6%95%B0%E6%8D%AE%E5%9B%9E%E4%BC%A0%E8%AF%B4%E6%98%8E-1109%E6%9B%B4%E6%96%B0(1).pdf",
+    "fileId": "f_my6r8lwdp2264r"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "场景",
+    "quantity": "100000",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 11:16:52",
+  "raw": {
+   "clue_id": "3686",
+   "type": "0",
+   "expect_begin_time": "2026-12-28 00:00:00",
+   "expect_end_time": "2027-02-28 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 11:16:52",
+   "publish_end_time": "2026-12-29 11:16:52",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_sunxin06",
+   "create_time": "2026-12-28 11:15:56",
+   "update_time": "2026-12-28 11:16:52",
+   "is_running": 1,
+   "apply_channel_list": []
+  }
+ },
+ {
+  "id": "1464",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "现实场景建模和网页设计开发数据",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1464",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2027-01-31 00:00:00",
+  "deadline": "2026-12-28 18:37:34",
+  "publishBegin": "2026-12-25 18:37:34",
+  "status": "询价中",
+  "summary": "用 threejs、webgpu、webgl 技术对物理、现实场景建模，如家具、机械结构或室内场景，关注结构、比例、空间关系及多视角呈现，关注物理模拟真实性。\n网页设计开发，偏向 UI 设计，而非编码。\n上面二者取其一。格式为 git 仓库，附带全部 git 提交记录，拥有至少10次提交，第一个提交到最后一个提交时间跨度至少 3 个月\n\n优先成品数据集\n项目周期：2026.12.25-2027.1",
+  "detail": "用 threejs、webgpu、webgl 技术对物理、现实场景建模，如家具、机械结构或室内场景，关注结构、比例、空间关系及多视角呈现，关注物理模拟真实性。\n网页设计开发，偏向 UI 设计，而非编码。\n上面二者取其一。格式为 git 仓库，附带全部 git 提交记录，拥有至少10次提交，第一个提交到最后一个提交时间跨度至少 3 个月\n\n优先成品数据集\n项目周期：2026.12.25-2027.1.31（时间为预估，会在正式生产前调整）",
+  "needSample": true,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "现实场景建模",
+    "quantity": "500",
+    "unit": "套",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "网页设计开发",
+    "quantity": "500",
+    "unit": "套",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-25 18:37:34",
+  "raw": {
+   "clue_id": "3691",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2027-01-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-25 18:37:34",
+   "publish_end_time": "2026-12-28 18:37:34",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_hefa",
+   "create_time": "2026-12-25 18:08:45",
+   "update_time": "2026-12-25 18:37:34",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "长**华",
+     "create_time": "2026-12-25 18:43:19",
+     "status_name": "待审核",
+     "dimension": "网页设计开发",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "长**华",
+     "create_time": "2026-12-25 18:43:19",
+     "status_name": "待审核",
+     "dimension": "现实场景建模",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1463",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "中文视频与音视频数据采购项目",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1463",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2027-01-31 00:00:00",
+  "deadline": "2026-12-28 17:57:02",
+  "publishBegin": "2026-12-25 17:57:02",
+  "status": "询价中",
+  "summary": "项目详情：\n1.需求描述\n采购一批覆盖多场景的中文视频数据与中文音视频数据，并配套完成细粒度描述（Caption）与问答（QA）标注（Caption 仅覆盖时长 2 分钟以下的短视频，数据需真实、自然，覆盖短、中、长各时长档位，包含拍摄方式、光照、画质、字幕有无等多样性，\n语言口径：全部视频内容语言为中文（视频内容语言以视频内累计语音时长最长的语言界定，无语音视频以画面主要文字语言界定）。各品类时",
+  "detail": "项目详情：\n1.需求描述\n采购一批覆盖多场景的中文视频数据与中文音视频数据，并配套完成细粒度描述（Caption）与问答（QA）标注（Caption 仅覆盖时长 2 分钟以下的短视频，数据需真实、自然，覆盖短、中、长各时长档位，包含拍摄方式、光照、画质、字幕有无等多样性，\n语言口径：全部视频内容语言为中文（视频内容语言以视频内累计语音时长最长的语言界定，无语音视频以画面主要文字语言界定）。各品类时长按交付成品（剪辑后）MP4 实际时长统计。标注语言统一为中文。\n总体数据要求（适用于全部品类）：\n1. 视频格式为 MP4，分辨率 360p–1080p，帧率不小于 25fps，所有视频必须包含音轨；\n2. 时长分档（按小时统计）：短视频（<2min）约占 50%、中视频（2–15min）约占 35%、长视频（15–60min）约占 15%，误差不超过 ±10 个百分点；\n3. 标注分层（按时长划分）：时长 2 分钟以下的短视频，标注 Caption+QA+ASR，并额外标注高光片段（高光起点时间、终点时间＋高光 Caption）；时长 2 分钟及以上的中长视频，标注 QA+ASR（不含 Caption）；ASR 覆盖全部品类。短视频档约占品类时长 50%，每品类 Caption 标注范围约 23 小时（随时长档位配比 ±10 个百分点浮动，交付小时口径以双方合同约定为准）；\n4. 内容覆盖 ：见需求描述\n5. 内容真实，能够反映实际拍摄中的角度变化、光照变化、抖动、遮挡、模糊、反光等特性，允许真实场景下的引导、口播、演示类拍摄；不允许使用 AI 创作/生成的视频；\n6. 数据来源要求：见需求描述\n7. 允许对原始音视频进行剪辑（片段截取、拼接）及 AI 辅助剪辑处理（色彩校正、降噪、防抖、补帧等），但不得使用生成式 AI 生成或实质性补改画面/音频内容；同一份原始素材剪辑截取生成的交付视频不超过 5 条；\n8. 采集合规性总体原则：见需求文档\n2.关键需求\n2.1\n关键需求\n需求描述\n中文视频数据\n覆盖多场景的中文视频数据（以中文语音为主要语言），量级约 46 小时（按时长档位配比折算约 1,140 条，条数为参考值、交付以小时量级为准），Caption 仅覆盖时长 2 分钟以下的短视频（约 1,000 条），产出中文 Caption 约 1,000 条；全部视频合计产出中文 QA 约 4,800 条。\n数据标注要求：\n在执行采集和标注前，供应商应根据需求规格书制定采集方案和标注文档，双方对齐后执行，如有需要根据实际执行中的情况双方对齐并更新采集和标注文档。\n标注文件为 json 格式（UTF-8 编码）。\n标注分层：按时长划分（见总体数据要求第 3 条），Caption 仅在时长 2 分钟以下的短视频上标注，2 分钟及以上的中长视频标注 QA 与 ASR（ASR 转写细则见\"中文音视频数据\"）。\n（1）Caption（仅限时长 2 分钟以下的短视频）：每条短视频产出整体 1 段中文细粒度描述（要包含主体、动作、环境）；每条短视频另需标注 1 个高光时刻片段：给出该片段在视频内的起点时间与终点时间（精确到秒），并就高光片段单独产出 1 段高光 Caption（描述高光片段的主体、动作与场景）；2 分钟及以上的中长视频不标注 Caption（含高光片段）；\n（2）QA：短视频每条 3–5 个、中视频每条 5–8 个、长视频每条 8–12 个；选择题（4 选 1）与开放式问答比例约 6:4（单条视频的 QA 类型覆盖不作逐条强制，品类整体任务类型覆盖要求见文档）。\n要求标注准确率不低于 95%（含 Caption 描述错误、QA 答案错误、选项/答案信息缺失等情况）。\n重点场景诉求（12 个场景域，以场景域为验收单元：每域时长不低于该品类总量 4%、域内至少覆盖 3 个子场景，完整子场景清单随标注文档固化，具体清单见需求文档）\n\n2.2\n中文音视频数据\n覆盖多场景的中文音视频数据（以中文语音为主要语言，标注覆盖视觉+音频双通道），量级约 46 小时（约 1,140 条），标注分层结构同\"中文视频数据\"（短视频 Caption 含音频描述），产出中文 Caption 约 1,000 条、中文 QA 约 4,800 条。\n\n数据标注要求：\n（1）Caption：视觉描述要求同\"中文视频数据\"；音频描述按语音/音乐/环境声三通道中等粒度描述——语音（说话人数量、语言、内容主题概述 1–2 句）、音乐（有无及类型/情绪，无则不写）、环境声（主要可辨识声源 2–5 个），不要求逐一声学事件列举、不带时间戳，全片无有效音频时标注\"无有效音频\"；品类内音频构成（语音/音乐/环境声）需保持多样，具体分布在采集方案中体现；\n（2）QA：数量、选择题与开放式比例、任务类型覆盖要求同\"中文视频数据\"；任务类型在三层体系基础上增加理解层音频专属类型：具体见需求文档\n（3）结构化标注：见需求文档\n\n3.标注格式要求：视频为 MP4；标注文件为 json（UTF-8 编码）。选择题 QA 含题干、4 个选项、正确答案；开放式 QA 含题干、参考答案（可为一段话）；Caption、ASR 按上述粒度产出；短视频另含高光片段字段（高光起点时间、高光终点时间、高光 Caption）（本批次不要求 OCR 结构化标注）。具体字段结构在标注文档中对齐后执行。\n4.量级说明：本项目总量级 92 小时（两类各约 46 小时），按时长档位配比折算合计约 2,280 条视频、Caption 约 2,000 条、约 9,600 条 QA（条数为参考折算值，随实际时长分布浮动，交付验收以小时量级为准）。每个品类的标注分层（按时长划分）见总体数据要求第 3 条。具体量级与商务条款以双方合同为准。\n3.项目工期/验收标准/授权要求\n详情见需求文档",
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "中文视频数据最终SOW.docx",
+    "url": "/files/f_my6r8lq03gp818/collection_2026-12-25_1798192383_%E4%B8%AD%E6%96%87%E8%A7%86%E9%A2%91%E6%95%B0%E6%8D%AE%E6%9C%80%E7%BB%88SOW.docx",
+    "fileId": "f_my6r8lq03gp818"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "视频",
+    "quantity": "46",
+    "unit": "小时",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "音视频",
+    "quantity": "46",
+    "unit": "小时",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-25 17:57:02",
+  "raw": {
+   "clue_id": "3683",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2027-01-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-25 17:57:02",
+   "publish_end_time": "2026-12-28 17:57:02",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_wuman03",
+   "create_time": "2026-12-25 17:55:49",
+   "update_time": "2026-12-25 17:57:02",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "湖**司",
+     "create_time": "2026-12-25 22:24:23",
+     "status_name": "待审核",
+     "dimension": "音视频",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "湖**司",
+     "create_time": "2026-12-25 22:24:23",
+     "status_name": "待审核",
+     "dimension": "视频",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1462",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "剪辑及返修视频数据",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1462",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2026-12-31 00:00:00",
+  "deadline": "2026-12-28 17:57:11",
+  "publishBegin": "2026-12-25 17:57:11",
+  "status": "询价中",
+  "summary": "需求：\n1.单条剪辑数据：最终成片＋全部原始长素材（含未使用的素材）＋真实剪辑需求。\n2. 多轮返修数据：每轮都要有脚本、成片、剪辑工程文件、客户原始反馈，且版本连续、修改过程可核验。\n具体要求：\n• 成片时长不超过原始素材总时长的50%，例如5分钟成片至少有10分钟原素材，20%以内更好。\n• 原始素材必须尽量齐全，保留原目录及文件名，成片与素材画面重合度机检达到90%以上。\n• 剪辑需求必须真",
+  "detail": "需求：\n1.单条剪辑数据：最终成片＋全部原始长素材（含未使用的素材）＋真实剪辑需求。\n2. 多轮返修数据：每轮都要有脚本、成片、剪辑工程文件、客户原始反馈，且版本连续、修改过程可核验。\n具体要求：\n• 成片时长不超过原始素材总时长的50%，例如5分钟成片至少有10分钟原素材，20%以内更好。\n• 原始素材必须尽量齐全，保留原目录及文件名，成片与素材画面重合度机检达到90%以上。\n• 剪辑需求必须真实，有原始客户需求最好；创作者事后补述也可以，但须注明来源。\n• 素材和成片须具备可转授权用于AI训练、评测的权利，音乐、字体、模板等第三方元素也要核查。\n• 如果有返修项目，保留每轮工程、原始反馈及修改记录。剪映 jypack 优先，Premiere、达芬奇等原生工程也可以。\n建议先找2–3个案例：访谈、知识科普、生活纪录、产品测评、剧情短片等都行。广告片、AI作品、重度特效作品也没有被排除。优先找能拿到完整源文件和授权的真实项目。\n\n每个案例准备：成片MP4、原素材包、原始时长及成片时长、发布链接及播放/点赞/收藏数据（注明查询日期）、剪辑需求、授权情况；如果是多轮项目，再找各版本和反馈。问卷要求每个案例至少上传一支成片，建议单文件≤2GB。",
+  "needSample": true,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "单条剪辑数据",
+    "quantity": "100000",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "多轮返修数据",
+    "quantity": "100000",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-25 17:57:11",
+  "raw": {
+   "clue_id": "3690",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2026-12-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-25 17:57:11",
+   "publish_end_time": "2026-12-28 17:57:11",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_wenjiajing",
+   "create_time": "2026-12-25 17:52:36",
+   "update_time": "2026-12-25 17:57:11",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "曼**创",
+     "create_time": "2026-12-26 15:10:43",
+     "status_name": "待审核",
+     "dimension": "多轮返修数据",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "曼**创",
+     "create_time": "2026-12-26 15:10:43",
+     "status_name": "待审核",
+     "dimension": "单条剪辑数据",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "湖**司",
+     "create_time": "2026-12-25 22:18:25",
+     "status_name": "待审核",
+     "dimension": "多轮返修数据",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "湖**司",
+     "create_time": "2026-12-25 22:18:25",
+     "status_name": "待审核",
+     "dimension": "单条剪辑数据",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1461",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "CAD图纸征集",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1461",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2026-12-31 00:00:00",
+  "deadline": "2026-12-29 10:19:12",
+  "publishBegin": "2026-12-28 10:19:12",
+  "status": "询价中",
+  "summary": "一、项目简介优先考虑能体现设计思路和优化过程的图纸。\n以二维图纸为主\n必须是可编辑的 CAD 原图，截图、扫描件、PDF 预览件等不可作为原图替代；\n首轮只看样例，单张完整设计图也可提交；如能提供同一方案的初稿与改版图对比更佳，便于体现设计思路与优化过程；\n均从贵方现有项目中选取即可，无需重新绘制，也无需另写说明文档。\n二、征集方向以下方向仅为参考示例，其他专业领域的 CAD 设计图纸同样欢迎提供",
+  "detail": "一、项目简介优先考虑能体现设计思路和优化过程的图纸。\n以二维图纸为主\n必须是可编辑的 CAD 原图，截图、扫描件、PDF 预览件等不可作为原图替代；\n首轮只看样例，单张完整设计图也可提交；如能提供同一方案的初稿与改版图对比更佳，便于体现设计思路与优化过程；\n均从贵方现有项目中选取即可，无需重新绘制，也无需另写说明文档。\n二、征集方向以下方向仅为参考示例，其他专业领域的 CAD 设计图纸同样欢迎提供：\n设计领域原始图纸示例常见优化方向（供参考）机械与工装零件图、装配图、夹具图调整配合间隙、简化装配工序产品结构壳体结构图、钣金展开图改进安装孔设计、减少材料损耗建筑与室内平面图、剖面图、节点详图调整空间布局、改善通行动线机电与管线管线综合图、设备布置图管线避让、预留检修空间厂房与产线车间平面图、产线布置图重排工位、缩短物料搬运路径三、样例要求与筛选标准1. 文件格式与原图要求优先提供设计时直接保存的 CAD 源文件（如 DWG）；其他保留可编辑图元的 CAD 格式也可提供。\n可编辑性：主要图元可单独选取和修改，保留原有图层、图块和标注。\n外部参照与字体：图纸中的主要图形不得因缺少外部参照（Xref）或字体文件而丢失；如使用了外部参照，请一并打包提供或提前绑定完整。\n明确不适用：仅嵌入图片的文件，以及截图、扫描件、渲染图、PDF 预览件均不符合要求。\n2. 图纸质量文件能够正常打开，无损坏；\n各视图对应准确，关键尺寸与文字清晰可读。\n3. 首轮提交形式单张完整的代表性设计图即可，也可提交多张不同方向的样例；\n如有同一方案的初稿 + 改版图，欢迎放在同一组内一并提供（方便对比设计变化）；\n\n四、备注：如果有每套图纸有超过120个尺寸标注的，额外标记下",
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "CAD 原始图纸征集指南.pdf",
+    "url": "/files/f_my6r8lhd2iexq3/collection_2026-12-25_1798189839_CAD%20%E5%8E%9F%E5%A7%8B%E5%9B%BE%E7%BA%B8%E5%BE%81%E9%9B%86%E6%8C%87%E5%8D%97.pdf",
+    "fileId": "f_my6r8lhd2iexq3"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "CAD图纸征集",
+    "quantity": "10000",
+    "unit": "份",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 10:19:12",
+  "raw": {
+   "clue_id": "3689",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2026-12-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 10:19:12",
+   "publish_end_time": "2026-12-29 10:19:12",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_wenjiajing",
+   "create_time": "2026-12-25 17:14:43",
+   "update_time": "2026-12-28 10:19:12",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "桐**网",
+     "create_time": "2026-12-26 18:35:30",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "万**息",
+     "create_time": "2026-12-26 17:32:11",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "山**司",
+     "create_time": "2026-12-26 12:16:46",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "威**技",
+     "create_time": "2026-12-26 09:45:37",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "桂**标",
+     "create_time": "2026-12-26 00:30:19",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "小**豆",
+     "create_time": "2026-12-25 19:40:16",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "亲**业",
+     "create_time": "2026-12-25 18:47:36",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1460",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "屏幕理解数据采集项目",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1460",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2027-01-31 00:00:00",
+  "deadline": "2026-12-28 17:21:06",
+  "publishBegin": "2026-12-25 17:21:06",
+  "status": "询价中",
+  "summary": "项目详情：\n手机屏幕GUI数据OCR数据\n1.针对手机屏幕 APP 截图场景制定。\na.采集对象为手机端各 APP/小程序的屏幕截图，要求尽可能高的场景覆盖度和 APP 覆盖度，覆盖购物、快递、外卖、支付、出行、本地生活、活动娱乐、运动、取餐码、发票、登录认证、政务、办公、生活服务、内容消费等共 35 类场景。\n\nb.每张截图（单张图片）的标注任务包含两部分：一是版面文本 OCR 与结构化信息提取",
+  "detail": "项目详情：\n手机屏幕GUI数据OCR数据\n1.针对手机屏幕 APP 截图场景制定。\na.采集对象为手机端各 APP/小程序的屏幕截图，要求尽可能高的场景覆盖度和 APP 覆盖度，覆盖购物、快递、外卖、支付、出行、本地生活、活动娱乐、运动、取餐码、发票、登录认证、政务、办公、生活服务、内容消费等共 35 类场景。\n\nb.每张截图（单张图片）的标注任务包含两部分：一是版面文本 OCR 与结构化信息提取（对截图中所有的文本进行行/段落框选并转写，同时依据该截图所属场景的关键信息字段，将相关内容提取为结构化字段）；二是关键 key-value 总结（将截图中承载的核心业务信息归纳为一组关键 key-value 对）。\nc.屏幕形态与尺寸比例（跨场景统一要求，总量 230,000 张（共计 23 万条））：35 类场景中的每一个场景，其数据量均需按以下比例分别执行采集。采集机型收拢为 14 款，按形态分四个品类：直屏 10 款、阔折叠 2 款、大折叠 1 款、平板 1 款；各品类占比固定为 直屏 50%、阔折叠 20%、大折叠 20%、平板 10%（115,000/46,000/46,000/23,000 张），品类内再平均分配给各机型，合计精确分满 230,000 张。各品类仅限使用本节所列机型，不得使用其他机型；不采集竖折叠形态。\n详情见需求文档\n2.场景、关键信息字段及 APP 覆盖\n详情见需求文档\n3.项目工期/验收标准/授权要求\n详情见需求文档\n4.采集需求、归一化 Key 清单与标注示例见附件",
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "屏幕理解最终SOW_额度统一版.docx",
+    "url": "/files/f_my6r8ljj8vz17e/collection_2026-12-25_1798189900_%E5%B1%8F%E5%B9%95%E7%90%86%E8%A7%A3%E6%9C%80%E7%BB%88SOW_%E9%A2%9D%E5%BA%A6%E7%BB%9F%E4%B8%80%E7%89%88.docx",
+    "fileId": "f_my6r8ljj8vz17e"
+   },
+   {
+    "name": "手机屏幕GUI数据OCR标注需求与示例v4_额度统一.xlsx",
+    "url": "/files/f_my6r8lnawj1wgq/collection_2026-12-25_1798189914_%E6%89%8B%E6%9C%BA%E5%B1%8F%E5%B9%95GUI%E6%95%B0%E6%8D%AEOCR%E6%A0%87%E6%B3%A8%E9%9C%80%E6%B1%82%E4%B8%8E%E7%A4%BA%E4%BE%8Bv4_%E9%A2%9D%E5%BA%A6%E7%BB%9F%E4%B8%80.xlsx",
+    "fileId": "f_my6r8lnawj1wgq"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "图片",
+    "quantity": "230000",
+    "unit": "组",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-25 17:21:06",
+  "raw": {
+   "clue_id": "3682",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2027-01-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-25 17:21:06",
+   "publish_end_time": "2026-12-28 17:21:06",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_wuman03",
+   "create_time": "2026-12-25 17:13:10",
+   "update_time": "2026-12-25 17:21:06",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "南**技",
+     "create_time": "2026-12-25 19:03:55",
+     "status_name": "待审核",
+     "dimension": "图片",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "天**司",
+     "create_time": "2026-12-25 18:32:09",
+     "status_name": "待审核",
+     "dimension": "图片",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1459",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "芯片代码库数据采集",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1459",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2027-02-28 00:00:00",
+  "deadline": "2026-12-28 20:36:58",
+  "publishBegin": "2026-12-28 10:36:58",
+  "status": "询价中",
+  "summary": "chip code采买标准1. 完整功能仓库未出现在开源代码托管站点，且与市面上任一代码仓库的重复率小于 10%–15%。\n提供完整的设计文档。\n具有可执行的自检代码模块（类似于 unittest）。\n提供可执行的项目构建入口，能够成功运行仓库或设计文档中提及的功能模块：\n能够生成对应的设计产物。\n项目内包含必要的设计原材料。\nAI 生成比例小于 20%。\n加分项：包含完整的仓库历史，包括 com",
+  "detail": "chip code采买标准1. 完整功能仓库未出现在开源代码托管站点，且与市面上任一代码仓库的重复率小于 10%–15%。\n提供完整的设计文档。\n具有可执行的自检代码模块（类似于 unittest）。\n提供可执行的项目构建入口，能够成功运行仓库或设计文档中提及的功能模块：\n能够生成对应的设计产物。\n项目内包含必要的设计原材料。\nAI 生成比例小于 20%。\n加分项：包含完整的仓库历史，包括 commit 提交记录和 PR 记录。\n2. 功能模块类未出现在开源代码托管站点，且与市面上任一代码仓库的重复率小于 10%–15%。\nAI 生成比例小于 20%。\n模块规格：说明模块在系统中的作用，并明确以下内容：\n接口定义。\n参数范围。\n时钟和复位。\n输出有效时机。\n同周期操作冲突时的优先级。\n最小可运行工程：\n普通 Verilog／SystemVerilog（SV）模块须提供编译入口。\nChisel 辅助类不要求本身就是顶层，但须提供最小 Module 包装、构建依赖和生成命令。\n模块级自检：提供模块级自检。\n加分项：每项模块提供独立测试，覆盖正常、边界和冲突行为。\n\n详情执行要求参考附件，报价时上传样例\n优先成品数据集\n项目周期：2026.12.25-2027.2.28（时间为预估，会在正式生产前调整）",
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "芯片代码库征集指南（修订版）.pdf",
+    "url": "/files/f_my6r8lbzuvlonq/collection_2026-12-25_1798189077_%E8%8A%AF%E7%89%87%E4%BB%A3%E7%A0%81%E5%BA%93%E5%BE%81%E9%9B%86%E6%8C%87%E5%8D%97%EF%BC%88%E4%BF%AE%E8%AE%A2%E7%89%88%EF%BC%89.pdf",
+    "fileId": "f_my6r8lbzuvlonq"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "芯片代码库套数",
+    "quantity": "1000",
+    "unit": "套",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 10:36:58",
+  "raw": {
+   "clue_id": "3687",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2027-02-28 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 10:36:58",
+   "publish_end_time": "2026-12-28 20:36:58",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_hefa",
+   "create_time": "2026-12-25 17:04:34",
+   "update_time": "2026-12-28 10:36:58",
+   "is_running": 1,
+   "apply_channel_list": []
+  }
+ },
+ {
+  "id": "1457",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "轨迹数据采集",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1457",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2027-01-31 00:00:00",
+  "deadline": "2026-12-30 16:49:22",
+  "publishBegin": "2026-12-25 16:49:22",
+  "status": "询价中",
+  "summary": "真实原始轨迹样例，先提供20～50条，具体要求如下：\n1. 真实用户产生的工具使用轨迹，排除模拟用户、脚本批跑及 Benchmark 评测。\n2. 每个 Session 至少2轮真实用户输入，整批主对话平均不少于20轮。\n3. 每条轨迹至少5条包含工具调用的 assistant 消息，保留对应工具返回结果。\n4. 保留原始 CoT Signature、上下文压缩、子代理及失败重试记录。\n5. 仅提",
+  "detail": "真实原始轨迹样例，先提供20～50条，具体要求如下：\n1. 真实用户产生的工具使用轨迹，排除模拟用户、脚本批跑及 Benchmark 评测。\n2. 每个 Session 至少2轮真实用户输入，整批主对话平均不少于20轮。\n3. 每条轨迹至少5条包含工具调用的 assistant 消息，保留对应工具返回结果。\n4. 保留原始 CoT Signature、上下文压缩、子代理及失败重试记录。\n5. 仅提供符合要求的 GPT、Claude、Gemini 模型轨迹。\n6. 请同步统计按上述条件筛选后的可交付 Session 数量、Token 量及数据来源和授权情况",
+  "needSample": true,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "轨迹数据",
+    "quantity": "1000000",
+    "unit": "条",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-25 16:49:22",
+  "raw": {
+   "clue_id": "3688",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2027-01-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-25 16:49:22",
+   "publish_end_time": "2026-12-30 16:49:22",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_jiangshan03",
+   "create_time": "2026-12-25 16:21:58",
+   "update_time": "2026-12-25 16:49:22",
+   "is_running": 1,
+   "apply_channel_list": []
+  }
+ },
+ {
+  "id": "1456",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "芯片IC设计数据",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1456",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2026-12-31 00:00:00",
+  "deadline": "2026-12-29 10:19:58",
+  "publishBegin": "2026-12-28 10:19:58",
+  "status": "询价中",
+  "summary": "芯片IC设计数据可复现的原始工程案例征集需求\n一、征集范围采买单位应是一个真实工程对象的完整设计与验证案例，能够串起需求、参数、设计、建模、求解、验证和修改过程。优先征集来源于实际研发项目的原始工程资源，保留工程源文件、中间过程数据、运行脚本、结果报告及迭代优化记录，具备一定的可复现性。\n数字芯片与 EDA： 工作流程为功能规格 → RTL设计 → 功能验证 → 综合 → 布局布线 → 结果核验。",
+  "detail": "芯片IC设计数据可复现的原始工程案例征集需求\n一、征集范围采买单位应是一个真实工程对象的完整设计与验证案例，能够串起需求、参数、设计、建模、求解、验证和修改过程。优先征集来源于实际研发项目的原始工程资源，保留工程源文件、中间过程数据、运行脚本、结果报告及迭代优化记录，具备一定的可复现性。\n数字芯片与 EDA： 工作流程为功能规格 → RTL设计 → 功能验证 → 综合 → 布局布线 → 结果核验。收集功能规格、RTL代码、测试平台、断言、参考模型、测试用例、仿真波形、覆盖率、时序约束、工艺与标准单元库依赖、综合网表、实现检查点、版图，以及时序、功耗、面积报告和缺陷修复记录等。同时提供相关EDA工具版本、运行环境、依赖条件及复现说明。\n二、服务商资源及样例提供要求请服务商结合现有资源储备，提供以下信息：\n资源清单： 现有工程案例类型、来源、数量、工程规模、数据体量及可交付内容。\n资源完整度： 可覆盖的工程阶段、原始文件保留情况、过程数据及历史迭代记录情况。\n代表性样例： 提供1～3个典型工程案例，包含案例介绍、工程目录、代表性原始文件及运行验证结果，支持脱敏。\n交付能力： 资源授权情况、可复现程度、交付周期及初步报价。\n本次以服务商已有存量资源为主，优先考虑完整工程案例。如仅具备部分工程环节的资源，或其他相关高价值工程数据，也欢迎一并提供清单及样例，供后续评估。",
+  "needSample": true,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "芯片IC设计数据",
+    "quantity": "10000",
+    "unit": "份",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 10:19:58",
+  "raw": {
+   "clue_id": "3684",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2026-12-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 10:19:58",
+   "publish_end_time": "2026-12-29 10:19:58",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_wenjiajing",
+   "create_time": "2026-12-25 11:03:56",
+   "update_time": "2026-12-28 10:19:58",
+   "is_running": 1,
+   "apply_channel_list": []
+  }
+ },
+ {
+  "id": "1455",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "运动轨迹数据采集",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1455",
+  "expectBegin": "2026-12-28 00:00:00",
+  "expectEnd": "2027-01-16 00:00:00",
+  "deadline": "2026-12-29 18:29:47",
+  "publishBegin": "2026-12-26 18:29:47",
+  "status": "询价中",
+  "summary": "跑步轨迹里程数据采集项目\n一、需求量级本项目为跑步轨迹里程数据采集，共9个场景、18个场地，包括：城市街区、林荫绿道、海边公园、开阔操场（1跑道/8跑道）、遮挡操场（1跑道/8跑道）、玻璃幕墙，以及3类综合场景（林荫绿道+城市街区、城市街区+海边公园、城市街区+隧道高架/桥下）。\n数据量共计360组，【百度A表】与r【百度B表】两个项目各180组；单次采集里程均大于10公里。需招募受试者至少90人",
+  "detail": "跑步轨迹里程数据采集项目\n一、需求量级本项目为跑步轨迹里程数据采集，共9个场景、18个场地，包括：城市街区、林荫绿道、海边公园、开阔操场（1跑道/8跑道）、遮挡操场（1跑道/8跑道）、玻璃幕墙，以及3类综合场景（林荫绿道+城市街区、城市街区+海边公园、城市街区+隧道高架/桥下）。\n数据量共计360组，【百度A表】与r【百度B表】两个项目各180组；单次采集里程均大于10公里。需招募受试者至少90人，男女比例3:2，每人最多参与2个场景。优先测试场景1-6，再测场景7-9。场地优先选择深圳，其他城市需选定场地后预采集并与我方确认，所有选址须经我方评审认可。\n二、采集要求1. 受试者要求：有运动基础、体能较好的跑步人群，单次跑步可达5公里以上；采集前需筛查其运动软件跑量。\n2. 设备佩戴：每2名受试者一组同时前后同跑、保持相近配速；每名受试者一手佩戴我方手表、一手佩戴竞品（华为GT7），左右手按1:1交替。手表佩戴于腕关节以上1cm，舒适贴合。\n3. 采集规范：测试时仅保留连接采集APP的手机，竞品手机关闭蓝牙，健康APP辅助定位关闭；每需记录天气、温度、云层情况并拍照留档；用测距轮+RTK测量里程金标；单圈距离与用时、配速区间需如实记录。\n4. 速度要求：匀速跑速度不得低于7分配；操场场景另含变速跑数据，圈与圈之间需有明显速度变化。\n5. 数据要求：完整采集RTK、800、702及竞品数据，各数据时间戳一致；轨迹图与既定路线一致；按指定格式命名归档并填写里程信息登记表、Checklist检查表。任何一项数据不符合要求均需重新采集。\n三、设备数量供应商需按同时开测的队伍数配置设备，每支队伍（2名受试者）基础配置为：我方手表2只、华为GT7竞品手表2只、星探RTK设备1台（含臂包）、配对手机及运动相机等配套器材。设备由我方调试稳定后寄出，供应商需按我方操作文档完成手表参数配置（星历、电离层、log存储数量等）。如需多支队伍并行采集，设备按队伍数等比增加。\n所有设备百度提供\n四、交付工期计划2026年12月28日启动，2027年1月16日结束，总周期20天（含2天预采集）。每2天完成一个场景40组数据，共9个场景约18天；若启动时间延期，结束时间相应顺延。开工前需先完成第一个场景2人试采，数据经我方验收通过后方可批量采集。数据由供应商初步验收后交付。\n五、样例提交1、同类数据采集项目经验\n2、初步排期计划，\n3、报价明细",
+  "needSample": true,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "轨迹数据采集",
+    "quantity": "360",
+    "unit": "组",
+    "deviceReq": "1",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-26 18:29:47",
+  "raw": {
+   "clue_id": "3680",
+   "type": "0",
+   "expect_begin_time": "2026-12-28 00:00:00",
+   "expect_end_time": "2027-01-16 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-26 18:29:47",
+   "publish_end_time": "2026-12-29 18:29:47",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "liaorongrong",
+   "create_time": "2026-12-24 22:25:26",
+   "update_time": "2026-12-26 18:29:47",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "广**司",
+     "create_time": "2026-12-25 20:00:01",
+     "status_name": "不合格",
+     "dimension": "轨迹数据采集",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "德**司",
+     "create_time": "2026-12-25 13:42:13",
+     "status_name": "不合格",
+     "dimension": "轨迹数据采集",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1453",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "CNC加工零件数据采集",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1453",
+  "expectBegin": "2026-12-24 00:00:00",
+  "expectEnd": "2027-01-31 00:00:00",
+  "deadline": "2026-12-29 17:44:39",
+  "publishBegin": "2026-12-28 10:44:39",
+  "status": "询价中",
+  "summary": "CNC 加工数据（3+1 轴/3+2 轴/4 轴/5 轴/多个零件组合）\n3+1 轴指假4 轴，3+2 指假5 轴\n现征集真实生产订单中的四轴、五轴铣削零件数据，用于 CNC 加工研究。欢迎实际加工车间及能协调车间提供资料的服务商联系。\n\n报名时请说明零件实际采用的加工方式，不要只报机床轴数。样例按照数据格式提交，每个分类提交相应样例及报价\n一、哪些零件符合条件？\n1. 来源与材料：客户购买、由供",
+  "detail": "CNC 加工数据（3+1 轴/3+2 轴/4 轴/5 轴/多个零件组合）\n3+1 轴指假4 轴，3+2 指假5 轴\n现征集真实生产订单中的四轴、五轴铣削零件数据，用于 CNC 加工研究。欢迎实际加工车间及能协调车间提供资料的服务商联系。\n\n报名时请说明零件实际采用的加工方式，不要只报机床轴数。样例按照数据格式提交，每个分类提交相应样例及报价\n一、哪些零件符合条件？\n1. 来源与材料：客户购买、由供件工厂在自有车间实际加工的金属或复合材料零件，包括真实订单中的自有产品、样机或研发零件。\n2. 复杂度与数量：须有多个加工设置，或包含型腔、孔、螺纹等多种特征。同一基本设计即使尺寸不同或略有改动，最多提交 3 个。\n3. 优先案例：多个加工设置或工件偏置、加工中使用测头、深部特征需加长刀具、公差严格，或涉及多种材料和形状组合的零件。例如泵壳、阀体、齿轮箱盖、液压集成块。\n4. 不收范围：未实际加工、由其他工厂加工的零件，测试件、演示件、装配体，以及缺 CAM 工程、无真实图纸或事后补图的零件。仅一道工序、简单钻孔平板、二维轮廓、雕刻，以及塑料、木材、泡沫、军工或出口管制零件也不符合要求。夹具、治具等工装仅少量接受，优先级低。\n\n二、每个零件交哪些文件？\n1. 成品三维模型：STEP（如 105503.step），单一实体，尺寸与加工程序一致。即使程序用英寸，模型也须用毫米（mm）。不能用毛坯、夹具或多实体替代。\n2. CAM 工程：仅含该零件及全部加工设置。\n① Fusion：提交实际导出的 .f3d 或 .f3z，不为转换格式修改文件。\n② Mastercam：提交含全部机床群组的 .mcam，并将 machsim/<machine>/ 下对应的机床仿真文件夹复制到 machine/ 中。\n③ NX（UG）或其他 CAM 软件：请先询问。\n3. 实机 G 代码：扩展名不限，.nc 只是示例。须与实机加载内容完全一致，含实际使用的测头测量程序，直至程序结束。可改文件名，不改内容，不重新后处理。按运行顺序每次装夹一个文件，同一次装夹有多个设置或工件偏置仍交一个文件；也可每把刀一个文件。\n4. 生产图纸：客户或本厂出具、加工时实际使用的 PDF 或清晰扫描件。须有公差及基准，不能只有标题栏一般公差。程序单不能代替图纸，可另附 DWG 或 DXF。\n\n执行要求详细见附件，提交报价格式按照子询价纬度提交\n项目周期：2026.12.24-2026.1.31（时间为预估，会在正式生产前调整）",
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "CNC加工数据 - 要求 v10 (1).pdf",
+    "url": "/files/f_my6r8l3vodjpbh/collection_2026-12-24_1798095214_CNC%E5%8A%A0%E5%B7%A5%E6%95%B0%E6%8D%AE%20-%20%E8%A6%81%E6%B1%82%20v10%20(1).pdf",
+    "fileId": "f_my6r8l3vodjpbh"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "3+1（第四轴分度）",
+    "quantity": "100",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "3+2（五轴分度）",
+    "quantity": "100",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "铣削，四轴联动",
+    "quantity": "100",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "铣削，五轴联动",
+    "quantity": "100",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "多零件组合",
+    "quantity": "100",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 10:44:39",
+  "raw": {
+   "clue_id": "3639",
+   "type": "0",
+   "expect_begin_time": "2026-12-24 00:00:00",
+   "expect_end_time": "2027-01-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 10:44:39",
+   "publish_end_time": "2026-12-29 17:44:39",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_hefa",
+   "create_time": "2026-12-24 14:55:36",
+   "update_time": "2026-12-28 10:44:39",
+   "is_running": 1,
+   "apply_channel_list": []
+  }
+ },
+ {
+  "id": "1452",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "科研智能体软件成品采购",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1452",
+  "expectBegin": "2026-12-24 00:00:00",
+  "expectEnd": "2027-01-24 00:00:00",
+  "deadline": "2027-01-01 18:42:01",
+  "publishBegin": "2026-12-24 10:42:01",
+  "status": "询价中",
+  "summary": "一、项目名称： 科研智能体软件成品采购（生物医学与分子领域知识检索与专业问答系统，基于 KAG）\n二、项目内容概述：\n采购已开发完成的科研智能体软件成品，面向生物医学与分子领域，基于 KAG（知识增强生成）实现论文知识检索、专业问答、引用定位和原文下载功能。我方可提供现有项目的完整资料（需求文档、PRD、原型设计、接口说明、验收标准、脱敏源代码、架构文档、部署说明、用户手册、测试报告等），服务商基",
+  "detail": "一、项目名称： 科研智能体软件成品采购（生物医学与分子领域知识检索与专业问答系统，基于 KAG）\n二、项目内容概述：\n采购已开发完成的科研智能体软件成品，面向生物医学与分子领域，基于 KAG（知识增强生成）实现论文知识检索、专业问答、引用定位和原文下载功能。我方可提供现有项目的完整资料（需求文档、PRD、原型设计、接口说明、验收标准、脱敏源代码、架构文档、部署说明、用户手册、测试报告等），服务商基于已有资料评估承接与交付。\n三、验收要求：\n功能完整性：知识库选择与问答、检索结果引用展示、原文定位下载、子领域知识库切换、问题文件批量查询、推理过程展示等功能均可正常运行；\n源码与文档：交付完整源代码（含依赖、包配置及工程文件）、架构与接口文档、配置与部署说明、用户手册；\n部署要求：支持局域网部署，模型配置可读取，依赖说明完整可复现运行；\n测试验收：提供三类问答测试用例与报告（专业问答、引用准确性、批量查询），通过现场演示验证；\n维保支持：提供维保与技术支持说明（服务期限、升级修复、支持时间及故障协作范围）；\n授权合规：软件来源合法，具备可商用授权，无版权风险。\n四、沟通&报名\n● 报名表（报名请填写）：采集侧-科研智能体软件成品采购（生物医学与分子领域知识检索与专业问答系统，基于 KAG）-报名表\n● 报名群（如流群）：13952055",
+  "needSample": false,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "软件成品采购",
+    "quantity": "1000",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "0"
+   }
+  ],
+  "updateTime": "2026-12-24 10:42:01",
+  "raw": {
+   "clue_id": "3679",
+   "type": "0",
+   "expect_begin_time": "2026-12-24 00:00:00",
+   "expect_end_time": "2027-01-24 00:00:00",
+   "need_sample": "0",
+   "publish_begin_time": "2026-12-24 10:42:01",
+   "publish_end_time": "2027-01-01 18:42:01",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_mayujie04",
+   "create_time": "2026-12-24 10:33:31",
+   "update_time": "2026-12-24 10:42:01",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "云**司",
+     "create_time": "2026-12-26 14:00:54",
+     "status_name": "待审核",
+     "dimension": "软件成品采购",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1450",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "高质量训练数据集综合采购（语音、文本、图像、视频四大类，300+ 数据集方向",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1450",
+  "expectBegin": "2026-12-24 00:00:00",
+  "expectEnd": "2027-12-23 00:00:00",
+  "deadline": "2027-01-01 02:53:03",
+  "publishBegin": "2026-12-23 18:53:03",
+  "status": "询价中",
+  "summary": "1、项目简述本项目为多类型训练数据成品数据集综合采购，覆盖语音、文本、图像、视频四大类共 300 余个子方向，服务商可承接全部或部分方向。各类简要说明如下：\n语音类： 涵盖多语种语音（英语、波斯语、马来语、藏语、意大利语等）、方言语音（上海话、四川话、粤语、闽南话）、普通话语音（朗读/对话/会议/双工等多场景）、ASR 与情感识别等，总量超 10 万小时。\n文本类： 涵盖中文书籍（600 万本，含",
+  "detail": "1、项目简述本项目为多类型训练数据成品数据集综合采购，覆盖语音、文本、图像、视频四大类共 300 余个子方向，服务商可承接全部或部分方向。各类简要说明如下：\n语音类： 涵盖多语种语音（英语、波斯语、马来语、藏语、意大利语等）、方言语音（上海话、四川话、粤语、闽南话）、普通话语音（朗读/对话/会议/双工等多场景）、ASR 与情感识别等，总量超 10 万小时。\n文本类： 涵盖中文书籍（600 万本，含古典名著/畅销书/国内外名著）、SCI 期刊论文、竞赛难题库（物化生/数学/科学前沿，含 pass@5 难度要求）、多模态题库、中英文剧本（20 万本）、多语种百科与问答（15 语种 3.26 亿条）、学科语料库等。\n图像类： 涵盖 3D 模型（3 万个）、美学图像与海报、AIGC 人像、多语种 OCR（中/英/韩/日/越/泰/法/西/缅甸语等）、目标分割/语义分割/实例分割、3D 数据集（300 万个）、图库级素材（550 万张）等。\n视频类： 涵盖具身数据（第一视角/家居操作/办公/商超/工业/机械臂遥操/真机 RL，28 万+小时）、道路交通标注与原始数据、高清无字幕影视剧（15 万小时 4K）、特效视频、运镜镜头、分镜脚本、泛文化视频等。\n2、请查看需求清单，并填写报名表高质量训练数据集综合采购（语音、文本、图像、视频四大类，300+ 数据集方向）-报名表\n3、可以进如流报名群沟通，群号：13949904",
+  "needSample": false,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "300多个子维度",
+    "quantity": "0",
+    "unit": "xx",
+    "deviceReq": "0",
+    "needSample": "0"
+   }
+  ],
+  "updateTime": "2026-12-23 18:53:03",
+  "raw": {
+   "clue_id": "3677",
+   "type": "0",
+   "expect_begin_time": "2026-12-24 00:00:00",
+   "expect_end_time": "2027-12-23 00:00:00",
+   "need_sample": "0",
+   "publish_begin_time": "2026-12-23 18:53:03",
+   "publish_end_time": "2027-01-01 02:53:03",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_mayujie04",
+   "create_time": "2026-12-23 18:44:19",
+   "update_time": "2026-12-23 18:53:03",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "陕**司",
+     "create_time": "2026-12-28 11:08:41",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "广**技",
+     "create_time": "2026-12-26 23:50:58",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "长**华",
+     "create_time": "2026-12-25 15:34:00",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "上**司",
+     "create_time": "2026-12-25 13:16:50",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "东**司",
+     "create_time": "2026-12-24 15:35:33",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "营**司",
+     "create_time": "2026-12-24 14:13:30",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "中**联",
+     "create_time": "2026-12-24 11:33:45",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "德**司",
+     "create_time": "2026-12-24 09:04:16",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1448",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "真实硬件高速快门拍摄素材需求",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1448",
+  "expectBegin": "2026-12-23 00:00:00",
+  "expectEnd": "2026-12-31 00:00:00",
+  "deadline": "2026-12-29 10:17:29",
+  "publishBegin": "2026-12-28 10:17:29",
+  "status": "询价中",
+  "summary": "一、项目需求\n真实硬件高速快门拍摄、单帧高速肢体清晰无拖影的写实高运动视频5000组，时长10秒~60秒（可以多镜头）。\n二、规格要求\n关键点：必须原生真帧率无插帧，且在 1080p 1:1 放大看最快移动的手部/脚部/器械时边缘锐利无糊边。真实升格素材需确认还原至 1× 常速后物理节奏正常、无抽帧混合重影。\n备注：原始视频，需要带有快门速度的元信息，不要视频平台下载的视频，比如b站、youtub",
+  "detail": "一、项目需求\n真实硬件高速快门拍摄、单帧高速肢体清晰无拖影的写实高运动视频5000组，时长10秒~60秒（可以多镜头）。\n二、规格要求\n关键点：必须原生真帧率无插帧，且在 1080p 1:1 放大看最快移动的手部/脚部/器械时边缘锐利无糊边。真实升格素材需确认还原至 1× 常速后物理节奏正常、无抽帧混合重影。\n备注：原始视频，需要带有快门速度的元信息，不要视频平台下载的视频，比如b站、youtube等。\n1. 快门速度（核心）\n默认要求：1/1000 s ～ 1/2000 s（极速甩手、手指张合完全定格）\n明确拒收：1/48 s、1/60 s、1/120 s 常规电影/影棚快门；室内暗场长曝光\n2. 帧率与拍摄模式\n默认要求：接受以下两类之一，均须为真实硬件原生逐行拍摄：\n1× 常速实拍：原生恒定 ≥ 50 fps；\n真实升格素材（如原生 120 / 240 fps 拍摄、慢放封装）：须准确标注原始拍摄帧率或精确减速倍率，便于后续按纯抽帧无损还原为 1× 常速 24 fps\n明确拒收：任何后期拉帧率或假升格：帧重复、3:2 Pulldown、Twixtor / RIFE / 光流插帧、隔行转逐行、未知倍率的慢动作、变速剪辑、延时摄影、VFR 掉帧\n3. 分辨率与清晰度\n默认要求：原生 4K\n明确拒收：低清放大、长焦远景发虚、高 ISO 涂抹降噪\n4. 景别\n默认要求：近景 / 中近景 / 中景，主体占比清晰\n经甲方批准后可接受：/\n明确拒收：远景「蚂蚁小人」镜头\n5. 内容纯净度\n默认要求：人数量少，干净无遮挡；真实相机实拍，单镜头连续 ≥ 3 s\n明确拒收：游戏录屏、动画、CG/3D、AIGC、大面积字幕/水印\n可接受题材（视频中主体人数量少，不要足球等人太多的场景）\n街舞 / 齐舞 / 霹雳舞 / 手势舞：重点看高速甩手、手指张合、快速摆臂和倒立翻腾，强光实拍优先，手指轮廓须清晰可数。\n格斗 / 武术 / 搏击 / 器械：出拳躲闪、高鞭腿踢击、长棍/刀剑高速挥舞，拳脚和器械边缘无拖尾。\n近景高频手部动作：架子鼓、快节奏乐器演奏、抛接杂耍、花式跳绳、乒乓球/羽毛球发球接球近景、快速切菜颠勺。\n户外极限与竞技体育：跑酷空翻、BMX/滑板翻转、滑雪/冲浪/跳水（水花/雪雾颗粒清晰）、球类近中景高速对抗。\n其他：优先成品集数据",
+  "needSample": true,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "真实硬件高速快门拍摄素材需求",
+    "quantity": "5000",
+    "unit": "组",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 10:17:29",
+  "raw": {
+   "clue_id": "3676",
+   "type": "0",
+   "expect_begin_time": "2026-12-23 00:00:00",
+   "expect_end_time": "2026-12-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 10:17:29",
+   "publish_end_time": "2026-12-29 10:17:29",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_wenjiajing",
+   "create_time": "2026-12-23 16:51:35",
+   "update_time": "2026-12-28 10:17:29",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "天**多",
+     "create_time": "2026-12-26 11:48:44",
+     "status_name": "待审核",
+     "dimension": "真实硬件高速快门拍摄素材需求",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1445",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "音视频数据",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1445",
+  "expectBegin": "2026-12-23 00:00:00",
+  "expectEnd": "2026-12-31 00:00:00",
+  "deadline": "2026-12-29 10:19:31",
+  "publishBegin": "2026-12-28 10:19:31",
+  "status": "询价中",
+  "summary": "一、高优需求-视频全双工数据：\n需求：\n1.视频双工数据 中英日韩 5秒以上 20fps 720p 以上的数据集\n2.真实对话场景视频，音轨分离干净，覆盖中英日韩四个语种，用于视频生成训练。\n二、其他\n文档中，除视频双全工需求之外，若有样例符合，也可以提报样例\n\n备注：优先成品集，提报时候麻烦附上样例、报价和可提供的数量",
+  "detail": "一、高优需求-视频全双工数据：\n需求：\n1.视频双工数据 中英日韩 5秒以上 20fps 720p 以上的数据集\n2.真实对话场景视频，音轨分离干净，覆盖中英日韩四个语种，用于视频生成训练。\n二、其他\n文档中，除视频双全工需求之外，若有样例符合，也可以提报样例\n\n备注：优先成品集，提报时候麻烦附上样例、报价和可提供的数量",
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "高质量数据集-签约数据集.xlsx",
+    "url": "/files/f_my6r8kxyfw8yi9/collection_2026-12-23_1798002200_%E9%AB%98%E8%B4%A8%E9%87%8F%E6%95%B0%E6%8D%AE%E9%9B%86-%E7%AD%BE%E7%BA%A6%E6%95%B0%E6%8D%AE%E9%9B%86.xlsx",
+    "fileId": "f_my6r8kxyfw8yi9"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "视频全双工数据",
+    "quantity": "10000",
+    "unit": "小时",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 10:19:31",
+  "raw": {
+   "clue_id": "3664",
+   "type": "0",
+   "expect_begin_time": "2026-12-23 00:00:00",
+   "expect_end_time": "2026-12-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 10:19:31",
+   "publish_end_time": "2026-12-29 10:19:31",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_wenjiajing",
+   "create_time": "2026-12-23 13:27:55",
+   "update_time": "2026-12-28 10:19:31",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "曼**创",
+     "create_time": "2026-12-23 18:46:23",
+     "status_name": "待审核",
+     "dimension": "视频全双工数据",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1331",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "自驾同源数据集采购",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1331",
+  "expectBegin": "2026-11-24 00:00:00",
+  "expectEnd": "2026-12-31 00:00:00",
+  "deadline": "2027-01-01 10:44:56",
+  "publishBegin": "2026-12-04 10:44:56",
+  "status": "询价中",
+  "summary": "1. 需求方向场景\n标注任务\n行车\n优先：OD、车道线、OCC、交通灯四项同源。数据量有增量时，也接受以下组合（请注明数据量）：车道线 + OD、车道线 + OD + 交通灯、OD + OCC、交通灯 + 交通牌\n泊车\nOD + OCC\n同源指同一批 clip 上，多个任务的标注共用同一套传感器标定、位姿和坐标系，且可按 clip 和帧一一对应。\n数据集需附带场景标签、车辆 CAN 总线信号和自车",
+  "detail": "1. 需求方向场景\n标注任务\n行车\n优先：OD、车道线、OCC、交通灯四项同源。数据量有增量时，也接受以下组合（请注明数据量）：车道线 + OD、车道线 + OD + 交通灯、OD + OCC、交通灯 + 交通牌\n泊车\nOD + OCC\n同源指同一批 clip 上，多个任务的标注共用同一套传感器标定、位姿和坐标系，且可按 clip 和帧一一对应。\n数据集需附带场景标签、车辆 CAN 总线信号和自车位姿（pose）。\n2. 基本要求以下为方向性要求。与贵方现有数据集不一致的地方，请如实说明，不要求完全一致。\n传感器： 11 路相机（11V）加 128 线主激光雷达。\n标定与补偿： 标定参数准确；点云运动补偿准确，静态和动态目标均需准确。\n标注形式： OD、车道线、OCC 为 3D 标注，3D 标注投影到图像后需与图像目标贴合。交通灯、交通牌可接受 23D 标注。\n场景覆盖： 行车场景覆盖多种道路类型、天气和昼夜等；泊车场景覆盖多种停车场类型。\n3. 现有可授权数据集情况，每个数据集按《供应商数据集明细》表格填写",
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "自驾同源数据集采购需求.pdf",
+    "url": "/files/f_my6r8kpda2nid0/collection_2026-11-24_1795489519_%E8%87%AA%E9%A9%BE%E5%90%8C%E6%BA%90%E6%95%B0%E6%8D%AE%E9%9B%86%E9%87%87%E8%B4%AD%E9%9C%80%E6%B1%82.pdf",
+    "fileId": "f_my6r8kpda2nid0"
+   },
+   {
+    "name": "供应商数据集明细 .xlsx",
+    "url": "/files/f_my6r8ks8ro3k1h/collection_2026-11-24_1795489561_%E4%BE%9B%E5%BA%94%E5%95%86%E6%95%B0%E6%8D%AE%E9%9B%86%E6%98%8E%E7%BB%86%20.xlsx",
+    "fileId": "f_my6r8ks8ro3k1h"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "同源数据",
+    "quantity": "100000",
+    "unit": "clip",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-04 10:44:56",
+  "raw": {
+   "clue_id": "3544",
+   "type": "0",
+   "expect_begin_time": "2026-11-24 00:00:00",
+   "expect_end_time": "2026-12-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-04 10:44:56",
+   "publish_end_time": "2027-01-01 10:44:56",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "guomiaowen",
+   "create_time": "2026-11-24 11:06:46",
+   "update_time": "2026-12-04 10:44:56",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "广**司",
+     "create_time": "2026-12-04 17:36:15",
+     "status_name": "待审核",
+     "dimension": "同源数据",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "364",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "服务商可售卖数据集收集",
+  "titleEn": null,
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/364",
+  "expectBegin": "2025-08-07 00:00:00",
+  "expectEnd": "2029-08-01 00:00:00",
+  "deadline": "2027-03-27 07:50:49",
+  "publishBegin": "2026-02-03 15:50:49",
+  "status": "询价中",
+  "summary": "服务商上传的数据集会直接纳入百度众测采集资料库中，供给客户选购\n数据集收集长期有效，包含图片、视频、文本、语料、医疗、题库等所有类型数据集都可存档，请附带案例\n请按照表格格式填写进行上传",
+  "detail": "服务商上传的数据集会直接纳入百度众测采集资料库中，供给客户选购\n数据集收集长期有效，包含图片、视频、文本、语料、医疗、题库等所有类型数据集都可存档，请附带案例\n请按照表格格式填写进行上传",
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "数据集收集模板.xlsx",
+    "url": "/files/f_my6r8km4gropbp/collection_2025-08-07_1754535834_%E6%95%B0%E6%8D%AE%E9%9B%86%E6%94%B6%E9%9B%86%E6%A8%A1%E6%9D%BF.xlsx",
+    "fileId": "f_my6r8km4gropbp"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "数据类型",
+    "quantity": "2147483647",
+    "unit": "1",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-02-03 15:50:50",
+  "raw": {
+   "clue_id": "2411",
+   "type": "0",
+   "expect_begin_time": "2025-08-07 00:00:00",
+   "expect_end_time": "2029-08-01 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-02-03 15:50:49",
+   "publish_end_time": "2027-03-27 07:50:49",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_xiebaixu",
+   "create_time": "2025-08-07 11:11:57",
+   "update_time": "2026-02-03 15:50:50",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "长**华",
+     "create_time": "2026-12-17 14:04:40",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "长**技",
+     "create_time": "2026-12-16 16:08:40",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "长**司",
+     "create_time": "2026-12-13 13:29:12",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "h**8",
+     "create_time": "2026-12-12 18:00:10",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "马**室",
+     "create_time": "2026-12-09 16:09:21",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "绵**司",
+     "create_time": "2026-12-03 09:54:50",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "天**旭",
+     "create_time": "2026-11-29 16:24:36",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "云**技",
+     "create_time": "2026-11-27 03:35:29",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "鱼**技",
+     "create_time": "2026-11-18 18:38:02",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "昆**司",
+     "create_time": "2026-11-12 01:07:31",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "河**司",
+     "create_time": "2026-11-10 22:38:09",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "郑**队",
+     "create_time": "2026-11-07 18:52:32",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "北**远",
+     "create_time": "2026-11-07 11:34:36",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "菏**司",
+     "create_time": "2026-11-03 14:22:32",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "济**司",
+     "create_time": "2026-10-23 07:38:15",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "苏**息",
+     "create_time": "2026-10-21 13:31:47",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "云**智",
+     "create_time": "2026-10-16 20:22:37",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "鸿**技",
+     "create_time": "2026-10-16 11:30:40",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "上**司",
+     "create_time": "2026-10-15 09:07:36",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "瞰**司",
+     "create_time": "2026-09-29 16:28:42",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "镜**界",
+     "create_time": "2026-09-23 02:18:16",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "宁**硝",
+     "create_time": "2026-09-21 00:27:30",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "z**o",
+     "create_time": "2026-09-18 10:28:37",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "四**技",
+     "create_time": "2026-09-11 14:35:38",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "福**司",
+     "create_time": "2026-09-10 17:05:48",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "深**司",
+     "create_time": "2026-09-07 22:09:08",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "数**集",
+     "create_time": "2026-09-07 14:08:19",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "青**科",
+     "create_time": "2026-09-03 00:45:26",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "青**团",
+     "create_time": "2026-08-12 20:07:04",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "山**司",
+     "create_time": "2026-08-11 10:54:53",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "山**汉",
+     "create_time": "2026-07-30 11:32:15",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "安**司",
+     "create_time": "2026-07-21 08:30:58",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "唐**司",
+     "create_time": "2026-07-11 11:06:31",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "上**司",
+     "create_time": "2026-07-08 18:19:53",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "X**D",
+     "create_time": "2026-07-06 21:07:05",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "醉**司",
+     "create_time": "2026-07-06 09:19:17",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "具**集",
+     "create_time": "2026-07-03 11:02:52",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "鑫**达",
+     "create_time": "2026-06-23 15:25:56",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "锐**智",
+     "create_time": "2026-06-23 10:28:59",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "慧**工",
+     "create_time": "2026-06-22 09:45:14",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "深**技",
+     "create_time": "2026-06-15 14:21:00",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "深**司",
+     "create_time": "2026-06-15 01:00:20",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "汕**司",
+     "create_time": "2026-06-12 17:40:38",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "北**司",
+     "create_time": "2026-06-12 14:41:16",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "北**司",
+     "create_time": "2026-06-12 14:41:16",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "兰**司",
+     "create_time": "2026-06-12 13:18:41",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "山**司",
+     "create_time": "2026-05-31 13:49:09",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "北**司",
+     "create_time": "2026-05-25 17:46:18",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "安**司",
+     "create_time": "2026-05-12 15:56:54",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "静**技",
+     "create_time": "2026-05-09 14:51:39",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "邯**司",
+     "create_time": "2026-05-04 10:40:54",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "驻**技",
+     "create_time": "2026-04-04 13:00:34",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "武**室",
+     "create_time": "2026-03-28 20:17:31",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "星**创",
+     "create_time": "2026-03-23 13:49:40",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "河**司",
+     "create_time": "2026-03-19 18:42:03",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "天**测",
+     "create_time": "2026-03-14 15:35:30",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "云**司",
+     "create_time": "2026-03-04 16:01:32",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "a**a",
+     "create_time": "2026-02-13 21:22:04",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "北**译",
+     "create_time": "2026-02-12 15:20:52",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "瑞**技",
+     "create_time": "2026-02-09 11:03:11",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "s**i",
+     "create_time": "2026-01-24 14:02:00",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "z**i",
+     "create_time": "2026-01-22 10:37:09",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "湖**司",
+     "create_time": "2026-01-15 12:06:16",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "海**司",
+     "create_time": "2026-01-07 14:27:00",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "厦**队",
+     "create_time": "2025-12-30 22:12:01",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "凯**技",
+     "create_time": "2025-12-30 19:44:00",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "京**部",
+     "create_time": "2025-12-30 09:28:42",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "上**务",
+     "create_time": "2025-12-25 19:57:33",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "曼**司",
+     "create_time": "2025-12-24 16:15:59",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "邢**技",
+     "create_time": "2025-12-11 14:03:24",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "海**司",
+     "create_time": "2025-12-02 15:03:49",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "互**8",
+     "create_time": "2025-11-26 12:09:27",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "宿**技",
+     "create_time": "2025-11-13 20:06:04",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "原**司",
+     "create_time": "2025-11-10 13:28:42",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "a**e",
+     "create_time": "2025-11-09 18:12:15",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "营**司",
+     "create_time": "2025-11-07 11:31:03",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "济**司",
+     "create_time": "2025-11-01 13:52:39",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "蒲**技",
+     "create_time": "2025-10-31 17:54:56",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "风**术",
+     "create_time": "2025-10-20 22:03:34",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "金**技",
+     "create_time": "2025-09-30 20:18:59",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "集**司",
+     "create_time": "2025-09-09 19:10:26",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "星**司",
+     "create_time": "2025-09-02 10:22:29",
+     "status_name": "不合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "木**技",
+     "create_time": "2025-08-25 21:39:00",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "东**司",
+     "create_time": "2025-08-11 16:25:10",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "协**集",
+     "create_time": "2025-08-11 11:41:54",
+     "status_name": "合格",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "成**化",
+     "create_time": "2025-08-08 10:14:30",
+     "status_name": "待审核",
+     "dimension": "数据类型",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "3038",
+  "kind": "recruit",
+  "kindName": "垂类招募任务",
+  "title": "祛碎发mask项目",
+  "url": "https://test.baidu.com/collection/channelRecruit/detail/rId/3038",
+  "deadline": "2026-12-29 16:00:00",
+  "status": "预热中",
+  "recruitCount": "1",
+  "joined": 1,
+  "priceType": "竞价招标",
+  "priceText": "0.00元/张",
+  "cycle": 5,
+  "scope": "优先基地服务商",
+  "summary": "对客户提供的图片进行修图处理，需要祛碎发处理，处理完成后每张原图和修图后的效果图要放在一个文件夹内\n根据附件图片进行修图处理\n完成招募5天完成3500张图片的修图处理",
+  "detail": "对客户提供的图片进行修图处理，需要祛碎发处理，处理完成后每张原图和修图后的效果图要放在一个文件夹内\n根据附件图片进行修图处理\n完成招募5天完成3500张图片的修图处理\n\n【样例要求】\n1、需要每5天保质保量交付一部分数据交付。\n2、提交样例要做内容区分，要有原图和PS处理后的图并进行整理\n3、项目需要高阶修图师，要有足够储备因对项目赶工期或者返修\n4、有大量修图师可以在工期内承接所有子项的优先，要全部试标并评估是否可以承接\n5、项目需要精度较高难度较大，多家相近样例是否通过会以客户最终判断为准\n验收通过率100",
+  "needSample": true,
+  "files": [
+   {
+    "name": "祛碎发(1).zip",
+    "url": "/files/f_my6r9f3xkxhmus/%E7%A5%9B%E7%A2%8E%E5%8F%91(1).zip",
+    "fileId": "f_my6r9f3xkxhmus",
+    "remoteUrl": "https://bj.bcebos.com/collection-data/upload/20261228100504/dd3af566-e50b-4ecc-b398-32db3865cdab/祛碎发(1).zip"
+   }
+  ],
+  "totalCollectNum": "3500",
+  "dimension": "张",
+  "projectName": "身体皮肤mask标注项目",
+  "projectId": "2065",
+  "raw": {
+   "deadline": "2026-12-29 16:00:00",
+   "status_name": "预热中",
+   "status": "10",
+   "recruit_channel_num": "1",
+   "current_channel_num": 1,
+   "apply_channel_num": 0,
+   "cycle": 5,
+   "price_text": "0.00元/张",
+   "total_collect_num": "3500",
+   "dimension": "张",
+   "is_need_sample": "1",
+   "manager": "v_panjiazheng,v_wangkai12"
+  }
+ },
+ {
+  "id": "3036",
+  "kind": "recruit",
+  "kindName": "垂类招募任务",
+  "title": "高质量长焦数据采集1125",
+  "url": "https://test.baidu.com/collection/channelRecruit/detail/rId/3036",
+  "deadline": "2026-12-28 18:32:52",
+  "status": "补招中",
+  "recruitCount": "2",
+  "joined": 2,
+  "priceType": "竞价招标",
+  "priceText": "0.00元/张",
+  "cycle": 60,
+  "scope": "优先基地服务商",
+  "summary": "需求数量： 总量为 10,000 组合格成⽚。⼀张⼿机成⽚及其配套⽂件计为⼀组；相机 JPEG、相机 RAW、 近景参考图及⼿机 dump 均不另计数量。\n采集设备： 指定相机：索尼SONY ILCE-7RM5。 指定镜头：50/55mm ⼈像镜头，400mm 600mm ⻓焦镜头\n场景划分\n⽅式⼀：同位置成对 采集 4,000 张 同位置⻓焦相机参考图（JPEG + RAW）及⼿机 dump ⽩",
+  "detail": "需求数量： 总量为 10,000 组合格成⽚。⼀张⼿机成⽚及其配套⽂件计为⼀组；相机 JPEG、相机 RAW、 近景参考图及⼿机 dump 均不另计数量。\n采集设备： 指定相机：索尼SONY ILCE-7RM5。 指定镜头：50/55mm ⼈像镜头，400mm 600mm ⻓焦镜头\n场景划分\n⽅式⼀：同位置成对 采集 4,000 张 同位置⻓焦相机参考图（JPEG + RAW）及⼿机 dump ⽩天约 50%，夜景约 50%\n⽅式⼆：远近距离对 照 2,000 张 近距离相机参考图（JPEG + RAW）及 ⼿机 dump ⽩天约 70%，夜景约 30%\n⽅式三：正⾯⼈像 3,000 张，覆 盖 30 位模特 逐张对应的同位置⻓焦相机参考图、 对应近景相机参考图（均交 JPEG + RAW）及⼿机 dump ⽩天约 50%，夜景约 50%；⽩天、夜景各覆 盖⾄少 20 位模特\n⽅式四：单个动物正 ⾯特写 1,000 张 ⼿机成⽚及⼿机 dump ⽩天 100% b. 倍率划分： ⽅式⼀⾄三的⽩天数据按下表安排，最终占⽐允许 ±2 个百分点偏差。夜景以能够获\n其他内容详见附件，设备需我方提供\n\n【样例要求】\n设备要求：索尼A7R5+对等的长焦镜头+小米18pm\n内容要求：按照需求文档提供的4种方式及昼夜目标，分别提供样例",
+  "needSample": true,
+  "files": [
+   {
+    "name": "高质量长焦上云数据采集1224.pdf",
+    "url": "/files/f_my6r8wmob6zqkm/%E9%AB%98%E8%B4%A8%E9%87%8F%E9%95%BF%E7%84%A6%E4%B8%8A%E4%BA%91%E6%95%B0%E6%8D%AE%E9%87%87%E9%9B%861224.pdf",
+    "fileId": "f_my6r8wmob6zqkm",
+    "remoteUrl": "https://bj.bcebos.com/collection-data/upload/20261224152327/6574f317-a391-4331-b7db-0c2d2df2d0f1/高质量长焦上云数据采集1224.pdf"
+   }
+  ],
+  "totalCollectNum": "20000",
+  "dimension": "张",
+  "projectName": "高质量长焦数据采集1125",
+  "projectId": "2123",
+  "raw": {
+   "deadline": "2026-12-28 18:32:52",
+   "status_name": "补招中",
+   "status": "9",
+   "recruit_channel_num": "2",
+   "current_channel_num": 2,
+   "apply_channel_num": 0,
+   "cycle": 60,
+   "price_text": "0.00元/张",
+   "total_collect_num": "20000",
+   "dimension": "张",
+   "is_need_sample": "1",
+   "manager": "v_rankun"
+  }
+ },
+ {
+  "id": "3035",
+  "kind": "recruit",
+  "kindName": "垂类招募任务",
+  "title": "人像和多景深数据采集",
+  "url": "https://test.baidu.com/collection/channelRecruit/detail/rId/3035",
+  "deadline": "2026-12-29 10:12:43",
+  "status": "补招中",
+  "recruitCount": "2",
+  "joined": 2,
+  "priceType": "竞价招标",
+  "priceText": "0.00元/组",
+  "cycle": 5,
+  "scope": "优先基地服务商",
+  "summary": "1.一台手机设备只能提交一个账户的数据，同一手机登录多个账户提交数据，数据视为无效，并按作弊用户处理！\n2.同一个采集对象（人/物品），除特殊任务规定，不允许重复采集、重复提交（切换账号或切换设备提交同一采集对象均算重复）。此行为按作弊处理。\n3.作弊数据超过5%时，数据将整体打回，在该任务中所有数据不进行结算，记录违约并进行平台通告批评公示。\n4.作弊行为公示后，如有异议，请在一周内邮件申诉并举",
+  "detail": "1.一台手机设备只能提交一个账户的数据，同一手机登录多个账户提交数据，数据视为无效，并按作弊用户处理！\n2.同一个采集对象（人/物品），除特殊任务规定，不允许重复采集、重复提交（切换账号或切换设备提交同一采集对象均算重复）。此行为按作弊处理。\n3.作弊数据超过5%时，数据将整体打回，在该任务中所有数据不进行结算，记录违约并进行平台通告批评公示。\n4.作弊行为公示后，如有异议，请在一周内邮件申诉并举证，逾期不进行处理。\n5.确认渠道恶意作弊2次后，将终止合作。\n6.以上条款最终解释权归百度众测所有。\n请仔细阅读答题说明，若不符合上述要求，同样不发放奖励，望知悉！\n—— —— —— —— —— —— —— —— —— —— —— —— —— —— —\n\n需求1：AI Focus 多景深数据采集需求\n一、数量及要求\n1.注意事项\na. 每⼀组拍完要检查rgb和raw数量是否⼀致，是否有⼩图（⼀个fullsweep中⼩图<10张）\nb. 注意散热，过热会导致出⼩图，使⽤散热背夹（或者⻛扇）\nc. 使⽤三脚架拍摄\nd. ⾄少两台⼿机，最好P2批次，拍摄时竖屏或者横屏，不同⼿机以及横竖屏的占⽐要均衡\ne. 不同距离拍摄时注意不要有⼈脸框，场景需要有显著的多景深特征（中⼼框内），涵盖室内室外场景\n6. 拍第⼀组之后需要返图check，如果没有问题继续拍摄。\n2.需求数量\n多景深场景 list : 横竖屏占⽐均衡，涵盖室内室外场景\n具体分布见需求文档，共175组\n二、采集设备，采集标准、具体要求和样例等\n设备由甲方提供，详情见需求文档\n需求2：AI Focus uw ⼈像数据采集\n一、数量及要求\n1.注意事项\n同需求1\n\n二、 需求数量\n36个场景2种mode，每个场景拍2组fullsweep，共计144组\n具体分布见需求文档\n二、采集设备，采集标准、具体要求和样例等\n设备由甲方提供，详情见需求文档\n三、数据标注\n具体要求见需求文档\n四、交付\n1. 交付时间：⾃合同⽣效起，5天完成交付。可分批交付，但应在前述交付时间之内完成全部交付。\n2. 交付⽅式：数据上传到云端\n五、验收标准\n1. 内容验收：每组fullsweep包含需求的log以及数量相等的jpg和raw图，每组fullsweep有清晰度变 化，⼩图数量控制在10张以内\n2. 需要达到需求数量、规格要求。\n3. 如遇质量不达标问题，以甲方的要求为准，不合格的素材反馈修改⾄合格为⽌。\n\n【样例要求】\n见需求文档",
+  "needSample": true,
+  "files": [
+   {
+    "name": "数据需求-AI Focus 数据集采集(1).pdf",
+    "url": "/files/f_my6r8t07fx4p9o/%E6%95%B0%E6%8D%AE%E9%9C%80%E6%B1%82-AI%20Focus%20%E6%95%B0%E6%8D%AE%E9%9B%86%E9%87%87%E9%9B%86(1).pdf",
+    "fileId": "f_my6r8t07fx4p9o",
+    "remoteUrl": "https://bj.bcebos.com/collection-data/upload/20261224114918/c76ec86d-400a-447b-a212-0cca7c819c22/数据需求-AI Focus 数据集采集(1).pdf"
+   }
+  ],
+  "totalCollectNum": "319",
+  "dimension": "组",
+  "projectName": "【小米】人像和多景深数据采集",
+  "projectId": "2124",
+  "raw": {
+   "deadline": "2026-12-29 10:12:43",
+   "status_name": "补招中",
+   "status": "9",
+   "recruit_channel_num": "2",
+   "current_channel_num": 2,
+   "apply_channel_num": 0,
+   "cycle": 5,
+   "price_text": "0.00元/组",
+   "total_collect_num": "319",
+   "dimension": "组",
+   "is_need_sample": "1",
+   "manager": "v_wuman03"
+  }
+ },
+ {
+  "id": "2986",
+  "kind": "recruit",
+  "kindName": "垂类招募任务",
+  "title": "割草机采集招募-1",
+  "url": "https://test.baidu.com/collection/channelRecruit/detail/rId/2986",
+  "deadline": "2026-11-20 17:22:00",
+  "status": "补招中",
+  "recruitCount": "2",
+  "joined": 54,
+  "priceType": "竞价招标",
+  "priceText": "0.00元/元/张",
+  "cycle": 180,
+  "scope": "优先基地服务商",
+  "summary": "一台手机设备只能提交一个账户的数据，同一手机登录多个账户提交数据，数据视为无效，并按作弊用户处理！\n2.同一个采集对象（人/物品），除特殊任务规定，不允许重复采集、重复提交（切换账号或切换设备提交同一采集对象均算重复）。此行为按作弊处理。\n3.作弊数据超过5%时，数据将整体打回，在该任务中所有数据不进行结算，记录违约并进行平台通告批评公示。\n4.作弊行为公示后，如有异议，请在一周内邮件申诉并举证，",
+  "detail": "一台手机设备只能提交一个账户的数据，同一手机登录多个账户提交数据，数据视为无效，并按作弊用户处理！\n2.同一个采集对象（人/物品），除特殊任务规定，不允许重复采集、重复提交（切换账号或切换设备提交同一采集对象均算重复）。此行为按作弊处理。\n3.作弊数据超过5%时，数据将整体打回，在该任务中所有数据不进行结算，记录违约并进行平台通告批评公示。\n4.作弊行为公示后，如有异议，请在一周内邮件申诉并举证，逾期不进行处理。\n5.确认渠道恶意作弊2次后，将终止合作。\n6.以上条款最终解释权归百度众测所有。\n请仔细阅读答题说明，若不符合上述要求，同样不发放奖励，望知悉！\n\n项目类型：割草机实时图片采集\n项目需求：\n27种采集类别，共计需求80w张；\n执行周期：6个月\n采集说明：\n所有障碍物必须在真实草坪场景中。\n同一障碍物个体必须覆盖多场景 × 多角度 × 多距离的组合矩阵，对于多场景，应覆盖2000+不同的草坪场景。\n每个类别的实例数量、场景组合、拍摄变量都必须达到量化指标。\n需使用不同的相机SoC和相机高度组合拍摄。\n坚决不能出现连续帧作为采集图像的情况，所有相似图像将被视为1张。\n采集具体内容：https://docs.qq.com/doc/DSXJ1WnFVZmZDdG5W?nlc=1\n服务商要求：\n具备同类户外数据采集经验；\n除不可抗拒原因，设备使用率100%；\n样例要求：\n同类户外数据采集项目经验文件（割草机、扫地机等）\n根据需求文档，提供可进行采集草坪、物品明细。\n\n【样例要求】\n1. 同类户外数据采集项目经验文件（割草机、扫地机等）\n2. 根据需求文档，提供可进行采集草坪、物品明细。",
+  "needSample": true,
+  "files": [],
+  "totalCollectNum": "800000",
+  "dimension": "元/张",
+  "projectName": "【麦悦】割草机数据采集",
+  "projectId": "1999",
+  "raw": {
+   "deadline": "2026-11-20 17:22:00",
+   "status_name": "补招中",
+   "status": "9",
+   "recruit_channel_num": "2",
+   "current_channel_num": 54,
+   "apply_channel_num": 0,
+   "cycle": 180,
+   "price_text": "0.00元/元/张",
+   "total_collect_num": "800000",
+   "dimension": "元/张",
+   "is_need_sample": "1",
+   "manager": "niushuaifeng"
+  }
+ },
+ {
+  "id": "2920",
+  "kind": "recruit",
+  "kindName": "垂类招募任务",
+  "title": "血压趋势与姿势联合采集",
+  "url": "https://test.baidu.com/collection/channelRecruit/detail/rId/2920",
+  "deadline": "2026-12-28 19:59:31",
+  "status": "补招中",
+  "recruitCount": "3",
+  "joined": 3,
+  "priceType": "竞价招标",
+  "priceText": "0.00元/430",
+  "cycle": 150,
+  "scope": "优先基地服务商",
+  "summary": "一、项目名称：血压趋势与姿势联合采集\n二、采集人数：430人（结算统计单位）\n开发集\n1. 趋势（ABPM）：220人\n2. 姿势：100人\n测试集\n1. 趋势（ABPM）：210人\n2. 姿势：85人\n三、采集周期：150天\n四、设备数量\n趋势：25套（暂定）\n姿势：10套（暂定）\n五、数据采集与结算逻辑\n1. 开发集部分：趋势类样本共计220例，结算基数0.57；姿势类样本共计100例，结算基",
+  "detail": "一、项目名称：血压趋势与姿势联合采集\n二、采集人数：430人（结算统计单位）\n开发集\n1. 趋势（ABPM）：220人\n2. 姿势：100人\n测试集\n1. 趋势（ABPM）：210人\n2. 姿势：85人\n三、采集周期：150天\n四、设备数量\n趋势：25套（暂定）\n姿势：10套（暂定）\n五、数据采集与结算逻辑\n1. 开发集部分：趋势类样本共计220例，结算基数0.57；姿势类样本共计100例，结算基数1.10。\n2. 测试集部分：姿势类样本共计210例，结算基数0.47；趋势类样本共计85例，结算基数0.79。\n3. 伦理费用：数量为1，结算基数8.42。（仅1家，须于10月7日前取得伦理批件）\n4. 西部地区采集：数量120（暂定），结算基数0.16。\n\n合计样本总量430人；\n结算计算公式：总费用 =（开发集趋势样本数 × 对应基数 + 开发集姿势样本数 × 对应基数 + 测试集姿势样本数 × 对应基数 + 测试集趋势样本数 × 对应基数 + 伦理费用数量 × 对应基数 + 西部地区采集数量 × 对应基数）\n\n供应商履约及结算规则\n1. 结算触发条件：供应商需完成全部承接量的趋势样本，且同步完成不低于承接趋势人数0.5倍的姿势样本，方可触发整体结算；未达到上述条件的，按趋势、姿势均已实际完成的数量进行结算（数值取整）；若最终结算单位计算结果为小数，执行向下取整。\n2. 结算节奏：采用T+2模式，依据当月实际出组人数开展结算；项目执行周期内，仅对同时完成趋势+姿势的人员进行结算，剩余差额部分于项目结项当月一次性结清。\n3. 西部地区采集硬性指标：西部地区采集数量=0.5×中标配额数量（例：中标配额100个，则西部地区需完成50个采集量）。\n4. 西部地区界定：详见附件地图箭头左上角标注区域。\n5. 禁止采集地区：齐齐哈尔、长春、河南新乡、成都、运城、长治、太原、宿州、南阳、重庆、广西，上述地点不得开展样本采集工作。\n\n六、材料样例要求（须完整提供以下全部证明材料）\n1. 本项目涉及保密设备，供应商注册资金不得低于20万元。\n（无需提前提交样例；若中标后核查注册资金不足20万元，将释放对应配额，并追究相应违约责任）\n2. 场地环境条件：各采集场地均需保持环境安静，避免干扰水银听诊检测结果。\n材料至少提供2个采集场地的全景视频，后续实际采集工作必须在申报的该两处场地内开展。\n3. 双人听诊实验相关经历证明：提交带时间、地点水印的双人听诊现场照片，或双人听诊器物料储备证明；实际采集工作须在该对应地点实施。\n4. 硬件资源储备证明材料，需包含以下5项：摄像头、手机、升降桌、医用床、电脑。\n5. 同类项目历史实施经验；近三个月高血压受试者数据库（Excel格式）。\n7. 柯试音使用经验证明：提供脱敏处理后的柯试音原始CSV数据文件。\n\n项目禁止转包分包，一经发现整体不予结算\n项目提交材料与实际采集地点不一致，视为违约，将释放配额\n\n【样例要求】\n按要求提交样例即可",
+  "needSample": true,
+  "files": [
+   {
+    "name": "采集说明.docx",
+    "url": "/files/f_my6r8qn595gpck/%E9%87%87%E9%9B%86%E8%AF%B4%E6%98%8E.docx",
+    "fileId": "f_my6r8qn595gpck",
+    "remoteUrl": "https://bj.bcebos.com/collection-data/upload/20260929005905/004c2c89-b015-4079-b004-13e174d33d1c/采集说明.docx"
+   }
+  ],
+  "totalCollectNum": "430",
+  "dimension": "430",
+  "projectName": "【OPPO】Perseus Aura项目血压数据采集",
+  "projectId": "2039",
+  "raw": {
+   "deadline": "2026-12-28 19:59:31",
+   "status_name": "补招中",
+   "status": "9",
+   "recruit_channel_num": "3",
+   "current_channel_num": 3,
+   "apply_channel_num": 0,
+   "cycle": 150,
+   "price_text": "0.00元/430",
+   "total_collect_num": "430",
+   "dimension": "430",
+   "is_need_sample": "1",
+   "manager": "liaorongrong"
+  }
+ }
 ];
 
 export default BAIDU_SCENES;

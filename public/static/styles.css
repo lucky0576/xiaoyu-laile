@@ -4804,3 +4804,16 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .st-comm-table td.st-comm-note { color: #5b6c82; font-size: 12px; line-height: 1.55; font-weight: 400; padding-left: 12px; }
 .st-comm-table td.rate { font-size: 13px; white-space: nowrap; }
 @media (max-width: 760px) { .st-comm-table { min-width: 660px; } }
+
+
+/* ================= 场景广场：百度场景详情（2026-12-28） ================= */
+.hz-scene-switch { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+.hz-scene-btn { display:flex; flex-direction:column; gap:2px; padding:10px 16px; border-radius:12px; text-decoration:none; background:#f1f5fb; color:#334155; border:1px solid #dbe3ee; min-width:120px; cursor:pointer; }
+.hz-scene-btn.active { background:#0b1f3a; color:#fff; border-color:#0b1f3a; }
+.hz-scene-name { font-size:14px; font-weight:800; }
+.hz-scene-btn i { font-style:normal; font-size:11px; opacity:.85; }
+.hz-sub.hide { display:none; }
+.bd-detail .hz-pre { white-space:pre-wrap; }
+.bd-file { padding:6px 0; border-bottom:1px dashed #e3ebf4; }
+.bd-file a { color:#0b5fd6; font-size:13px; text-decoration:none; }
+.bd-file:last-child { border-bottom:none; }
