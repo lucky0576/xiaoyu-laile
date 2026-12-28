@@ -4849,6 +4849,33 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .bd-img, .bd-doc { display:block; max-width:100%; margin:0 auto; border-radius:10px; }
 .bd-doc { max-height:66vh; object-fit:contain; }
 
+
+/* ================= 百度场景 · 报价表单（2026-12-28） ================= */
+.bdq-wrap { font-size: 13px; }
+.bdq-title { font-size: 16px; font-weight: 800; color: #0b1f3a; }
+.bdq-sub { font-size: 12px; color: #7a8798; margin-top: 3px; }
+.bdq-note { margin-top: 10px; padding: 9px 11px; background: #f5f8fc; border: 1px solid #e1e9f4; border-radius: 10px; font-size: 12px; line-height: 1.75; color: #475569; }
+.bdq-sec { margin-top: 14px; font-weight: 800; color: #0b1f3a; font-size: 13.5px; }
+.bdq-table-wrap { overflow-x: auto; margin-top: 6px; -webkit-overflow-scrolling: touch; }
+.bdq-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 12px; }
+.bdq-table th { background: #0b1f3a; color: #fff; font-weight: 700; text-align: left; padding: 8px 8px; white-space: nowrap; font-size: 11.5px; }
+.bdq-table td { padding: 7px 6px; border-bottom: 1px solid #e3ebf4; vertical-align: middle; }
+.bdq-table td.bdq-dim { font-weight: 700; color: #0b1f3a; }
+.bdq-table td.bdq-dim small { display: block; font-weight: 400; color: #7a8798; font-size: 11px; }
+.bdq-table td.bdq-qty, .bdq-table td.bdq-dev, .bdq-table td.bdq-status { white-space: nowrap; color: #334155; }
+.bdq-table input.bdq-max, .bdq-table input.bdq-price { width: 96px; height: 30px; font-size: 12px; padding: 2px 6px; }
+.bdq-adv { width: 100%; margin-top: 6px; }
+.bdq-upload { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.bdq-file-tip { font-size: 11.5px; color: #7a8798; }
+.bdq-file { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; padding: 5px 9px; background: #f5f8fc; border: 1px solid #e1e9f4; border-radius: 8px; font-size: 12px; }
+.bdq-file-x { border: none; background: none; color: #c0392b; cursor: pointer; font-size: 13px; }
+.bdq-item { padding: 10px 0; border-bottom: 1px dashed #e3ebf4; }
+.bdq-item-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.bdq-item-m { font-size: 11.5px; color: #7a8798; margin-top: 3px; }
+.bdq-item-d { font-size: 12.5px; color: #1f2d40; margin-top: 4px; }
+.bdq-item-st { color: #b37a22; font-weight: 700; margin-left: 4px; }
+.bdq-item-a { font-size: 11.5px; color: #5b6c82; margin-top: 4px; }
+
 /* ==== home.css ==== */
 /* ==========================================================================
    小鱼来了 — 首页（参照移动端 App 首页布局重做）

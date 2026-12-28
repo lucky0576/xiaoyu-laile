@@ -12,7 +12,7 @@
  * 点开一家企业，自动列出它可能能接的需求。
  */
 
-import { service, isLoggedIn } from './api.js';
+import { service, isLoggedIn, api } from './api.js';
 import * as ui from './ui.js';
 
 const CAT_ICON = {
@@ -324,7 +324,6 @@ function openBaiduDetail(id) {
         )
         .join('')}</div>`
     : '';
-  const joinText = isInq ? '立即报名' : '立即报名 / 竞价';
   const content = `
     <div class="hz-detail bd-detail">
       <div class="hz-detail-scene">${ui.esc(b.title || '')}</div>
@@ -348,20 +347,22 @@ function openBaiduDetail(id) {
         ${isInq ? kv('是否需要样例', b.needSample ? '需要' : '不需要') : kv('项目总量', (b.totalCollectNum || '') + ' ' + (b.dimension || ''))}
         ${b.updateTime ? kv('更新时间', b.updateTime) : ''}
       </div>
-      <button class="btn btn-primary btn-block mt12" id="bd-join" type="button" style="font-size:15px">🚀 ${ui.esc(joinText)} · 在小鱼来了登记报名意向</button>
-      <div class="tiny dim center mt6">先在小鱼来了登记（我们会帮你核对报名信息）；登记后再去百度众测正式报名 / 报价</div>
-      <a class="btn btn-outline btn-block mt8" href="${ui.esc(ui.safeUrl(b.url))}" target="_blank" rel="noopener">前往百度众测报名页面 ↗</a>
+      <button class="btn btn-primary btn-block mt12" id="bd-quote-btn" type="button" style="font-size:15px">💰 填写报价 · 最大可完成数量 / 单位报价</button>
+      <div class="tiny dim center mt6">在小鱼来了直接填写报价单（含优势说明与样例上传），管理员审核后给出审核结果</div>
+      <button class="btn btn-outline btn-block mt8" id="bd-my-quotes" type="button">📋 查看我的报价记录</button>
     </div>`;
   ui.openSheet({
     title: isInq ? '百度询价任务详情' : '百度垂类招募任务详情',
     content,
     className: 'sheet-lg',
     onMount(sheet, close) {
-      sheet.querySelector('#bd-join')?.addEventListener('click', () => {
-        const about = `【百度场景报名意向】\n项目：${b.title || ''}\n类型：${b.kindName || ''}（ID ${b.id}）\n${b.deadline ? '截止：' + String(b.deadline).slice(0, 16) + '\n' : ''}${isInq ? '希望参与询价报价' : '希望参与招募竞价'}，请协助对接 / 核对报名信息。`;
-        const q = encodeURIComponent(about);
+      sheet.querySelector('#bd-quote-btn')?.addEventListener('click', () => {
         close && close();
-        window.location.hash = '#/contact-us?topic=consult&about=' + q;
+        openBaiduQuoteForm(b);
+      });
+      sheet.querySelector('#bd-my-quotes')?.addEventListener('click', () => {
+        close && close();
+        openMyBaiduQuotes(b);
       });
       sheet.querySelectorAll('[data-bd-prev]').forEach((a) => {
         a.addEventListener('click', async (e) => {
@@ -438,6 +439,116 @@ async function openBdPreview(url, ext, name, fid) {
     try { ui.hideLoading(); } catch {}
     ui.toast(err.message || '预览失败，可下载查看', 'err');
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* 百度场景 · 报价表单（2026-12-28）：子询价维度 / 最大可完成 / 单位报价 / 优势说明 / 样例上传 */
+/* ------------------------------------------------------------------ */
+function openBaiduQuoteForm(b) {
+  if (!isLoggedIn()) { ui.toast('请先登录后再报价', 'err'); return; }
+  const subs = (b.subs && b.subs.length)
+    ? b.subs
+    : [{ dimension: b.dimension || '整包', quantity: b.totalCollectNum || '', unit: b.dimension || '', deviceReq: '0', needSample: '0' }];
+  const rowsHtml = subs
+    .map((x, idx) => {
+      const qty = String(x.quantity || '') + ' ' + String(x.unit || '');
+      const dev = String(x.deviceReq) === '1' ? '有' : '无';
+      return `<tr data-bd-sub="${idx}">
+        <td class="bdq-dim">${ui.esc(x.dimension || '—')}<small>${ui.esc(qty)}</small></td>
+        <td class="bdq-qty">${ui.esc(qty)}</td>
+        <td class="bdq-dev">${dev}</td>
+        <td><input class="input bdq-max" inputmode="decimal" placeholder="最大可完成数量" data-dim="${idx}"></td>
+        <td><input class="input bdq-price" inputmode="decimal" placeholder="元/${ui.esc(x.unit || '单位')}" data-dim="${idx}"></td>
+        <td class="bdq-status" data-dim="${idx}">待审核</td>
+      </tr>`;
+    })
+    .join('');
+  const content = `
+    <div class="bdq-wrap">
+      <div class="bdq-title">${ui.esc(b.title || '')}</div>
+      <div class="bdq-sub">${ui.esc(b.kindName || '询价任务')} · ID ${ui.esc(b.id)}${b.deadline ? ' · 截止 ' + ui.esc(String(b.deadline).slice(0, 16)) : ''}</div>
+      <div class="bdq-note">【字段说明】<br>（1）根据您当前资源情况，填写<strong>最大可完成数量</strong>（注意单位要与需求保持一致）；<br>（2）请填写<strong>单个需求数量的报价</strong>，其中如果涉及到自行采购设备，请把设备价格平摊至报价中；<br>（3）您可以只针对 1 个或者某几个子询价进行报价。</div>
+      <div class="bdq-sec">细分维度</div>
+      <div class="bdq-table-wrap">
+        <table class="bdq-table">
+          <thead><tr><th>子询价维度</th><th>需求数量</th><th>是否涉及设备</th><th>最大可完成</th><th>单位报价金额（元）</th><th>审核结果</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+      <div class="bdq-sec">优势说明</div>
+      <textarea class="input bdq-adv" rows="4" maxlength="2000" placeholder="您可以填写您的过往项目经历，证明您有此资源采集能力"></textarea>
+      <div class="bdq-sec">本次报价样例</div>
+      <div class="bdq-upload">
+        <input type="file" id="bdq-file" accept=".zip,.rar" style="display:none">
+        <button class="btn btn-sm btn-outline" type="button" id="bdq-file-btn">＋ 点击上传</button>
+        <span class="bdq-file-tip">样例请压缩为 rar/zip 格式，不加密</span>
+      </div>
+      <div class="bdq-file-list" id="bdq-file-list"></div>
+      <button class="btn btn-primary btn-block mt12" id="bdq-submit" type="button">提交报价</button>
+      <div class="tiny dim center mt6">提交后进入「待审核」，管理员审核后这里会显示审核结果（通过 / 未通过）</div>
+    </div>`;
+  ui.openSheet({
+    title: '💰 百度场景 · 填写报价',
+    content,
+    className: 'sheet-lg',
+    onMount(sheet, close) {
+      const files = [];
+      const renderFiles = () => {
+        const box = sheet.querySelector('#bdq-file-list');
+        if (!box) return;
+        box.innerHTML = files.length
+          ? files.map((f, i) => `<div class="bdq-file"><span>📎 ${ui.esc(f.name)}</span><button type="button" class="bdq-file-x" data-i="${i}">✕</button></div>`).join('')
+          : '';
+        box.querySelectorAll('.bdq-file-x').forEach((btn) => btn.addEventListener('click', () => { files.splice(Number(btn.dataset.i), 1); renderFiles(); }));
+      };
+      const fileInput = sheet.querySelector('#bdq-file');
+      sheet.querySelector('#bdq-file-btn')?.addEventListener('click', () => fileInput?.click());
+      fileInput?.addEventListener('change', async () => {
+        for (const f of Array.from(fileInput.files || [])) {
+          if (!/\.(zip|rar)$/i.test(f.name)) { ui.toast('样例请压缩为 rar/zip 格式', 'err'); continue; }
+          if (f.size > 100 * 1024 * 1024) { ui.toast('样例文件请不要超过 100MB', 'err'); continue; }
+          try {
+            ui.showLoading('上传样例中…');
+            const r = await api.uploadFile(f);
+            ui.hideLoading();
+            const rec = ((r && r.files) || [])[0] || {};
+            files.push({ id: rec.id || '', url: rec.url || '', name: rec.name || f.name, size: f.size });
+            renderFiles();
+            ui.toast('样例已上传', 'ok');
+          } catch (e) { ui.hideLoading(); ui.toast(e.message || '上传失败', 'err'); }
+        }
+        fileInput.value = '';
+      });
+      sheet.querySelector('#bdq-submit')?.addEventListener('click', async () => {
+        const dims = subs.map((x, idx) => {
+          const mx = sheet.querySelector(`.bdq-max[data-dim="${idx}"]`)?.value?.trim() || '';
+          const pr = sheet.querySelector(`.bdq-price[data-dim="${idx}"]`)?.value?.trim() || '';
+          return { dimension: x.dimension || '', quantity: String(x.quantity || ''), unit: String(x.unit || ''), deviceReq: String(x.deviceReq || '0'), maxComplete: mx, unitPrice: pr, status: 'pending' };
+        });
+        if (!dims.some((d) => d.maxComplete || d.unitPrice)) return ui.toast('请至少填写一个子询价维度的最大可完成数量与单位报价', 'err');
+        const advantage = sheet.querySelector('.bdq-adv')?.value?.trim() || '';
+        const btn = sheet.querySelector('#bdq-submit');
+        btn.disabled = true; btn.textContent = '提交中…';
+        try {
+          await service.hangzhouBaiduQuote({ inquiryId: b.id, inquiryTitle: b.title || '', dims, advantage, sampleFiles: files });
+          ui.toast('报价已提交，等待管理员审核', 'ok');
+          close && close();
+        } catch (e) { btn.disabled = false; btn.textContent = '提交报价'; ui.toast(e.message || '提交失败', 'err'); }
+      });
+    },
+  });
+}
+
+async function openMyBaiduQuotes(b) {
+  if (!isLoggedIn()) { ui.toast('请先登录', 'err'); return; }
+  let items = [];
+  try { const r = await service.hangzhouMyBaiduQuotes(); items = r?.items || []; } catch (e) { ui.toast(e.message || '加载失败', 'err'); return; }
+  const list = items.filter((q) => !b || String(q.inquiryId) === String(b.id));
+  const stCls = { pending: 'warn', approved: 'ok', rejected: 'bad' };
+  const html = list.length
+    ? list.map((q) => `<div class="bdq-item"><div class="bdq-item-h"><b>${ui.esc(q.inquiryTitle || '询价任务 ' + q.inquiryId)}</b><span class="badge ${stCls[q.status] || 'gray'}">${ui.esc(q.statusText || '待审核')}</span></div><div class="bdq-item-m">ID ${ui.esc(q.inquiryId)} · ${ui.esc(String(q.createdAt || '').slice(0, 16).replace('T', ' '))}${q.reason ? ' · 审核意见：' + ui.esc(q.reason) : ''}</div>${(q.dims || []).map((d) => `<div class="bdq-item-d">${ui.esc(d.dimension || '')}：最大可完成 ${ui.esc(d.maxComplete || '—')}，单位报价 ${ui.esc(d.unitPrice || '—')} 元 <span class="bdq-item-st">${ui.esc(d.statusText || '待审核')}</span></div>`).join('')}${q.advantage ? `<div class="bdq-item-a">优势说明：${ui.esc(q.advantage.slice(0, 120))}</div>` : ''}</div>`).join('')
+    : '<div class="empty">还没有报价记录</div>';
+  ui.openSheet({ title: '📋 我的报价记录', content: `<div class="bdq-wrap">${html}</div>`, className: 'sheet-lg' });
 }
 
 /* ------------------------------------------------------------------ */

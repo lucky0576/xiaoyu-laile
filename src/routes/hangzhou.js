@@ -231,7 +231,42 @@ export default function registerHangzhouRoutes(app) {
     return data(res, { removed });
   });
 
-  /* ---------------- 管理端 ---------------- */
+    /* ---------------- 百度场景 · 报价（2026-12-28） ---------------- */
+  app.post('/api/hangzhou/baidu-quote', (req, res) => {
+    const user = mustAuth(req);
+    try {
+      const rec = hzSvc.submitBaiduQuote(user, req.body || {});
+      return data(res, { quote: rec }, 201);
+    } catch (err) {
+      return fail(res, err.message || '提交失败', err.status || 400, 'baidu_quote_failed');
+    }
+  });
+
+  app.get('/api/hangzhou/baidu-quote/mine', (req, res) => {
+    const user = mustAuth(req);
+    const items = hzSvc.listMyBaiduQuotes(user.id);
+    return data(res, { items, total: items.length });
+  });
+
+  app.get('/api/admin/hangzhou/baidu-quotes', (req, res) => {
+    const user = mustAuth(req);
+    if (!user.isAdmin) return fail(res, '需要管理员权限', 403, 'forbidden');
+    const items = hzSvc.listAllBaiduQuotes({ status: String(req.query.status || ''), inquiryId: String(req.query.inquiryId || '') });
+    return data(res, { items, total: items.length });
+  });
+
+  app.post('/api/admin/hangzhou/baidu-quotes/:id/review', (req, res) => {
+    const user = mustAuth(req);
+    if (!user.isAdmin) return fail(res, '需要管理员权限', 403, 'forbidden');
+    try {
+      const rec = hzSvc.reviewBaiduQuote(user, req.params.id, { status: String(req.body?.status || 'approved'), reason: String(req.body?.reason || '') });
+      return data(res, { quote: rec });
+    } catch (err) {
+      return fail(res, err.message || '操作失败', err.status || 400, 'baidu_quote_review_failed');
+    }
+  });
+
+/* ---------------- 管理端 ---------------- */
   app.get('/api/admin/hangzhou/intents', (req, res) => {
     mustAdmin(req);
     const items = hzSvc.listAllIntents({

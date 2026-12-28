@@ -685,6 +685,71 @@ export function setIntentStatus(id, status) {
   return intents().update(id, { status });
 }
 
+
+/* ------------------------------------------------------------------ */
+/* 百度场景 · 报价（2026-12-28 新增）                                     */
+/* ------------------------------------------------------------------ */
+const baiduQuotesCol = () => db.collection('baidu_quotes');
+const QUOTE_STATUS = { pending: '待审核', approved: '通过', rejected: '未通过' };
+
+/** 提交一条报价：inquiryId + 维度明细 + 优势说明 + 样例文件 */
+export function submitBaiduQuote(user, body = {}) {
+  const inquiryId = String(body.inquiryId || '').trim().slice(0, 20);
+  if (!inquiryId) { const e = new Error('缺少询价任务 ID'); e.status = 400; throw e; }
+  const dims = Array.isArray(body.dims) ? body.dims : [];
+  if (!dims.length) { const e = new Error('请至少填写一个子询价维度的报价'); e.status = 400; throw e; }
+  const cleanDims = dims.map((d) => ({
+    dimension: String(d.dimension || '').slice(0, 40),
+    quantity: String(d.quantity || '').slice(0, 40),
+    unit: String(d.unit || '').slice(0, 20),
+    deviceReq: String(d.deviceReq || '').slice(0, 4),
+    maxComplete: String(d.maxComplete || '').slice(0, 40),
+    unitPrice: String(d.unitPrice || '').slice(0, 40),
+    unit: String(d.unit || '').slice(0, 20),
+    status: 'pending',
+    statusText: '待审核',
+  }));
+  const anyFilled = cleanDims.some((d) => String(d.maxComplete || '').trim() || String(d.unitPrice || '').trim());
+  if (!anyFilled) { const e = new Error('请填写最大可完成数量与单位报价金额'); e.status = 400; throw e; }
+  const rec = baiduQuotesCol().insert({
+    id: newId('bq'),
+    userId: user.id,
+    userName: user.nickname || '',
+    inquiryId,
+    inquiryTitle: String(body.inquiryTitle || '').slice(0, 120),
+    dims: cleanDims,
+    advantage: String(body.advantage || '').slice(0, 2000),
+    sampleFiles: Array.isArray(body.sampleFiles) ? body.sampleFiles.slice(0, 5).map((f) => ({ id: String(f.id || ''), url: String(f.url || ''), name: String(f.name || '').slice(0, 120), size: Number(f.size) || 0 })) : [],
+    status: 'pending',
+    statusText: '待审核',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+  return rec;
+}
+
+export function listMyBaiduQuotes(userId) {
+  return baiduQuotesCol().where('userId', userId).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+export function listAllBaiduQuotes({ status = '', inquiryId = '' } = {}) {
+  let rows = baiduQuotesCol().all();
+  if (status) rows = rows.filter((x) => x.status === status);
+  if (inquiryId) rows = rows.filter((x) => String(x.inquiryId) === String(inquiryId));
+  rows.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return rows.slice(0, 200);
+}
+
+export function reviewBaiduQuote(admin, id, { status = 'approved', reason = '' } = {}) {
+  const rec = baiduQuotesCol().get(id);
+  if (!rec) { const e = new Error('报价记录不存在'); e.status = 404; throw e; }
+  const next = status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'pending';
+  return baiduQuotesCol().update(id, {
+    status: next, statusText: QUOTE_STATUS[next] || '待审核',
+    reason: String(reason || '').slice(0, 300), reviewedAt: new Date().toISOString(), reviewerId: admin.id,
+  });
+}
+
 export default {
   HZ_CATEGORIES,
   HZ_CONTACT,
@@ -712,4 +777,8 @@ export default {
   listMyIntents,
   listAllIntents,
   setIntentStatus,
+  submitBaiduQuote,
+  listMyBaiduQuotes,
+  listAllBaiduQuotes,
+  reviewBaiduQuote,
 };
