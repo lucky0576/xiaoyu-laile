@@ -101,7 +101,8 @@ function normListing(it, i) {
   const end = ts(it.bidding_end_time || it.signup_end_time || it.notice_begin_time);
   const status = String(it.project_status || '');
   const archived = ARCHIVED_STATUS.has(status) || (end && end < Date.now() && !ACTIVE_STATUS.has(status));
-  const isOnline = it.type === 'SELF' || it.type === 'AUTO' || it.type === 'LISTING';
+  const expired = end && end < Date.now();
+  const statusText = archived ? '已结束' : (expired ? '已截止' : (status === 'SIGNUP' ? '报名中' : (status === 'UNDERWAY' ? '挂牌中' : status || '进行中')));
   return {
     id: `zj-l-${it.id}`,
     kind: 'listing',
@@ -110,7 +111,7 @@ function normListing(it, i) {
     projectNo: String(it.project_no || ''),
     org: String(it.owner || ''),
     count: Number(it.count) || (Array.isArray(it.subsidiaryAchievements) ? it.subsidiaryAchievements.length : 0),
-    statusText: archived ? '已结束' : (status === 'SIGNUP' ? '报名中' : (status === 'UNDERWAY' ? '挂牌中' : status || '进行中')),
+    statusText,
     publishedAt: begin ? new Date(begin).toISOString() : '',
     deadlineAt: end ? new Date(end).toISOString() : '',
     archived,
@@ -126,6 +127,8 @@ function normAuction(it, i) {
   const status = String(it.project_status || '');
   const archived = ARCHIVED_STATUS.has(status) || (end && end < Date.now() && !ACTIVE_STATUS.has(status));
   const online = it.auction_type === 'ONLINE';
+  const expired = end && end < Date.now();
+  const statusText = archived ? '已结束' : (expired ? '已截止' : '竞拍中');
   return {
     id: `zj-a-${it.id}`,
     kind: 'auction',
@@ -134,7 +137,7 @@ function normAuction(it, i) {
     projectNo: String(it.project_no || ''),
     org: String(it.owner || it.undertaker || ''),
     count: Number(it.count) || (Array.isArray(it.subsidiaryAchievements) ? it.subsidiaryAchievements.length : 0),
-    statusText: archived ? '已结束' : '竞拍中',
+    statusText,
     publishedAt: begin ? new Date(begin).toISOString() : '',
     deadlineAt: end ? new Date(end).toISOString() : '',
     auctionType: online ? 'online' : 'offline',

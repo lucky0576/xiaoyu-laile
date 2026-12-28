@@ -1505,14 +1505,14 @@ const zjMap = (m, v) => String(v || '').split(',').map((x) => m[x.trim()] || '')
 
 function zjBadge(it) {
   if (it.kind === 'listing' || it.kind === 'auction') {
-    const active = !it.archived;
+    const active = !it.archived && it.statusText !== '已截止';
     return `<span class="zj-badge ${active ? 'on' : 'off'}">${ui.esc(it.statusText || (active ? '进行中' : '已结束'))}</span>`;
   }
   if (it.kind === 'achievement') {
     const ptxt = it.priceText || (it.pricingType === 'negotiable' ? '面议' : '');
     return `<span class="zj-badge price">${ui.esc(ptxt || '成果转让')}</span>`;
   }
-  return `<span class="zj-badge demand">${ui.esc(zjMap(ZJ_COOP, (it.cooperationType || []).join(',')) || '技术需求')}</span>`;
+  return `<span class="zj-badge demand">技术需求</span>`;
 }
 
 function zjMeta(it) {
@@ -1532,6 +1532,8 @@ function zjMeta(it) {
     const d = ui.fmtDate(it.publishedAt); if (d) rows.push(`📅 ${d}`);
   } else if (it.kind === 'demand') {
     if (it.serial) rows.push(`🔖 ${ui.esc(it.serial)}`);
+    const cp = zjMap(ZJ_COOP, (it.cooperationType || []).join(','));
+    if (cp && cp !== '其他') rows.push(`🤝 ${ui.esc(cp)}`);
     const f = zjMap(ZJ_FIELD, it.technosphere); if (f) rows.push(`🏷 ${ui.esc(f)}`);
     if (it.pricingType) rows.push(`💰 ${ZJ_PRICING[it.pricingType] || ui.esc(it.pricingType)}`);
     const s = ui.fmtDate(it.startAt); const e = ui.fmtDate(it.endAt);

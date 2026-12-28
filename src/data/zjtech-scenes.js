@@ -4,11 +4,11 @@
  * 由 src/services/zjtech.js 的 crawlAll() 自动抓取生成，请勿手工编辑。
  * 数据来源：https://51jishu.org.cn/transact （公开接口，免登录）
  * 包含：挂牌交易 listing / 竞价拍卖 auction / 成果大厅 achievement / 需求大厅 demand
- * 抓取时间：2026-12-28T05:08:07.257Z
+ * 抓取时间：2026-12-28T05:12:27.402Z
  * 各类条数：listing 1453 · auction 91 · achievement 100 · demand 100
  */
 export const ZJTECH_SNAPSHOT = {
- "capturedAt": "2026-12-28T05:08:07.257Z",
+ "capturedAt": "2026-12-28T05:12:27.402Z",
  "sourceName": "浙江网上技术市场",
  "sourceUrl": "https://51jishu.org.cn/transact",
  "totals": {
@@ -38,7 +38,7 @@ export const ZJTECH_SNAPSHOT = {
     "projectNo": "GP20260827001",
     "org": "杭州电子科技大学",
     "count": 1,
-    "statusText": "挂牌中",
+    "statusText": "已截止",
     "publishedAt": "2026-08-27T08:09:10.729Z",
     "deadlineAt": "2026-09-12T03:00:00.000Z",
     "archived": false,
@@ -86,7 +86,7 @@ export const ZJTECH_SNAPSHOT = {
     "projectNo": "GP20261223007",
     "org": "杭州电子科技大学信息工程学院",
     "count": 1,
-    "statusText": "报名中",
+    "statusText": "已截止",
     "publishedAt": "2026-12-23T03:45:32.409Z",
     "deadlineAt": "2026-12-23T03:12:11.000Z",
     "archived": false,
@@ -310,7 +310,7 @@ export const ZJTECH_SNAPSHOT = {
     "projectNo": "GP20261124002",
     "org": "杭州电子科技大学",
     "count": 1,
-    "statusText": "报名中",
+    "statusText": "已截止",
     "publishedAt": "",
     "deadlineAt": "2026-12-10T03:00:00.000Z",
     "archived": false,
