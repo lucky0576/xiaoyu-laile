@@ -6,7 +6,7 @@
 
 export const BAIDU_SCENES_CAPTURED_AT = '2026-12-28 11:55';
 export const BAIDU_SCENES_SOURCE_URL = 'https://test.baidu.com/collection/channel/square';
-export const BAIDU_SCENES_SOURCE_NAME = '百度众测 · 采集渠道项目广场';
+export const BAIDU_SCENES_SOURCE_NAME = '采集渠道项目广场';
 
 export const BAIDU_SCENES = [
  {

@@ -41,7 +41,7 @@ export async function renderHangzhou(ctx, query = {}) {
   const caps = capRes.items || [];
   const baidu = baiduRes.items || [];
   const baiduCapturedAt = baiduRes.capturedAt || '';
-  const baiduSourceName = baiduRes.sourceName || '百度众测 · 采集渠道项目广场';
+  const baiduSourceName = '采集渠道项目广场';
   const baiduSourceUrl = baiduRes.sourceUrl || '';
   const cats = meta.categories || [];
   const stats = meta.stats || {};
@@ -68,7 +68,7 @@ export async function renderHangzhou(ctx, query = {}) {
       <div class="hz-hero-badge">🤖 场景供需 · 机会对接</div>
       <h1 class="hz-hero-t">场景机会，直接对上</h1>
       <div class="hz-hero-d">
-        两大类场景：<b>百度场景</b>（百度众测 · 采集渠道项目广场的公开询价 / 垂直招募任务）与
+        两大类场景：<b>百度场景</b>（采集渠道项目广场的公开询价 / 垂直招募任务）与
         <b>杭州场景</b>（杭州「AI+X」首批场景需求 + 企业能力）。
       </div>
       <div class="hz-scene-switch" id="hz-scene-switch">
@@ -100,7 +100,7 @@ export async function renderHangzhou(ctx, query = {}) {
 
     <div class="hz-foot">
       <span id="hz-foot-hz" class="${scene === 'hangzhou' ? '' : 'hide'}">数据来自杭州市 AI+X 首批场景供需清单（官方征集），点开任意一条可查看详情、匹配对方、提交对接意向。</span>
-      <span id="hz-foot-bd" class="${scene === 'baidu' ? '' : 'hide'}" style="font-size:11.5px">🌐 百度场景为百度众测「采集渠道项目广场」公开任务快照（${ui.esc(baiduCapturedAt)} 抓取），仅供参考，请以百度众测原页面为准；点击卡片前往百度查看详情（需登录百度众测渠道账号）。来源：${ui.esc(baiduSourceUrl)}</span>
+      <span id="hz-foot-bd" class="${scene === 'baidu' ? '' : 'hide'}" style="font-size:11.5px">🌐 百度场景为「采集渠道项目广场」公开任务快照（${ui.esc(baiduCapturedAt)} 抓取），仅供参考，请以原页面为准。来源：${ui.esc(baiduSourceUrl)}</span>
     </div>
   </div>`;
 
@@ -207,7 +207,7 @@ export async function renderHangzhou(ctx, query = {}) {
                   </div>
                   ${b.summary ? `<div class="hz-card-sum">${ui.esc(b.summary)}</div>` : ''}
                   <div class="hz-card-meta">
-                    <span class="hz-mode">${isInq ? '📥 百度众测 · 公开询价' : '🏷 渠道范围：' + ui.esc(b.scope || '—')}</span>
+                    <span class="hz-mode">${isInq ? '📥 公开询价' : '🏷 渠道范围：' + ui.esc(b.scope || '—')}</span>
                     <span class="hz-more">查看详情 ›</span>
                   </div>
                 </div>`;
@@ -327,7 +327,7 @@ function openBaiduDetail(id) {
   const content = `
     <div class="hz-detail bd-detail">
       <div class="hz-detail-scene">${ui.esc(b.title || '')}</div>
-      <div class="hz-detail-org">${ui.esc(b.kindName || '')} · ID ${ui.esc(b.id)} · ${ui.esc(b.sourceName || '百度众测 · 采集渠道项目广场')}</div>
+      <div class="hz-detail-org">${ui.esc(b.kindName || '')} · ID ${ui.esc(b.id)}</div>
       <div class="hz-card-tags mt8">
         <span class="hz-tag">${ui.esc(b.status || '')}</span>
         ${b.deadline ? `<span class="hz-tag">⏰ ${isInq ? '报价截止' : '截止'} ${ui.esc(String(b.deadline).slice(0, 16))}</span>` : ''}
