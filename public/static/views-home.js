@@ -1484,6 +1484,226 @@ export async function renderBroadcast(ctx, params) {
   };
 }
 
+/* ================================================================== */
+/* 浙江网上技术市场（51jishu.org.cn/transact）· 交易大厅快照展示         */
+/* ================================================================== */
+const ZJ_MATURITY = { small: '小试', pilot: '中试', production: '产业化', demo: '样机', development: '研发阶段' };
+const ZJ_TRANSFER = {
+  patent_transfer: '专利转让', ordinary: '普通许可', exclusive: '独占许可',
+  apply_transfer: '申请权转让', exclude: '排他许可', free: '无偿转让',
+};
+const ZJ_FIELD = {
+  electronic_information: '电子信息', modern_agriculture: '现代农业',
+  biomedicine_medical_devices: '生物医药与医疗器械', advanced_manufacturing: '高端装备制造',
+  materials: '新材料', environmental_protection: '节能环保', new_energy_conservation: '新能源与节能',
+  modern_transportation: '现代交通', medical_devices: '医疗器械', biologics: '生物制品',
+  high_equipment_manufacturing: '高端装备制造', agriculture_health: '农业与大健康',
+};
+const ZJ_COOP = { other: '其他', 'tech-development': '技术开发' };
+const ZJ_PRICING = { definite: '一口价', negotiable: '面议', range: '区间价' };
+const zjMap = (m, v) => String(v || '').split(',').map((x) => m[x.trim()] || '').filter(Boolean).join(' / ');
+
+function zjBadge(it) {
+  if (it.kind === 'listing' || it.kind === 'auction') {
+    const active = !it.archived;
+    return `<span class="zj-badge ${active ? 'on' : 'off'}">${ui.esc(it.statusText || (active ? '进行中' : '已结束'))}</span>`;
+  }
+  if (it.kind === 'achievement') {
+    const ptxt = it.priceText || (it.pricingType === 'negotiable' ? '面议' : '');
+    return `<span class="zj-badge price">${ui.esc(ptxt || '成果转让')}</span>`;
+  }
+  return `<span class="zj-badge demand">${ui.esc(zjMap(ZJ_COOP, (it.cooperationType || []).join(',')) || '技术需求')}</span>`;
+}
+
+function zjMeta(it) {
+  const rows = [];
+  if (it.kind === 'listing' || it.kind === 'auction') {
+    if (it.org) rows.push(`🏢 ${ui.esc(it.org)}`);
+    if (it.projectNo) rows.push(`🔖 ${ui.esc(it.projectNo)}`);
+    if (it.count) rows.push(`📦 ${Number(it.count)} 项成果`);
+    const b = ui.fmtDate(it.publishedAt); const e = ui.fmtDate(it.deadlineAt);
+    if (b || e) rows.push(`📅 ${b || '—'} 至 ${e || '—'}`);
+  } else if (it.kind === 'achievement') {
+    if (it.owner) rows.push(`🏢 ${ui.esc(it.owner)}`);
+    if (it.serial) rows.push(`🔖 ${ui.esc(it.serial)}`);
+    const f = zjMap(ZJ_FIELD, it.technosphere); if (f) rows.push(`🏷 ${ui.esc(f)}`);
+    const m = ZJ_MATURITY[it.maturity]; if (m) rows.push(`🔬 ${m}`);
+    const tr = zjMap(ZJ_TRANSFER, it.transferMode); if (tr) rows.push(`🔁 ${ui.esc(tr)}`);
+    const d = ui.fmtDate(it.publishedAt); if (d) rows.push(`📅 ${d}`);
+  } else if (it.kind === 'demand') {
+    if (it.serial) rows.push(`🔖 ${ui.esc(it.serial)}`);
+    const f = zjMap(ZJ_FIELD, it.technosphere); if (f) rows.push(`🏷 ${ui.esc(f)}`);
+    if (it.pricingType) rows.push(`💰 ${ZJ_PRICING[it.pricingType] || ui.esc(it.pricingType)}`);
+    const s = ui.fmtDate(it.startAt); const e = ui.fmtDate(it.endAt);
+    if (s || e) rows.push(`📅 ${s || '—'} 至 ${e || '—'}`);
+  }
+  return rows.join('<span class="zj-dot">·</span>');
+}
+
+function zjCardHtml(it) {
+  const typeLabel = it.kind === 'listing' ? (it.kindName || '挂牌交易') : it.kind === 'auction' ? (it.kindName || '竞价拍卖') : (it.kindName || '');
+  return `<div class="zj-card" data-zjid="${ui.esc(it.id)}">
+    <div class="zj-card-top">
+      <span class="zj-kind">${ui.esc(typeLabel)}</span>
+      ${zjBadge(it)}
+    </div>
+    <div class="zj-card-title">${ui.esc(it.title || '')}</div>
+    <div class="zj-card-meta">${zjMeta(it)}</div>
+  </div>`;
+}
+
+function openZjDetail(it) {
+  const rows = [];
+  const add = (k, v) => { if (v) rows.push(`<div class="zj-dt-row"><span>${k}</span><b>${ui.esc(v)}</b></div>`); };
+  add('发布机构', it.org || it.owner || '');
+  if (it.projectNo) add('项目编号', it.projectNo);
+  if (it.serial) add('编号', it.serial);
+  if (it.kind === 'listing' || it.kind === 'auction') {
+    add('项目类型', it.kindName || '');
+    add('当前状态', it.statusText || '');
+    add('成果数量', it.count ? `${it.count} 项` : '');
+    add('公告时间', ui.fmtDate(it.publishedAt, true));
+    add('截止时间', ui.fmtDate(it.deadlineAt, true));
+  } else if (it.kind === 'achievement') {
+    add('价格', it.priceText || (it.pricingType === 'negotiable' ? '面议' : ''));
+    add('技术领域', zjMap(ZJ_FIELD, it.technosphere));
+    add('成熟度', ZJ_MATURITY[it.maturity] || '');
+    add('转化方式', zjMap(ZJ_TRANSFER, it.transferMode));
+    add('专利数量', it.patent ? `${it.patent} 项` : '');
+    add('发布时间', ui.fmtDate(it.publishedAt, true));
+  } else if (it.kind === 'demand') {
+    add('合作模式', zjMap(ZJ_COOP, (it.cooperationType || []).join(',')));
+    add('价格方式', ZJ_PRICING[it.pricingType] || it.pricingType || '');
+    add('技术领域', zjMap(ZJ_FIELD, it.technosphere));
+    add('报名起止', `${ui.fmtDate(it.startAt) || '—'} 至 ${ui.fmtDate(it.endAt) || '—'}`);
+    add('发布单位', it.anonymous ? '匿名发布（登录后可见）' : (it.owner || ''));
+  }
+  const safe = ui.safeUrl(it.url);
+  ui.openSheet({
+    title: it.title || '详情',
+    content: `<div class="zj-detail">
+      <div class="zj-dt-tags"><span class="zj-kind">${ui.esc(it.kindName || '')}</span> ${zjBadge(it)}</div>
+      <div class="zj-dt-rows">${rows.join('')}</div>
+      <div class="zj-dt-tip">以上为浙江网上技术市场公开信息快照字段；完整公告、成果清单与报名请前往原页面查看。</div>
+      <a class="btn btn-primary btn-block mt12" href="${ui.esc(safe)}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">前往浙江网上技术市场查看原页面 ↗</a>
+    </div>`,
+  });
+}
+
+function initZjtech(root) {
+  const box = root.querySelector('#zjtech');
+  if (!box) return;
+  const tabsEl = box.querySelector('#zjtech-tabs');
+  const listEl = box.querySelector('#zjtech-list');
+  const moreEl = box.querySelector('#zjtech-more');
+  const qEl = box.querySelector('#zjtech-q');
+  const chipsEl = box.querySelector('#zjtech-chips');
+  const atEl = box.querySelector('#zjtech-at');
+  const state = { kind: 'listing', page: 1, q: '', archived: 0, total: 0, pages: 1, loading: false, items: [] };
+  let counts = {};
+  let totals = {};
+  let active = {};
+  const LIMIT = 12;
+
+  const updateTabCounts = () => {
+    tabsEl.querySelectorAll('[data-zjk]').forEach((b) => {
+      const k = b.dataset.zjk;
+      const n = k === 'achievement' || k === 'demand' ? totals[k] : counts[k];
+      const el = b.querySelector('i');
+      if (el && n !== undefined) el.textContent = n >= 10000 ? `${(n / 10000).toFixed(1)} 万` : String(n);
+    });
+  };
+  const renderChips = () => {
+    if (state.kind === 'listing') {
+      chipsEl.innerHTML = `<button type="button" class="zj-chip ${!state.archived && !state.q ? 'active' : ''}" data-zja="0">正在挂牌 ${active.listing !== undefined ? active.listing : '…'}</button>
+        <button type="button" class="zj-chip ${state.archived || state.q ? 'active' : ''}" data-zja="1">全部挂牌 ${counts.listing !== undefined ? counts.listing : '…'}</button>`;
+    } else if (state.kind === 'auction') {
+      chipsEl.innerHTML = `<span class="zj-chip-tip">共 ${counts.auction !== undefined ? counts.auction : '…'} 场竞价拍卖（当前均已结束，按公告时间倒序）</span>`;
+    } else if (state.kind === 'achievement') {
+      chipsEl.innerHTML = `<span class="zj-chip-tip">官方共 ${Number(totals.achievement || 0).toLocaleString()} 条成果 · 这里展示最新 ${counts.achievement || 0} 条</span>`;
+    } else {
+      chipsEl.innerHTML = `<span class="zj-chip-tip">官方共 ${Number(totals.demand || 0).toLocaleString()} 条需求 · 这里展示最新 ${counts.demand || 0} 条</span>`;
+    }
+  };
+  const renderMore = () => {
+    if (state.page < state.pages) {
+      moreEl.innerHTML = `<button class="btn btn-outline btn-block" type="button" id="zjtech-more-btn">加载更多（已显示 ${state.items.length} / ${state.total} 条）</button>`;
+    } else if (state.total > 0) {
+      moreEl.innerHTML = `<div class="zj-load-fin">已显示全部 ${state.total} 条</div>`;
+    } else {
+      moreEl.innerHTML = '';
+    }
+  };
+  const load = async (reset) => {
+    if (state.loading) return;
+    state.loading = true;
+    if (reset) state.page = 1;
+    const params = { kind: state.kind, page: state.page, pageSize: LIMIT };
+    if (state.q) params.q = state.q;
+    if (state.kind === 'listing' && (state.archived || state.q)) params.archived = '1';
+    if (reset) moreEl.innerHTML = '';
+    try {
+      const r = await service.zjtechTransact(params);
+      const items = r.items || [];
+      if (reset) { listEl.innerHTML = ''; state.items = []; }
+      state.items = state.items.concat(items);
+      listEl.insertAdjacentHTML('beforeend', items.map(zjCardHtml).join('') || (state.items.length ? '' : ui.emptyState('🗂', state.q ? '没有找到匹配的记录，换个关键词试试' : '暂无公开数据')));
+      state.page = r.page || state.page;
+      state.pages = r.pages || 1;
+      state.total = r.total || 0;
+      if (r.counts) counts = r.counts;
+      if (r.totals) totals = r.totals;
+      if (r.active) active = r.active;
+      if (atEl && r.capturedAt) atEl.textContent = ui.fmtDate(r.capturedAt, true);
+      updateTabCounts();
+      renderChips();
+      renderMore();
+    } catch (err) {
+      listEl.insertAdjacentHTML('beforeend', `<div class="zj-load-err">加载失败：${ui.esc(err.message || '网络错误')}<button class="btn btn-sm" type="button" id="zjtech-retry" style="margin-left:8px">重试</button></div>`);
+    } finally {
+      state.loading = false;
+    }
+  };
+
+  tabsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-zjk]');
+    if (!b || b.dataset.zjk === state.kind) return;
+    state.kind = b.dataset.zjk;
+    state.archived = 0;
+    state.q = '';
+    if (qEl) qEl.value = '';
+    tabsEl.querySelectorAll('[data-zjk]').forEach((x) => x.classList.toggle('active', x === b));
+    if (chipsEl) chipsEl.innerHTML = '';
+    load(true);
+  });
+  chipsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-zja]');
+    if (!b) return;
+    state.archived = Number(b.dataset.zja);
+    state.q = '';
+    if (qEl) qEl.value = '';
+    load(true);
+  });
+  moreEl.addEventListener('click', (e) => {
+    if (e.target.closest('#zjtech-more-btn')) { state.page++; load(false); }
+    if (e.target.closest('#zjtech-retry')) load(true);
+  });
+  listEl.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-zjid]');
+    if (!c) return;
+    const it = state.items.find((x) => x.id === c.dataset.zjid);
+    if (it) openZjDetail(it);
+  });
+  const doSearch = () => {
+    state.q = (qEl.value || '').trim();
+    state.archived = state.q ? 1 : 0;
+    load(true);
+  };
+  box.querySelector('#zjtech-search')?.addEventListener('click', doSearch);
+  qEl?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
+  load(true);
+}
+
 export async function renderList(ctx, params) {
   const category = params.category || 'project';
   const query = {
@@ -1572,6 +1792,26 @@ export async function renderList(ctx, params) {
           <div class="tech-hall-tips">
             <span>💡 交易流程：挂牌发布 → AI 匹配对口方 → 在线留言/对接 → 线下尽调签约 → 平台备案</span>
           </div>
+        </div>
+        <div class="zjtech" id="zjtech">
+          <div class="zjtech-head">
+            <div class="zjtech-title">🏛 浙江网上技术市场 · 交易大厅</div>
+            <div class="zjtech-sub">同步自 <a href="https://51jishu.org.cn/transact" target="_blank" rel="noopener">51jishu.org.cn/transact</a> · 公开挂牌 / 竞价拍卖 / 成果 / 需求（抓取于 <span id="zjtech-at">…</span>）</div>
+          </div>
+          <div class="zjtech-tabs" id="zjtech-tabs">
+            <button class="zjtech-tab active" data-zjk="listing" type="button">挂牌交易 <i>…</i></button>
+            <button class="zjtech-tab" data-zjk="auction" type="button">竞价拍卖 <i>…</i></button>
+            <button class="zjtech-tab" data-zjk="achievement" type="button">成果大厅 <i>…</i></button>
+            <button class="zjtech-tab" data-zjk="demand" type="button">需求大厅 <i>…</i></button>
+          </div>
+          <div class="zjtech-bar">
+            <input class="input zjtech-q" id="zjtech-q" placeholder="搜索标题 / 单位 / 项目编号 / 编号" />
+            <button class="btn btn-sm btn-primary" id="zjtech-search" type="button">搜索</button>
+          </div>
+          <div class="zjtech-chips" id="zjtech-chips"></div>
+          <div class="zjtech-list" id="zjtech-list"><div class="zjtech-loading">正在加载浙江网上技术市场数据…</div></div>
+          <div class="zjtech-more" id="zjtech-more"></div>
+          <div class="zjtech-foot">📌 数据为浙江网上技术市场公开信息快照，详情与报名以原站为准 · <a href="https://51jishu.org.cn/transact" target="_blank" rel="noopener">前往原站 ↗</a></div>
         </div>`
       : '';
 
@@ -1691,6 +1931,9 @@ export async function renderList(ctx, params) {
         const { bindPicking } = await import('./broadcast.js');
         bindPicking(root, listBox, pickBtn);
       }
+
+      /* 浙江网上技术市场 · 交易大厅（分类 tech 才渲染了区块） */
+      if (root.querySelector('#zjtech')) initZjtech(root);
 
       const more = root.querySelector('#load-more');
       if (!more) return;

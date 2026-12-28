@@ -24,6 +24,7 @@ import anomalyMonitorSvc from './src/services/anomaly-monitor.js';
 import bidReminders from './src/services/bid-reminders.js';
 import biddingZj from './src/services/bidding-zj.js';
 import hzCrawl from './src/services/hz-crawl.js';
+import zjtech from './src/services/zjtech.js';
 import wechatIssue from './src/services/wechat-issue.js';
 import { seedIfEmpty } from './scripts/seed.js';
 
@@ -258,6 +259,19 @@ function startJobs() {
       .catch((err) => console.warn('[job:hz-crawl] 失败:', err.message));
     return {};
   }, 2 * 60 * 60_000);
+
+  /* 浙江网上技术市场（51jishu.org.cn）交易大厅快照：每 6 小时检查一次是否到点（默认间隔 12 小时），
+   * 启动 70 秒后先跑一次判断。抓取只写 src/data/zjtech-scenes.js（公开接口，无需登录）。
+   */
+  const zjtechTick = () => {
+    if (!zjtech.isDue(12)) return {};
+    zjtech.crawlAll()
+      .then((r) => console.log('[job:zjtech]', { counts: r.counts, added: r.added, changed: r.changed, errors: r.errors }))
+      .catch((err) => console.warn('[job:zjtech] 失败:', err.message));
+    return {};
+  };
+  setTimeout(zjtechTick, 70_000).unref?.();
+  run('zjtech', zjtechTick, 2 * 60 * 60_000);
 
   // 新闻自动抓取已停用（2026-12-23）：新闻只展示用户发布的内容
   // 清理超过 2 小时没传完的分片会话，避免数据目录被残片占满。
