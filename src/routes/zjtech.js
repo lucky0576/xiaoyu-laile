@@ -40,7 +40,9 @@ export default function registerZjtechRoutes(app) {
 
     let rows = all;
     if (kind === 'listing' || kind === 'auction') {
-      if (!showArchived) rows = rows.filter((it) => !it.archived);
+      // 拍卖目前官方全部为已结束（END）→ 默认展示全部；挂牌默认只看正在挂牌（archived=1 时含已结束）
+      const includeArchived = showArchived || kind === 'auction';
+      if (!includeArchived) rows = rows.filter((it) => !it.archived);
     }
     if (kw) {
       rows = rows.filter((it) => {
