@@ -113,6 +113,12 @@ if (exists && !force) {
 } else {
 const genArgs = [path.join(ROOT, 'scripts', 'mp-issue-8.mjs'), `--date=${date}`];
 if (tag) genArgs.push(`--tag=${tag}`);
+/*
+ * 必须把 account 翻译成 profile（2026-12-28 踩过）：
+ * 只传 --tag=service 而不传 --profile，生成器会用默认的订阅号规则，
+ * 结果是「订阅号格式的内容被推进服务号」。两个号的板块结构完全不同，不能只靠目录名区分。
+ */
+genArgs.push(`--profile=${account === 'service' ? 'service' : 'sub'}`);
   if (force || exists) genArgs.push('--force');
   const { stdout } = await run(genArgs);
   const tail = stdout.trim().split('\n').slice(-10).join('\n');

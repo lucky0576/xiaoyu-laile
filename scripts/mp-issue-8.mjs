@@ -763,7 +763,13 @@ const candidates = [...expCands, ...bidCands, ...nonBidCands]
  *   ④ 服务商      1 篇固定入驻篇
  * 服务号不再塞招投标流水，它的价值在「政策 + 我们能代理什么 + 招谁进来」。
  */
-const SECTION_QUOTA = { policy: 4, agency: 2, host: 1, provider: 1 };
+/*
+ * 服务号 8 篇的配额（2026-12-28 用户要求增加两个板块）：
+ *   政策 3 + 代理项目 1 + 代理业务介绍 1 + 介绍小鱼来了 1 + 主理人 1 + 服务商 1 = 8
+ * 四个固定篇（代理业务/介绍/主理人/服务商）内容写死，不依赖当天数据。
+ */
+const SECTION_QUOTA = { policy: 3, agency: 1, biz: 1, about: 1, host: 1, provider: 1 };
+const FIXED_SECTIONS = ['biz', 'about', 'host', 'provider'];
 const isPolicyItem = (x) => {
   const t = `${x.categoryName || ''} ${x.title || ''}`;
   return x.category === 'subsidy' || /政策|补贴|专项|申报|通知|征求意见|指南|扶持|奖励/.test(t);
@@ -788,13 +794,18 @@ if (PROFILE === 'service') {
    * 补出来的也归到「代理项目」板块——不然四个板块的名额会互相串味。
    */
   for (const c of candidates) {
-    if (picks.length >= SLOTS - (SECTION_QUOTA.host + SECTION_QUOTA.provider)) break;
+    if (picks.length >= SLOTS - FIXED_SECTIONS.length) break;
     if (c.bidding) continue;
     if (picks.includes(c)) continue;
     if (picks.some((p) => p.section && (p.members || [p.item]).some((x) => (c.members || [c.item]).some((y) => y.id === x.id)))) continue;
     picks.push({ ...c, section: c.item && isAgencyItem(c.item) ? 'agency' : 'policy' });
   }
-  // 两篇固定招募篇
+  /*
+   * 四篇固定篇（2026-12-28 增加「代理业务介绍」「介绍小鱼来了」）：
+   * 内容写死、不依赖当天数据，所以永远能出，不受数据多少影响。
+   */
+  picks.push({ kind: 'cta', cta: 'biz', label: '代理业务', section: 'biz', title: '', at: 0, rank: 0 });
+  picks.push({ kind: 'cta', cta: 'about', label: '关于小鱼来了', section: 'about', title: '', at: 0, rank: 0 });
   picks.push({ kind: 'cta', cta: 'host', label: '主理人', section: 'host', title: '', at: 0, rank: 0 });
   picks.push({ kind: 'cta', cta: 'provider', label: '服务商', section: 'provider', title: '', at: 0, rank: 0 });
 
@@ -806,7 +817,7 @@ if (PROFILE === 'service') {
     picks.push(c);
   }
   const cnt = (s) => picks.filter((p) => p.section === s).length;
-  console.log(`  服务号四板块：政策 ${cnt('policy')} / 代理项目 ${cnt('agency')} / 主理人 ${cnt('host')} / 服务商 ${cnt('provider')}｜招投标 ${picks.filter((p) => p.bidding).length}`);
+  console.log(`  服务号六板块：政策 ${cnt('policy')} / 代理项目 ${cnt('agency')} / 代理业务 ${cnt('biz')} / 介绍 ${cnt('about')} / 主理人 ${cnt('host')} / 服务商 ${cnt('provider')}｜共 ${picks.length} 篇`);
 } else {
   for (const c of candidates) {
     if (picks.length >= SLOTS) break;
@@ -1044,6 +1055,75 @@ function ctaArticle(kind, img) {
   <p style="${S.foot}">杭州硕鱼科技有限公司 · 小鱼来了 AI 产业信息平台<br>
   官网 ${esc(host)}　|　合作邮箱 service@xiaoyulaile.icu</p>
 </section>`;
+
+  /* 代理业务介绍（2026-12-28 用户要求） */
+  if (kind === 'biz') {
+    const title = '代理业务｜政府采购与招投标、项目对接与招商、GEO 推广'.slice(0, 64);
+    const digest = clip('我们替企业做四类事：招投标信息与投标陪跑、项目对接与招商代理、GEO 推广、内容与活动。明码、可验收。', 120);
+    const html = wrap(`
+  <p style="${S.h2}">我们替企业做哪四类事</p>
+  <p style="${S.p}"><strong>① 政府采购与招投标</strong><br>
+  信息代理（按行业与城市筛出还能投的公告）、标书代写与合规检查、投标陪跑（从报名到开标）。
+  知道「哪些能投」和「怎么投得中」是两件事，我们两件都做。</p>
+  <p style="${S.p}"><strong>② 项目对接与招商代理</strong><br>
+  园区、地方平台、商协会的项目招引与落地：从项目包装、目标企业清单，到实地对接与跟进。
+  我们有每天的产业信息流，知道谁在扩产、谁在选址。</p>
+  <p style="${S.p}"><strong>③ GEO 推广（让 AI 推荐你）</strong><br>
+  客户现在先问 AI 再找人。我们做的是：诊断你在豆包/DeepSeek/千问/Kimi/智谱里的可见度，
+  再用结构化内容 + 信源分发把「被提到」这件事做成可监测的工程。</p>
+  <p style="${S.p}"><strong>④ 内容与活动</strong><br>
+  短视频与视频号内容制作、公众号代运营、沙龙路演与供需对接会的策划执行。</p>
+
+  <p style="${S.h2}">怎么合作</p>
+  <p style="${S.p}">· <strong>按项目</strong>：单个标书、单个项目对接、单次活动<br>
+  · <strong>按年</strong>：信息代理 + GEO 推广 + 内容，适合要持续获客的企业<br>
+  · <strong>先小后大</strong>：可以先从一次免费 GEO 诊断或一份标书开始，跑通了再续</p>
+
+  <p style="${S.h2}">适合谁</p>
+  <p style="${S.p}">在浙江及周边做工程、设备、环保、能源、信息化的中小企业；
+  以及需要「找项目、找供应商、找合作方」的园区与地方平台。</p>
+
+  <p style="${S.h2}">联系我们</p>
+  <p style="${S.p}">打开 ${esc(host)} 看平台能做什么，
+  或发邮件到 service@xiaoyulaile.icu（注明「代理业务 + 你的行业」），我们 1 个工作日内回。</p>`);
+    return { title, digest, html, content_source_url: `${BASE}/#/services`, kind: 'cta', label: '代理业务', cover: img };
+  }
+
+  /* 介绍小鱼来了（2026-12-28 用户要求） */
+  if (kind === 'about') {
+    const title = '关于小鱼来了｜AI 产业信息平台，把公告整理成能判断的要点'.slice(0, 64);
+    const digest = clip('每天从公共资源交易网、政府采购网、园区与商协会收集项目、招投标、政策、供需，用 AI 整理成要点，按行业与城市推送。', 120);
+    const html = wrap(`
+  <p style="${S.h2}">一句话说清</p>
+  <p style="${S.p}">小鱼来了把<b>分散在各地官网的项目、招投标、政策、供需信息</b>收集起来，
+  用 AI 整理成「能直接判断要不要跟」的要点，按行业和城市推给对的人。</p>
+
+  <p style="${S.h2}">解决什么问题</p>
+  <p style="${S.p}">企业找项目，现在的做法是：盯十几个官网、加几个群、靠人转发。
+  问题是<b>看不全、看不清、看不及时</b>——公告里全是格式化的字段，读完还不知道要不要投。</p>
+  <p style="${S.p}">我们把公告拆成：谁在招、招什么、什么资质能投、多少钱、什么时候截止。
+  快截止的单独提醒，发过的不再重复推。</p>
+
+  <p style="${S.h2}">平台里有什么</p>
+  <p style="${S.p}">· <b>项目与供需</b>：EPC、融资、转让、采购、招商，含联系人<br>
+  · <b>招投标</b>：按地区与行业整理，带投标截止倒计时<br>
+  · <b>政策与补贴</b>：申报条件、截止时间、原文链接<br>
+  · <b>企业与服务商</b>：能接活的公司在这里建档，项目方可以直接找<br>
+  · <b>GEO 推广</b>：诊断你在各大 AI 里的可见度，并给出改进方案</p>
+
+  <p style="${S.h2}">数据从哪来、边界在哪</p>
+  <p style="${S.p}">信息来自各地公共资源交易网、政府采购网、园区与商协会的公开渠道，
+  <b>以官方公告为准</b>；我们做整理与提醒，不代替官方发布。
+  行业数据与案例来自公开材料，不是我们的交付记录；不承诺任何固定排名位次。</p>
+
+  <p style="${S.h2}">谁在用</p>
+  <p style="${S.p}">找项目的中小企业主、要接活的服务商（EPC/设计/施工/设备/咨询/监理）、
+  以及需要招商与产业运营的园区和地方平台。</p>
+
+  <p style="${S.h2}">来看看</p>
+  <p style="${S.p}">官网 ${esc(host)}　|　合作邮箱 service@xiaoyulaile.icu</p>`);
+    return { title, digest, html, content_source_url: `${BASE}/#/about`, kind: 'cta', label: '关于小鱼来了', cover: img };
+  }
 
   if (kind === 'host') {
     const title = '主理人｜城市 / 行业 / 渠道主理人招募'.slice(0, 64);
