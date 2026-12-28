@@ -28,6 +28,12 @@ import hzSvc, {
   HZ_CONTACT,
   INTENT_STATUS,
 } from '../services/hangzhou.js';
+import {
+  BAIDU_SCENES,
+  BAIDU_SCENES_CAPTURED_AT,
+  BAIDU_SCENES_SOURCE_URL,
+  BAIDU_SCENES_SOURCE_NAME,
+} from '../data/baidu-scenes.js';
 
 function mustAdmin(req) {
   const user = mustAuth(req);
@@ -47,6 +53,17 @@ export default function registerHangzhouRoutes(app) {
       contact: HZ_CONTACT,
       statuses: Object.entries(INTENT_STATUS).map(([id, name]) => ({ id, name })),
       stats: hzSvc.sceneStats(),
+    });
+  });
+
+  /* ---------------- 百度场景（百度众测 · 采集渠道项目广场 快照） ---------------- */
+  app.get('/api/hangzhou/baidu-scenes', (req, res) => {
+    return data(res, {
+      items: BAIDU_SCENES,
+      total: BAIDU_SCENES.length,
+      capturedAt: BAIDU_SCENES_CAPTURED_AT,
+      sourceUrl: BAIDU_SCENES_SOURCE_URL,
+      sourceName: BAIDU_SCENES_SOURCE_NAME,
     });
   });
 

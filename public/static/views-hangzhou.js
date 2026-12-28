@@ -29,19 +29,24 @@ const CAT_ICON = {
 };
 
 export async function renderHangzhou(ctx, query = {}) {
-  const [metaRes, needRes, capRes] = await Promise.all([
+  const [metaRes, needRes, capRes, baiduRes] = await Promise.all([
     service.hangzhouMeta().catch(() => null),
     service.hangzhouNeeds().catch(() => ({ items: [] })),
     service.hangzhouCaps().catch(() => ({ items: [] })),
+    service.hangzhouBaiduScenes().catch(() => ({ items: [] })),
   ]);
 
   const meta = metaRes || { categories: [], contact: { phones: [] }, stats: {} };
   const needs = needRes.items || [];
   const caps = capRes.items || [];
+  const baidu = baiduRes.items || [];
+  const baiduCapturedAt = baiduRes.capturedAt || '';
+  const baiduSourceName = baiduRes.sourceName || '百度众测 · 采集渠道项目广场';
+  const baiduSourceUrl = baiduRes.sourceUrl || '';
   const cats = meta.categories || [];
   const stats = meta.stats || {};
 
-  let activeTab = query.tab === 'caps' ? 'caps' : 'needs';
+  let activeTab = query.tab === 'caps' ? 'caps' : query.tab === 'baidu' ? 'baidu' : 'needs';
   let activeCat = '';
   let keyword = '';
 
@@ -61,7 +66,8 @@ export async function renderHangzhou(ctx, query = {}) {
       <h1 class="hz-hero-t">场景需求 × 技术能力，直接对上</h1>
       <div class="hz-hero-d">
         收录杭州市「AI+X」首批 ${stats.needs || needs.length} 条场景需求与
-        ${stats.caps || caps.length} 家企业能力，点开任意一条可看详情、匹配对方、提交对接意向。
+        ${stats.caps || caps.length} 家企业能力，点开任意一条可看详情、匹配对方、提交对接意向。<br>
+        同步收录 <b>${baidu.length}</b> 条百度众测「采集渠道项目广场」公开询价 / 招募任务（${ui.esc(baiduCapturedAt)} 抓取）。
       </div>
       <div class="hz-hero-stats">
         <div><b>${stats.needs || needs.length}</b><span>场景需求</span></div>
@@ -82,6 +88,7 @@ export async function renderHangzhou(ctx, query = {}) {
     <div class="hz-tabs">
       <a class="hz-tab ${activeTab === 'needs' ? 'active' : ''}" data-tab="needs">📋 场景需求 <i>${needs.length}</i></a>
       <a class="hz-tab ${activeTab === 'caps' ? 'active' : ''}" data-tab="caps">🏢 能力供给 <i>${caps.length}</i></a>
+      <a class="hz-tab ${activeTab === 'baidu' ? 'active' : ''}" data-tab="baidu">🌐 百度场景 <i>${baidu.length}</i></a>
     </div>
 
     <div class="hz-filters">
@@ -93,7 +100,8 @@ export async function renderHangzhou(ctx, query = {}) {
     <div id="hz-list" class="hz-list"></div>
 
     <div class="hz-foot">
-      数据来自杭州市 AI+X 首批场景供需清单（官方征集）。如需官方渠道对接，请拨打上方电话。
+      数据来自杭州市 AI+X 首批场景供需清单（官方征集）。如需官方渠道对接，请拨打上方电话。<br>
+      <span style="font-size:11.5px">🌐 百度场景为百度众测「采集渠道项目广场」公开任务快照（${ui.esc(baiduCapturedAt)} 抓取），仅供参考，请以百度众测原页面为准；点击卡片前往百度查看详情（需登录百度众测渠道账号）。来源：${ui.esc(baiduSourceUrl)}</span>
     </div>
   </div>`;
 
@@ -165,7 +173,45 @@ export async function renderHangzhou(ctx, query = {}) {
           : ui.emptyState('🔍', '没有匹配的企业', '换个分类或关键词试试');
       };
 
-      const render = () => (activeTab === 'needs' ? renderNeeds() : renderCaps());
+      const fmtMoney = (n) => '¥' + Number(n || 0).toLocaleString('zh-CN');
+      const renderBaidu = () => {
+        const kw = keyword.trim().toLowerCase();
+        const list = baidu.filter((b) => matches(`${b.title} ${b.kindName} ${b.status} ${b.scope || ''} ${b.id}`, kw));
+        countEl.textContent = `共 ${list.length} 条百度场景任务`;
+        listEl.innerHTML = list.length
+          ? list
+              .map((b) => {
+                const isInq = b.kind === 'inquiry';
+                return `<a class="hz-card bd-card" data-kind="baidu" href="${ui.esc(ui.safeUrl(b.url))}" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit">
+                  <div class="hz-card-top">
+                    <span class="hz-seq">${isInq ? '询' : '招'}</span>
+                    <span class="hz-card-title">${ui.esc(b.title)}</span>
+                  </div>
+                  <div class="hz-card-org">${ui.esc(b.kindName)} · ID ${ui.esc(b.id)} · ${ui.esc(baiduSourceName)}</div>
+                  <div class="hz-card-tags">
+                    ${
+                      isInq
+                        ? `<span class="hz-tag">🗓 执行周期 ${ui.esc(b.period || '—')}</span>
+                           <span class="hz-tag">⏰ 报价截止 ${ui.esc(b.deadline || '—')}</span>
+                           <span class="hz-tag">👥 已参与 ${Number(b.joined || 0)} 家渠道</span>`
+                        : `<span class="hz-tag">⏰ 截止 ${ui.esc(b.deadline || '—')}</span>
+                           <span class="hz-tag">💰 项目总价值 ${fmtMoney(b.value)}</span>
+                           <span class="hz-tag">🧾 招募 ${Number(b.recruitCount || 0)} · 已报名 ${Number(b.joined || 0)}</span>
+                           <span class="hz-tag">${ui.esc(b.priceType || '')}</span>`
+                    }
+                    <span class="hz-tag dim">${ui.esc(b.status || '')}</span>
+                  </div>
+                  <div class="hz-card-meta">
+                    <span class="hz-mode">${isInq ? '📥 百度众测 · 公开询价' : '🏷 渠道范围：' + ui.esc(b.scope || '—')}</span>
+                    <span class="hz-more">查看百度原文 ↗</span>
+                  </div>
+                </a>`;
+              })
+              .join('')
+          : ui.emptyState('🔍', '没有匹配的百度场景', '换个关键词试试');
+      };
+
+      const render = () => (activeTab === 'needs' ? renderNeeds() : activeTab === 'caps' ? renderCaps() : renderBaidu());
 
       root.querySelector('.hz-tabs')?.addEventListener('click', (e) => {
         const a = e.target.closest('[data-tab]');
@@ -198,7 +244,7 @@ export async function renderHangzhou(ctx, query = {}) {
         const card = e.target.closest('.hz-card');
         if (!card) return;
         if (card.dataset.kind === 'need') openNeedDetail(card.dataset.id);
-        else openCapDetail(card.dataset.id);
+        else if (card.dataset.kind === 'cap') openCapDetail(card.dataset.id);
       });
 
       render();

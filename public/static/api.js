@@ -624,6 +624,7 @@ export const service = {
   hangzhouCaps: (query) => api.get('/api/hangzhou/caps', query),
   hangzhouCap: (id) => api.get(`/api/hangzhou/caps/${encodeURIComponent(id)}`),
   hangzhouCapMatch: (id) => api.get(`/api/hangzhou/caps/${encodeURIComponent(id)}/match`),
+  hangzhouBaiduScenes: () => api.get('/api/hangzhou/baidu-scenes'),
   hangzhouIntent: (body) => api.post('/api/hangzhou/intent', body),
   hangzhouMyIntents: () => api.get('/api/hangzhou/my-intents'),
 
