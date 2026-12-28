@@ -296,12 +296,24 @@ function openBaiduDetail(id) {
   if (!b) return ui.toast('该任务暂无详情', 'err');
   const isInq = b.kind === 'inquiry';
   const kv = (k, v) => (v ? `<div class="kv"><span class="k">${ui.esc(k)}</span><span class="v">${ui.esc(String(v))}</span></div>` : '');
+  const extOf = (name) => {
+    const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+    return m ? m[1] : '';
+  };
   const filesHtml = (b.files || []).length
     ? (b.files || [])
-        .map(
-          (f) =>
-            `<div class="bd-file"><a href="${ui.esc(f.url || '#')}" target="_blank" rel="noopener" download>📎 ${ui.esc(f.name || '附件')}</a></div>`,
-        )
+        .map((f) => {
+          const ext = extOf(f.name);
+          const canInline = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext);
+          return `<div class="bd-file">
+            <span class="bd-file-name">📎 ${ui.esc(f.name || '附件')}</span>
+            <span class="bd-file-acts">
+              <a class="bd-file-btn" href="javascript:void(0)" data-bd-prev="${ui.esc(f.url || '')}" data-bd-ext="${ui.esc(ext)}" data-bd-name="${ui.esc(f.name || '')}" data-bd-id="${ui.esc(f.fileId || '')}">👁 预览</a>
+              ${canInline ? '' : ''}
+              <a class="bd-file-btn" href="${ui.esc(f.url || '#')}" target="_blank" rel="noopener" download>⬇ 下载</a>
+            </span>
+          </div>`;
+        })
         .join('')
     : '<div class="dim" style="font-size:12.5px">该项目没有附件</div>';
   const subsHtml = (b.subs || []).length
@@ -312,6 +324,7 @@ function openBaiduDetail(id) {
         )
         .join('')}</div>`
     : '';
+  const joinText = isInq ? '立即报名' : '立即报名 / 竞价';
   const content = `
     <div class="hz-detail bd-detail">
       <div class="hz-detail-scene">${ui.esc(b.title || '')}</div>
@@ -324,9 +337,9 @@ function openBaiduDetail(id) {
       ${b.detail ? `<div class="hz-sec"><div class="hz-sec-t">项目要求</div><div class="hz-pre" style="white-space:pre-wrap">${ui.esc(b.detail)}</div></div>` : ''}
       ${subsHtml}
       <div class="hz-sec">
-        <div class="hz-sec-t">需求附件（${(b.files || []).length}）</div>
+        <div class="hz-sec-t">需求附件（${(b.files || []).length}）· 可直接预览</div>
         ${filesHtml}
-        <div class="tiny dim mt8">附件已同步转存至小鱼来了，点击直接查看 / 下载</div>
+        <div class="tiny dim mt8">PDF / 图片 点击「预览」直接内嵌打开；Word / Excel 走站内文档预览（需登录）；所有附件均已同步转存至小鱼来了</div>
       </div>
       <div class="hz-sec">
         <div class="hz-sec-t">基本信息</div>
@@ -335,10 +348,89 @@ function openBaiduDetail(id) {
         ${isInq ? kv('是否需要样例', b.needSample ? '需要' : '不需要') : kv('项目总量', (b.totalCollectNum || '') + ' ' + (b.dimension || ''))}
         ${b.updateTime ? kv('更新时间', b.updateTime) : ''}
       </div>
-      <a class="btn btn-outline btn-block mt12" href="${ui.esc(ui.safeUrl(b.url))}" target="_blank" rel="noopener">前往百度众测查看原文 ↗</a>
-      <div class="tiny dim center mt8">详情由百度众测「采集渠道项目广场」抓取，附件已转存；报名 / 报价请在百度众测原页面操作</div>
+      <a class="btn btn-primary btn-block mt12" id="bd-join" href="${ui.esc(ui.safeUrl(b.url))}" target="_blank" rel="noopener" style="font-size:15px">🚀 ${ui.esc(joinText)} · 前往百度众测（按百度流程报名 / 报价）↗</a>
+      <div class="tiny dim center mt8">点击后打开百度众测原页面，报名、提交样例、报价均在百度众测平台内完成（需登录渠道账号）</div>
     </div>`;
-  ui.openSheet({ title: isInq ? '百度询价任务详情' : '百度垂类招募任务详情', content, className: 'sheet-lg' });
+  ui.openSheet({
+    title: isInq ? '百度询价任务详情' : '百度垂类招募任务详情',
+    content,
+    className: 'sheet-lg',
+    onMount(sheet, close) {
+      sheet.querySelectorAll('[data-bd-prev]').forEach((a) => {
+        a.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const url = a.getAttribute('data-bd-prev');
+          const ext = (a.getAttribute('data-bd-ext') || '').toLowerCase();
+          const name = a.getAttribute('data-bd-name') || '附件';
+          const fid = a.getAttribute('data-bd-id') || '';
+          await openBdPreview(url, ext, name, fid);
+        });
+      });
+    },
+  });
+}
+
+/* 百度附件内嵌预览：PDF/图片 iframe；Office 文档走 /api/preview 逐页图 */
+async function openBdPreview(url, ext, name, fid) {
+  if (!url) return ui.toast('该附件没有可用链接', 'err');
+  if (['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) {
+    ui.openSheet({
+      title: '📎 ' + String(name).slice(0, 40),
+      className: 'sheet-lg',
+      content: `<div class="bd-preview-wrap">${
+        ext === 'pdf'
+          ? `<iframe class="bd-pdf" src="${ui.esc(url)}" title="${ui.esc(name)}"></iframe>`
+          : `<img class="bd-img" src="${ui.esc(url)}" alt="${ui.esc(name)}">`
+      }<div class="tiny dim center mt8"><a href="${ui.esc(url)}" target="_blank" rel="noopener">在新窗口打开 ↗</a> · <a href="${ui.esc(url)}" download>下载</a></div></div>`,
+    });
+    return;
+  }
+  if (ext === 'zip' || ext === 'rar' || ext === '7z') {
+    ui.toast('压缩包请下载后查看', 'ok');
+    window.open(url, '_blank');
+    return;
+  }
+  // Office 文档 / 其它：走站内文档预览（需登录）
+  if (!isLoggedIn()) {
+    ui.toast('文档预览需登录，也可直接下载', 'err');
+    window.open(url, '_blank');
+    return;
+  }
+  try {
+    ui.showLoading('正在准备预览…');
+    const r = await service.docPreview(fid);
+    ui.hideLoading();
+    if (!r || !r.ok || !r.pages) {
+      ui.toast((r && r.note) || '该文件暂不支持在线预览，可下载查看', 'err');
+      window.open(url, '_blank');
+      return;
+    }
+    const total = r.pages;
+    let cur = 1;
+    ui.openSheet({
+      title: '📎 ' + String(name).slice(0, 40),
+      className: 'sheet-lg',
+      content: `<div class="bd-preview-wrap">
+        <img id="bd-doc-img" class="bd-doc" alt="第 1 页" src="${service.previewPageUrl(fid, 1)}">
+        <div class="row between mt8" style="align-items:center">
+          <button class="btn btn-sm" id="bd-doc-prev" type="button">‹ 上一页</button>
+          <span class="tiny dim" id="bd-doc-page">1 / ${total}</span>
+          <button class="btn btn-sm" id="bd-doc-next" type="button">下一页 ›</button>
+        </div>
+        <div class="tiny dim center mt6"><a href="${ui.esc(url)}" target="_blank" rel="noopener">下载原文件</a></div>
+      </div>`,
+      onMount(sheet) {
+        const img = sheet.querySelector('#bd-doc-img');
+        const pg = sheet.querySelector('#bd-doc-page');
+        const show = (n) => { cur = Math.max(1, Math.min(total, n)); img.src = service.previewPageUrl(fid, cur); if (pg) pg.textContent = `${cur} / ${total}`; };
+        sheet.querySelector('#bd-doc-prev')?.addEventListener('click', () => show(cur - 1));
+        sheet.querySelector('#bd-doc-next')?.addEventListener('click', () => show(cur + 1));
+      },
+    });
+  } catch (err) {
+    try { ui.hideLoading(); } catch {}
+    ui.toast(err.message || '预览失败，可下载查看', 'err');
+  }
 }
 
 /* ------------------------------------------------------------------ */
