@@ -1542,8 +1542,40 @@ export async function renderList(ctx, params) {
         </a>`
       : '';
 
+  /*
+   * 科技成果转化 —— 交易大厅（2026-12-28 新增）
+   *   需求方 / 成果方在这里直接挂牌与撮合：按「转让 / 许可 / 作价入股 / 合作开发」四条主线看全分类，
+   *   每个入口都带一条既有筛选的链接，不另起一套数据。
+   */
+  const techHall =
+    category === 'tech'
+      ? `<div class="tech-hall" id="tech-hall">
+          <div class="tech-hall-head">
+            <div class="tech-hall-title">🏛 科技成果转化 · 交易大厅</div>
+            <div class="tech-hall-sub">高校院所成果、企业技术需求、专利转让许可在这里直接挂牌交易</div>
+          </div>
+          <div class="tech-hall-tabs">
+            <a class="tech-hall-tab ${!query.type && !query.q ? 'active' : ''}" href="${build({ type: '', q: '' })}"><b>全部挂牌</b><span>${res.total || 0} 条</span></a>
+            <a class="tech-hall-tab ${query.type === 'patent-transfer' || query.type === 'patent-license' || query.type === 'software-copyright' ? 'active' : ''}" href="${build({ type: 'patent-transfer' })}"><b>知识产权交易</b><span>专利转让 / 许可 / 软著</span></a>
+            <a class="tech-hall-tab ${query.type === 'tech-transfer' || query.type === 'tech-equity' ? 'active' : ''}" href="${build({ type: 'tech-transfer' })}"><b>技术 / 股权交易</b><span>技术转让 · 作价入股</span></a>
+            <a class="tech-hall-tab ${query.type === 'joint-development' || query.type === 'industry-academia' ? 'active' : ''}" href="${build({ type: 'joint-development' })}"><b>合作开发</b><span>联合开发 · 产学研共建</span></a>
+            <a class="tech-hall-tab ${query.type === 'achievement-publish' || query.type === 'tech-demand' || query.type === 'pilot-testing' ? 'active' : ''}" href="${build({ type: 'achievement-publish' })}"><b>成果 / 需求挂牌</b><span>发成果 · 提技术需求 · 中试</span></a>
+          </div>
+          <div class="tech-hall-actions">
+            <a class="tech-hall-btn primary" href="#/publish?category=tech&type=achievement-publish">＋ 我要发布成果</a>
+            <a class="tech-hall-btn" href="#/publish?category=tech&type=tech-demand">＋ 发布技术需求</a>
+            <a class="tech-hall-btn" href="#/publish?category=tech&type=patent-transfer">＋ 挂牌专利转让</a>
+            <a class="tech-hall-btn" href="#/publish?category=tech&type=tech-equity">＋ 技术作价入股</a>
+          </div>
+          <div class="tech-hall-tips">
+            <span>💡 交易流程：挂牌发布 → AI 匹配对口方 → 在线留言/对接 → 线下尽调签约 → 平台备案</span>
+          </div>
+        </div>`
+      : '';
+
   const html = `<div class="page">
     ${investBanner}
+    ${techHall}
     <div class="row between mb12">
       <h2 style="font-size:19px">${categoryIcon(category)} ${ui.esc(name)}信息</h2>
       <div class="row gap8" style="align-items:center">

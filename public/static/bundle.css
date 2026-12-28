@@ -4819,6 +4819,24 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .bd-file a { color:#0b5fd6; font-size:13px; text-decoration:none; }
 .bd-file:last-child { border-bottom:none; }
 
+
+/* ================= 科技成果转化 · 交易大厅（2026-12-28） ================= */
+.tech-hall { background: linear-gradient(135deg, #0b1f3a 0%, #14396a 100%); border-radius: 16px; padding: 16px 16px 12px; margin-bottom: 12px; color:#fff; }
+.tech-hall-head { margin-bottom: 10px; }
+.tech-hall-title { font-size: 19px; font-weight: 800; letter-spacing: .5px; }
+.tech-hall-sub { font-size: 12px; color: #b9d2f0; margin-top: 4px; }
+.tech-hall-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+.tech-hall-tab { flex: none; display: flex; flex-direction: column; gap: 2px; text-decoration: none; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 8px 12px; color: #dbe9ff; min-width: 112px; }
+.tech-hall-tab b { font-size: 13px; color: #fff; }
+.tech-hall-tab span { font-size: 10.5px; opacity: .8; }
+.tech-hall-tab.active { background: #fff; border-color: #fff; }
+.tech-hall-tab.active b { color: #0b1f3a; }
+.tech-hall-tab.active span { color: #3a5a80; opacity: 1; }
+.tech-hall-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.tech-hall-btn { text-decoration: none; font-size: 12.5px; font-weight: 700; padding: 8px 14px; border-radius: 99px; background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.2); }
+.tech-hall-btn.primary { background: #f3d38a; color: #0b1f3a; border-color: #f3d38a; }
+.tech-hall-tips { margin-top: 10px; font-size: 11.5px; color: #a9c4e6; line-height: 1.6; }
+
 /* ==== home.css ==== */
 /* ==========================================================================
    小鱼来了 — 首页（参照移动端 App 首页布局重做）
