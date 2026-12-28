@@ -27,11 +27,14 @@ export async function renderAdminHangzhou(ctx) {
     };
   }
 
-  const [metaRes, needRes, capRes] = await Promise.all([
+  const [metaRes, needRes, capRes, quoteRes] = await Promise.all([
     service.hangzhouMeta().catch(() => null),
     service.adminHzNeeds().catch(() => ({ items: [] })),
     service.adminHzCaps().catch(() => ({ items: [] })),
+    service.adminBaiduQuotes({ status: '' }).catch(() => ({ items: [] })),
   ]);
+  const quotes = quoteRes.items || [];
+  const quotePending = quotes.filter((q) => q.status === 'pending').length;
 
   const meta = metaRes || { stats: {}, categories: [] };
   const needs = needRes.items || [];
@@ -52,6 +55,7 @@ export async function renderAdminHangzhou(ctx) {
       <a class="hzadm-tab active" data-tab="needs">需求管理 <i>${needs.length}</i></a>
       <a class="hzadm-tab" data-tab="caps">能力管理 <i>${caps.length}</i></a>
       <a class="hzadm-tab" data-tab="import">批量导入</a>
+      <a class="hzadm-tab" data-tab="quotes">百度报价审核 <i>${quotePending}</i></a>
     </div>
 
     <div class="hzadm-panel" id="hzadm-needs">
@@ -66,6 +70,18 @@ export async function renderAdminHangzhou(ctx) {
         <button class="btn btn-primary btn-sm" id="hzadm-new-cap">＋ 新建能力</button>
       </div>
       <div id="hzadm-cap-list"></div>
+    </div>
+
+    <div class="hzadm-panel hide" id="hzadm-quotes">
+      <div class="hzadm-actions">
+        <div class="chips" id="hzadm-quote-filter">
+          <a class="chip active" data-qstatus="">全部 ${quotes.length}</a>
+          <a class="chip" data-qstatus="pending">待审核 ${quotes.filter((q) => q.status === 'pending').length}</a>
+          <a class="chip" data-qstatus="approved">通过 ${quotes.filter((q) => q.status === 'approved').length}</a>
+          <a class="chip" data-qstatus="rejected">未通过 ${quotes.filter((q) => q.status === 'rejected').length}</a>
+        </div>
+      </div>
+      <div id="hzadm-quote-list"></div>
     </div>
 
     <div class="hzadm-panel hide" id="hzadm-import">
@@ -104,7 +120,7 @@ export async function renderAdminHangzhou(ctx) {
         const a = e.target.closest('[data-tab]');
         if (!a) return;
         [...root.querySelectorAll('.hzadm-tab')].forEach((el) => el.classList.toggle('active', el === a));
-        ['needs', 'caps', 'import'].forEach((t) => {
+        ['needs', 'caps', 'import', 'quotes'].forEach((t) => {
           root.querySelector(`#hzadm-${t}`)?.classList.toggle('hide', t !== a.dataset.tab);
         });
       });
@@ -272,6 +288,69 @@ export async function renderAdminHangzhou(ctx) {
           ui.toast(err.message || '操作失败', 'err');
         }
       });
+
+      /* ---------------- 百度报价审核 ---------------- */
+      const quoteList = root.querySelector('#hzadm-quote-list');
+      let quoteStatus = '';
+      const stCls = { pending: 'warn', approved: 'ok', rejected: 'bad' };
+      const renderQuotes = async () => {
+        if (!quoteList) return;
+        quoteList.innerHTML = '<div class="tiny dim" style="padding:12px">加载中…</div>';
+        const r = await service.adminBaiduQuotes({ status: quoteStatus }).catch(() => ({ items: [] }));
+        const list = r.items || [];
+        if (!list.length) { quoteList.innerHTML = ui.emptyState('💰', quoteStatus ? '该状态下没有报价' : '还没有报价记录'); return; }
+        quoteList.innerHTML = list
+          .map((q) => `<div class="card card-pad mb12 bdq-adm-card" data-qid="${ui.esc(q.id)}">
+            <div class="row between" style="align-items:center">
+              <div class="strong">${ui.esc(q.inquiryTitle || '询价任务 ' + q.inquiryId)} <span class="tiny dim">ID ${ui.esc(q.inquiryId)}</span></div>
+              <span class="badge ${stCls[q.status] || 'gray'}">${ui.esc(q.statusText || '待审核')}</span>
+            </div>
+            <div class="tiny dim mt4">${ui.esc(q.userName || '')} · ${ui.esc(String(q.createdAt || '').slice(0, 16).replace('T', ' '))} · 报价单号 ${ui.esc(q.id)}</div>
+            <div class="hzadm-hint mt8" style="margin-top:8px">
+              ${(q.dims || []).map((d) => `<div class="bdq-item-d">${ui.esc(d.dimension || '')}（需求 ${ui.esc(d.quantity || '')} ${ui.esc(d.unit || '')}${String(d.deviceReq) === '1' ? ' · 涉及设备' : ''}）：最大可完成 <b>${ui.esc(d.maxComplete || '—')}</b>，单位报价 <b>${ui.esc(d.unitPrice || '—')}</b> 元/${ui.esc(d.unit || '单位')} <span class="bdq-item-st">${ui.esc(d.statusText || '待审核')}</span></div>`).join('')}
+            </div>
+            ${q.advantage ? `<div class="tiny" style="margin-top:8px;white-space:pre-wrap;line-height:1.7"><b>优势说明：</b>${ui.esc(q.advantage)}</div>` : ''}
+            ${(q.sampleFiles || []).length ? `<div class="tiny" style="margin-top:6px"><b>报价样例：</b>${q.sampleFiles.map((f) => `<a href="${ui.esc(f.url || '#')}" target="_blank" rel="noopener">${ui.esc(f.name || '样例')}</a>`).join(' · ')}</div>` : ''}
+            ${q.reason ? `<div class="tiny" style="margin-top:6px;color:#b37a22">审核意见：${ui.esc(q.reason)}</div>` : ''}
+            <div class="row gap8 mt12" style="margin-top:10px;flex-wrap:wrap">
+              ${q.status !== 'approved' ? `<button class="btn btn-sm btn-primary" data-qact="approve" type="button">✓ 通过</button>` : ''}
+              ${q.status !== 'rejected' ? `<button class="btn btn-sm" data-qact="reject" type="button">✕ 驳回</button>` : ''}
+              ${q.status !== 'pending' ? `<button class="btn btn-sm" data-qact="pending" type="button">↺ 改回待审核</button>` : ''}
+            </div>
+          </div>`)
+          .join('');
+        quoteList.querySelectorAll('[data-qact]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const card = btn.closest('.bdq-adm-card');
+            const qid = card?.getAttribute('data-qid');
+            if (!qid) return;
+            const act = btn.getAttribute('data-qact');
+            let reason = '';
+            if (act === 'reject') {
+              reason = await ui.promptDialog({ title: '驳回报价', label: '驳回原因（会展示给报价人）', value: '报价材料不完整，请补充后重新提交', multiline: true, okText: '确认驳回' });
+              if (!reason) return;
+            } else if (act === 'approve') {
+              const ok = await ui.confirmDialog({ title: '通过报价', message: '确认通过这条报价？通过后报价人会在「我的报价记录」看到审核结果。', okText: '确认通过' });
+              if (!ok) return;
+            }
+            const statusMap = { approve: 'approved', reject: 'rejected', pending: 'pending' };
+            try {
+              btn.disabled = true;
+              await service.adminBaiduQuoteReview(qid, { status: statusMap[act], reason });
+              ui.toast(act === 'approve' ? '已通过' : act === 'reject' ? '已驳回' : '已改回待审核', 'ok');
+              await renderQuotes();
+            } catch (err) { btn.disabled = false; ui.toast(err.message || '操作失败', 'err'); }
+          });
+        });
+      };
+      root.querySelector('#hzadm-quote-filter')?.addEventListener('click', (e) => {
+        const a = e.target.closest('[data-qstatus]');
+        if (!a) return;
+        quoteStatus = a.getAttribute('data-qstatus') || '';
+        [...root.querySelectorAll('#hzadm-quote-filter .chip')].forEach((el) => el.classList.toggle('active', el === a));
+        renderQuotes();
+      });
+      renderQuotes();
     },
   };
 }

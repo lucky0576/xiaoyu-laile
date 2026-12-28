@@ -720,6 +720,8 @@ export const service = {
   adminHzCapDelete: (id) => api.del(`/api/admin/hangzhou/caps/${encodeURIComponent(id)}`),
   adminHzImport: (kind, text) => api.post('/api/admin/hangzhou/import', { kind, text }),
   adminHzClearImported: (kind) => api.post('/api/admin/hangzhou/clear-imported', { kind }),
+  adminBaiduQuotes: (query) => api.get('/api/admin/hangzhou/baidu-quotes', query),
+  adminBaiduQuoteReview: (id, body) => api.post('/api/admin/hangzhou/baidu-quotes/' + id + '/review', body || {}),
 
   /* ---------------- 浙江省政策申报 ---------------- */
   zhejiangMeta: () => api.get('/api/zhejiang/meta'),
