@@ -1555,7 +1555,7 @@ function zjCardHtml(it) {
 function openZjDetail(it) {
   const rows = [];
   const add = (k, v) => { if (v) rows.push(`<div class="zj-dt-row"><span>${k}</span><b>${ui.esc(v)}</b></div>`); };
-  add('发布机构', it.org || it.owner || '');
+  add(it.kind === 'achievement' ? '成果方' : (it.kind === 'demand' ? '发布方' : '服务机构'), it.owner || it.org || '');
   if (it.projectNo) add('项目编号', it.projectNo);
   if (it.serial) add('编号', it.serial);
   if (it.kind === 'listing' || it.kind === 'auction') {
