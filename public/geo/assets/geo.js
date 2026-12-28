@@ -159,16 +159,22 @@ export const KB_DEFAULT = {
   site: '',
   city: '',
   /* 模块2：核心业务与服务信息 */
+  intro: '', // 一句话说清：给谁、做什么、强在哪
   industry: '',
   serviceAreas: '',
   audience: '',
   priceRange: '',
   serviceProcess: '',
+  keywords: [], // GEO 关键词包：关键词 | 优先级 P0/P1/P2 | 目标 AI 平台
   competitors: [],
   /* 模块3：产品/服务详情与差异化优势 */
   products: [], // {name, desc, price}
   advantages: '',
   guarantee: '',
+  faqs: [], // 常见问答：问题 | 回答
+  painSolutions: [], // 客户痛点与解决方案：痛点 | 解决方案 | 证据/效果
+  boundaries: '', // 适用场景 / 不适用边界
+  forbiddenClaims: '', // 对外禁用 / 慎用表述
   /* 模块4：资质与权威背书 */
   quals: [], // 行业准入资质
   honors: [], // 行业荣誉 / 体系认证
@@ -187,11 +193,12 @@ export const KB_DEFAULT = {
 
 const KB_TEXT_KEYS = [
   'brand', 'shortName', 'registeredAddress', 'officeAddress', 'phone', 'site', 'city',
-  'industry', 'serviceAreas', 'audience', 'priceRange', 'serviceProcess',
-  'advantages', 'guarantee', 'slogan', 'extra',
+  'intro', 'industry', 'serviceAreas', 'audience', 'priceRange', 'serviceProcess',
+  'advantages', 'guarantee', 'boundaries', 'forbiddenClaims', 'slogan', 'extra',
 ];
 const KB_ARRAY_KEYS = [
-  'aliases', 'competitors', 'quals', 'honors', 'ip', 'endorsements', 'cases',
+  'aliases', 'keywords', 'competitors', 'quals', 'honors', 'ip', 'endorsements', 'cases',
+  'faqs', 'painSolutions',
   'officialAccounts', 'platforms',
 ];
 
@@ -244,6 +251,8 @@ export function kbScore(kb) {
     { k: '官方联系电话', ok: Boolean(k.phone), w: 4, m: '基础实体信息' },
     { k: '官网 / 落地页', ok: Boolean(k.site), w: 4, m: '基础实体信息' },
     // 模块2 核心业务与服务信息（21）
+    { k: '核心简介（给谁 / 做什么 / 强在哪）', ok: Boolean(k.intro), w: 5, m: '核心业务与服务' },
+    { k: 'GEO 关键词包', ok: arr('keywords'), w: 5, m: '前期准备' },
     { k: '核心主营服务 / 行业词', ok: Boolean(k.industry), w: 6, m: '核心业务与服务' },
     { k: '服务覆盖地域', ok: Boolean(k.serviceAreas) || Boolean(k.city), w: 4, m: '核心业务与服务' },
     { k: '目标客户群体', ok: Boolean(k.audience), w: 4, m: '核心业务与服务' },
@@ -253,6 +262,10 @@ export function kbScore(kb) {
     { k: '产品 / 服务详情', ok: arr('products'), w: 7, m: '产品与差异化' },
     { k: '差异化优势 / 核心优势', ok: Boolean(k.advantages), w: 4, m: '产品与差异化' },
     { k: '服务保障 / 售后承诺', ok: Boolean(k.guarantee), w: 3, m: '产品与差异化' },
+    { k: '常见问答 FAQ', ok: arr('faqs'), w: 6, m: 'AI 知识原料库' },
+    { k: '客户痛点与解决方案', ok: arr('painSolutions'), w: 5, m: 'AI 知识原料库' },
+    { k: '适用场景 / 不适用边界', ok: Boolean(k.boundaries), w: 3, m: '产品与差异化' },
+    { k: '对外禁用 / 慎用表述', ok: Boolean(k.forbiddenClaims), w: 2, m: '合规口径' },
     // 模块4 资质与权威背书（16）
     { k: '行业准入资质', ok: arr('quals'), w: 6, m: '资质与背书' },
     { k: '行业荣誉 / 体系认证', ok: arr('honors'), w: 4, m: '资质与背书' },
@@ -269,7 +282,9 @@ export function kbScore(kb) {
     // 诊断对比用
     { k: '主要竞品', ok: arr('competitors'), w: 2, m: '诊断对比' },
   ];
-  const score = items.reduce((s, x) => s + (x.ok ? x.w : 0), 0);
+  const got = items.reduce((s, x) => s + (x.ok ? x.w : 0), 0);
+  const max = items.reduce((s, x) => s + x.w, 0);
+  const score = max > 0 ? Math.round((got / max) * 100) : 0;
   return { score, items };
 }
 

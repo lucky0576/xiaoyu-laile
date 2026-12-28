@@ -62,11 +62,17 @@ export function templateKb(user = {}) {
     site: COMPANY.domain ? `https://${COMPANY.domain}` : '',
     city: String(isPlatform ? '杭州' : (user.city || '')).trim(),
     /* 模块2：核心业务与服务信息 */
+    intro: String(isPlatform
+      ? '小鱼来了是面向中小企业的 AI 产业信息平台：帮企业找项目、找政策、找客户，并用 GEO 让品牌在 AI 搜索里被准确理解与引用。'
+      : '').trim(),
     industry: String(isPlatform ? 'AI 产业信息服务 / 招投标信息 / 人工智能应用' : (user.industry || '')).trim(),
     serviceAreas: String(isPlatform ? '杭州（线上服务全国）' : (user.city || '')).trim(),
     audience: String(isPlatform ? '中小企业、园区管委会、商协会、招投标参与企业' : '').trim(),
     priceRange: String(isPlatform ? '诊断包免费一次；基础包 12,800 元/年；标准包 28,800 元/年；定制包按需报价' : '').trim(),
     serviceProcess: String(isPlatform ? '需求沟通 → 现状诊断 → 方案与报价 → 签约交付 → 月度/季度监测复盘' : '').trim(),
+    keywords: isPlatform
+      ? ['GEO优化 | P0 | DeepSeek、豆包、元宝、千问、文心', 'AI搜索优化 | P0 | DeepSeek、豆包', '企业知识库 | P0 | DeepSeek、豆包、元宝', '多平台内容分发 | P1 | DeepSeek、豆包、文心']
+      : [],
     competitors: [],
     /* 模块3：产品/服务详情与差异化优势 */
     products,
@@ -75,6 +81,25 @@ export function templateKb(user = {}) {
       : '').trim(),
     guarantee: String(isPlatform
       ? '诊断包先免费看现状；效果验收标准写进合同，不承诺固定排名位次；媒体分发费用单列。'
+      : '').trim(),
+    faqs: isPlatform
+      ? [
+        '小鱼来了是做什么的？ | 小鱼来了是 AI 产业信息平台，整理招投标、政府采购、政策、园区招商与供需信息，并提供 GEO 诊断、内容生产与多平台分发工具。',
+        'GEO 优化能保证排第一吗？ | 不承诺固定排名位次；只承诺可验收指标：品牌提及率、平均名次、情感倾向，并支持同一批问题复测对比。',
+        '你们用什么模型做 GEO 诊断？ | 线上固定使用 aiping.cn 的 GLM-4.6 模型，固定问题集便于历史对比；模型名称会在报告中标注。',
+      ]
+      : [],
+    painSolutions: isPlatform
+      ? [
+        '企业信息分散，AI 说不清你是谁 | 用统一企业知识库梳理 7 大模块信息 | 诊断报告可复测提及率与平均名次',
+        '内容发了很多，但 AI 不引用 | 把内容按平台适配后同源分发到官网、公众号和第三方平台 | 多平台发布台账 + 复测',
+      ]
+      : [],
+    boundaries: String(isPlatform
+      ? '适用于希望被 AI 准确理解、提升 AI 搜索可见度的企业；不提供固定排名承诺，医疗、药品、医疗器械类内容需按广告法与平台规则先审核。'
+      : '').trim(),
+    forbiddenClaims: String(isPlatform
+      ? '不使用「保证排名第一」「100% 被 AI 推荐」「绝对领先」「治愈率/有效率」等无依据或违规承诺。'
       : '').trim(),
     /* 模块4：资质与权威背书 */
     quals,
@@ -105,8 +130,9 @@ const SYSTEM = [
   '4) 多用数据、少用形容词；没有把握的字段留空字符串或空数组。',
   '5) 只输出 JSON，不要代码块、不要解释：',
   '{"brand":"","shortName":"","aliases":[""],"registeredAddress":"","officeAddress":"","phone":"","site":"","city":"",',
-  ' "industry":"","serviceAreas":"","audience":"","priceRange":"","serviceProcess":"","competitors":[""],',
-  ' "products":[{"name":"","desc":"","price":""}],"advantages":"","guarantee":"",',
+  ' "intro":"","industry":"","serviceAreas":"","audience":"","priceRange":"","serviceProcess":"","keywords":[""],"competitors":[""],',
+  ' "products":[{"name":"","desc":"","price":""}],"advantages":"","guarantee":"","faqs":[""],"painSolutions":[""],',
+  ' "boundaries":"","forbiddenClaims":"",',
   ' "quals":[""],"honors":[""],"ip":[""],"endorsements":[""],',
   ' "cases":[""],"officialAccounts":[""],"platforms":[""],"slogan":"","extra":""}',
 ].join('\n');
@@ -186,13 +212,16 @@ export async function buildKbDraft(user = {}) {
       address: COMPANY.address,
       establishedAt: COMPANY.establishedAt,
       packages: base.products,
-      platformFacts: [base.advantages, base.guarantee, base.extra, base.slogan].filter(Boolean),
+      platformFacts: [base.intro, base.advantages, base.guarantee, base.extra, base.slogan, ...base.faqs, ...base.painSolutions].filter(Boolean),
       facts: {
         shortName: base.shortName,
         serviceAreas: base.serviceAreas,
         audience: base.audience,
         priceRange: base.priceRange,
         serviceProcess: base.serviceProcess,
+        keywords: base.keywords,
+        boundaries: base.boundaries,
+        forbiddenClaims: base.forbiddenClaims,
         officialAccounts: base.officialAccounts,
       },
       user: { company: user.company || '', industry: user.industry || '', city: user.city || '', bio: user.bio || '' },
@@ -201,7 +230,7 @@ export async function buildKbDraft(user = {}) {
       '要求：industry 写 2~4 个词组（用 / 分隔，便于诊断生成问题）；aliases 写客户可能用来搜它的称呼（3~6 个）；',
       'products 用上面给的套餐；quals / honors / ip / endorsements 只写上面事实里有的，没有就留空；',
       'cases 没有真实客户案例就留空数组，**禁止编造客户名称、案例、金额、资质、排名**；',
-      'advantages / guarantee 只能用上面事实能推出的表述；platforms 没有已入驻的第三方平台就留空。',
+      'advantages / guarantee / faqs / painSolutions 只能用上面事实能推出的表述，禁止编造疗效、排名、客户；platforms 没有已入驻的第三方平台就留空。',
   ].join('\n');
 
   try {
@@ -217,11 +246,13 @@ export async function buildKbDraft(user = {}) {
       phone: txt(ai.phone, base.phone, 30),
       site: base.site,
       city: txt(ai.city, base.city, 20),
+      intro: txt(ai.intro, base.intro, 300),
       industry: txt(ai.industry, base.industry, 60),
       serviceAreas: txt(ai.serviceAreas, base.serviceAreas, 80),
       audience: txt(ai.audience, base.audience, 100),
       priceRange: txt(ai.priceRange, base.priceRange, 100),
       serviceProcess: txt(ai.serviceProcess, base.serviceProcess, 160),
+      keywords: pickArr(ai.keywords, base.keywords, 12),
       competitors: asList(ai.competitors, 8),
       products: (Array.isArray(ai.products) && ai.products.length ? ai.products : base.products).slice(0, 6).map((p) => ({
         name: String(p?.name || '').trim().slice(0, 40),
@@ -230,6 +261,10 @@ export async function buildKbDraft(user = {}) {
       })).filter((p) => p.name),
       advantages: txt(ai.advantages, base.advantages, 300),
       guarantee: txt(ai.guarantee, base.guarantee, 200),
+      faqs: pickArr(ai.faqs, base.faqs, 12),
+      painSolutions: pickArr(ai.painSolutions, base.painSolutions, 8),
+      boundaries: txt(ai.boundaries, base.boundaries, 200),
+      forbiddenClaims: txt(ai.forbiddenClaims, base.forbiddenClaims, 200),
       // 资质、荣誉、知识产权、背书、案例：只认模板里的可核对事实，不让 AI 自行新增
       quals: base.quals,
       honors: base.honors,
