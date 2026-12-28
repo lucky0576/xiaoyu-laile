@@ -348,14 +348,21 @@ function openBaiduDetail(id) {
         ${isInq ? kv('是否需要样例', b.needSample ? '需要' : '不需要') : kv('项目总量', (b.totalCollectNum || '') + ' ' + (b.dimension || ''))}
         ${b.updateTime ? kv('更新时间', b.updateTime) : ''}
       </div>
-      <a class="btn btn-primary btn-block mt12" id="bd-join" href="${ui.esc(ui.safeUrl(b.url))}" target="_blank" rel="noopener" style="font-size:15px">🚀 ${ui.esc(joinText)} · 前往百度众测（按百度流程报名 / 报价）↗</a>
-      <div class="tiny dim center mt8">点击后打开百度众测原页面，报名、提交样例、报价均在百度众测平台内完成（需登录渠道账号）</div>
+      <button class="btn btn-primary btn-block mt12" id="bd-join" type="button" style="font-size:15px">🚀 ${ui.esc(joinText)} · 在小鱼来了登记报名意向</button>
+      <div class="tiny dim center mt6">先在小鱼来了登记（我们会帮你核对报名信息）；登记后再去百度众测正式报名 / 报价</div>
+      <a class="btn btn-outline btn-block mt8" href="${ui.esc(ui.safeUrl(b.url))}" target="_blank" rel="noopener">前往百度众测报名页面 ↗</a>
     </div>`;
   ui.openSheet({
     title: isInq ? '百度询价任务详情' : '百度垂类招募任务详情',
     content,
     className: 'sheet-lg',
     onMount(sheet, close) {
+      sheet.querySelector('#bd-join')?.addEventListener('click', () => {
+        const about = `【百度场景报名意向】\n项目：${b.title || ''}\n类型：${b.kindName || ''}（ID ${b.id}）\n${b.deadline ? '截止：' + String(b.deadline).slice(0, 16) + '\n' : ''}${isInq ? '希望参与询价报价' : '希望参与招募竞价'}，请协助对接 / 核对报名信息。`;
+        const q = encodeURIComponent(about);
+        close && close();
+        window.location.hash = '#/contact-us?topic=consult&about=' + q;
+      });
       sheet.querySelectorAll('[data-bd-prev]').forEach((a) => {
         a.addEventListener('click', async (e) => {
           e.preventDefault();
