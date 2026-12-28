@@ -24,7 +24,7 @@
 import fs from 'node:fs';
 
 const API = 'https://api.weixin.qq.com';
-const OUR_PREFIX = /^(招投标|政策|项目|招商|供需|活动|科技|赛事|资讯|主理人|服务商|代理业务|关于小鱼来了)｜/;
+const OUR_PREFIX = /^(招投标|政策|项目|招商|供需|活动|科技|赛事|资讯|主理人|服务商|代理业务|关于小鱼来了|场景)｜/;
 
 const argv = process.argv.slice(2);
 const arg = (n, d = '') => {

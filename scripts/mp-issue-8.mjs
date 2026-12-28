@@ -133,6 +133,8 @@ const TITLE_PREFIX = {
   subsidy: '政策',
   contest: '赛事',
   news: '资讯',
+  /* 2026-12-28 新增：场景项目（百度场景广场等）单独一个前缀 */
+  scene: '场景',
 };
 
 function withPrefix(category, kind, raw) {
@@ -533,6 +535,28 @@ for (let p = 1; p <= 8; p += 1) {
   all.push(...items);
   if (items.length < 100) break;
 }
+
+/*
+ * 场景项目（2026-12-28 用户要求「增加 场景项目」）：
+ * 平台上的场景广场（百度场景广场抓取）不在 listings 里，单独取一次，
+ * 归一成「伪 listings」混进候选池，后面的分组/去重/排版逻辑都不用改。
+ */
+const sceneRaw = await getJson('/api/hangzhou/baidu-scenes?pageSize=60');
+const sceneItems = ((sceneRaw && sceneRaw.data && sceneRaw.data.items) || [])
+  .map((s) => ({
+    id: `scene_${s.id}`,
+    category: 'scene',
+    title: String(s.title || '').trim(),
+    summary: String(s.summary || s.detail || '').slice(0, 300),
+    text: String(s.detail || s.summary || '').replace(/\s+/g, ' ').trim(),
+    link: String(s.url || ''),
+    sourceName: '百度场景广场',
+    publishedAt: String(s.updateTime || s.publishBegin || ''),
+    _scene: true,
+  }))
+  .filter((s) => s.title && s.text);
+all.push(...sceneItems);
+console.log(`  场景项目 ${sceneItems.length} 条（来自场景广场）`);
 /*
  * 选题主规则（用户 2026-12-21）：
  *   ① 以「新发的」为主 —— 当天发布的优先，按发布时间倒序
@@ -819,12 +843,51 @@ if (PROFILE === 'service') {
   const cnt = (s) => picks.filter((p) => p.section === s).length;
   console.log(`  服务号六板块：政策 ${cnt('policy')} / 代理项目 ${cnt('agency')} / 代理业务 ${cnt('biz')} / 介绍 ${cnt('about')} / 主理人 ${cnt('host')} / 服务商 ${cnt('provider')}｜共 ${picks.length} 篇`);
 } else {
+  /*
+   * 订阅号固定带上两块内容（2026-12-28 用户要求，2026-12-29 起生效）：
+   *   ① 场景项目（来自场景广场）
+   *   ② 科技转化项目（listings 的 tech 分类）
+   * 做法：先按类目各塞一篇最合适的，再走原来的「新发优先 + 招投标 ≤4」填充。
+   * 某类当天没有就跳过，不硬凑。
+   */
+  const idsOf = () => new Set(picks.flatMap((p) => (p.members || (p.item ? [p.item] : [])).map((x) => x.id)));
+  for (const want of [
+    { cat: 'scene', section: 'scene', label: '场景项目' },
+    { cat: 'tech', section: 'tech', label: '科技转化' },
+  ]) {
+    if (picks.some((p) => p.section === want.section)) continue;
+    const taken = idsOf();
+    const cand = candidates.find(
+      (c) => !c.bidding && c.item && c.item.category === want.cat && !taken.has(c.item.id),
+    );
+    if (cand) {
+      picks.push({ ...cand, section: want.section });
+      console.log(`  [固定] ${want.label}：${String(cand.item.title).slice(0, 28)}`);
+    } else {
+      console.log(`  [固定] ${want.label}：当天没有可用条目，跳过`);
+    }
+  }
   for (const c of candidates) {
     if (picks.length >= SLOTS) break;
     if (c.bidding) {
       const bidCount = picks.filter((p) => p.bidding).length;
       if (bidCount >= MAX_BID) continue;          // 招投标到额度就跳过
     }
+    /*
+     * 类目上限（2026-12-28）：场景广场一次有 20+ 条，没有上限会把整期吃成「场景专刊」。
+     * 场景最多 2 篇、科技最多 3 篇，其余类目按「新发优先」自然分配。
+     */
+    const catOf = c.item && c.item.category;
+    if (catOf) {
+      const cap = catOf === 'scene' ? 2 : catOf === 'tech' ? 3 : 4;
+      const have = picks.filter((p) => {
+        const it = p.item || (p.members || [])[0];
+        return it && it.category === catOf;
+      }).length;
+      if (have >= cap) continue;
+    }
+    // 别把刚固定进去的那两篇又加一遍
+    if (c.item && idsOf().has(c.item.id)) continue;
     picks.push(c);
   }
 }
@@ -1303,11 +1366,18 @@ if (p.kind === 'group') return groupArticle(p, img);
 if (p.kind === 'cta') return ctaArticle(p.cta, img);
   const x = p.item;
   const isNews = p.kind === 'news';
+  const isScene = p.kind === 'scene' || x.category === 'scene';
   const facts = factsOf(p);
   const isBid = p.kind === 'bidding';
+  /*
+   * 场景项目没有站内详情页（数据来自场景广场），阅读原文直接指原场景页；
+   * 拿不到原始链接时退回站内场景广场。
+   */
   const detail = isNews
     ? (x.url || `${BASE}/#/news/${x.id}`)
-    : `${BASE}/#/detail/${x.id}`;
+    : isScene
+      ? (x.link || `${BASE}/#/hangzhou`)
+      : `${BASE}/#/detail/${x.id}`;
   /*
    * 标题前缀（用户 2026-12-20）：
    *   每一篇都要带「对应类型」的前缀，不依赖原文标题里本来有没有。
@@ -1388,7 +1458,19 @@ for (let i = 0; i < picks.length; i += 1) {
   }
   // 招投标/项目：先拉详情拿公告原文，正文才有料
   // cta 是固定招募篇，没有原始条目，别去拉详情
-  if (picks[i].kind !== 'news' && picks[i].kind !== 'group' && picks[i].kind !== 'cta') {
+  /*
+   * 场景项目不走「详情接口」：它不是 listings，没有 /api/listings/:id。
+   * 正文直接用抓下来的场景说明（item.text），原文页可尝试再抓一次。
+   */
+  if (picks[i].kind === 'scene' || (picks[i].item && picks[i].item.category === 'scene')) {
+    const it = picks[i].item;
+    picks[i].kind = 'scene';
+    picks[i].detail = { text: it.text || it.summary || '', link: it.link || '' };
+    if (it.link) {
+      const srcText = await fetchSourceText(it.link);
+      if (srcText) picks[i].sourceText = srcText;
+    }
+  } else if (picks[i].kind !== 'news' && picks[i].kind !== 'group' && picks[i].kind !== 'cta') {
     picks[i].detail = await fetchDetail(picks[i].item.id);
     // 再尝试抓原文页（平台把联系方式脱敏、项目编号截断了，原文更全）
     const srcUrl = picks[i].item.link || (picks[i].detail && picks[i].detail.link) || '';
