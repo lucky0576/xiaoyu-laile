@@ -5116,6 +5116,17 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .rp-detail-row b { flex: 1; min-width: 0; color: #1b1436; font-weight: 600; word-break: break-word; }
 .rp-detail-tip { margin-top: 10px; font-size: 11.5px; color: #7a8798; line-height: 1.65; }
 
+
+/* ================= 分享 · 直接分享到微信好友 / 朋友圈（2026-12-30） ================= */
+.qshare-direct { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.qshare-direct-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 10px 8px; border-radius: 12px; border: 1px solid transparent; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.qshare-direct-btn.wx { background: #07c160; color: #fff; }
+.qshare-direct-btn.pyq { background: #ff9a3c; color: #fff; }
+.qshare-direct-btn:active { transform: scale(.98); }
+.qshare-direct-panel:empty { display: none; }
+.qshare-direct-panel { margin-bottom: 8px; }
+.qshare-direct-panel .wx-guide { margin-top: 0; }
+
 /* ==== home.css ==== */
 /* ==========================================================================
    小鱼来了 — 首页（参照移动端 App 首页布局重做）

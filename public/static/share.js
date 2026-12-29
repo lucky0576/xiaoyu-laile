@@ -669,6 +669,11 @@ export async function openShareSheet(listing) {
       <label>分享文字 <span class="tiny dim">（完整文案，可修改）</span></label>
       <textarea class="textarea" id="share-edit-desc" rows="4" maxlength="2000">${esc(shareDesc)}</textarea>
     </div>
+    <div class="qshare-direct">
+      <button class="qshare-direct-btn wx" id="share-direct-wx" type="button">💬 分享给微信好友</button>
+      <button class="qshare-direct-btn pyq" id="share-direct-pyq" type="button">🌈 分享到朋友圈</button>
+    </div>
+    <div id="share-direct-panel" class="qshare-direct-panel"></div>
     <div class="share-mode active" data-mode="mini">
       <div class="ico">🟢</div>
       <div class="grow">
@@ -720,6 +725,18 @@ export async function openShareSheet(listing) {
       const panel = sheet.querySelector('#share-panel');
       let mode = 'mini';
       let posterCanvas = null;
+      const sDirectPanel = sheet.querySelector('#share-direct-panel');
+      const doSheetDirect = (kind) => directWechatShare({
+        kind,
+        title: payload.title || '小鱼来了',
+        desc: shareDesc,
+        url: payload.url || location.href,
+        image: coverUrl,
+        panel: sDirectPanel,
+        plainText: withSlogan(`${payload.title}\n${shareDesc}\n${payload.url}`),
+      });
+      sheet.querySelector('#share-direct-wx')?.addEventListener('click', () => doSheetDirect('wx'));
+      sheet.querySelector('#share-direct-pyq')?.addEventListener('click', () => doSheetDirect('pyq'));
 
       // 分享文字输入框：改完立即用于海报 / 文案 / 复制
       sheet.querySelector('#share-edit-desc')?.addEventListener('input', (e) => {
@@ -1257,6 +1274,50 @@ export async function openInvestShare(plan = {}, quota = {}) {
 }
 
 /* ------------------------------------------------------------------ */
+/**
+ * 直接分享到微信好友 / 朋友圈：
+ *   - 微信内（MicroMessenger）：配置 JS-SDK 分享卡片（标题/摘要/封面），引导点右上角「···」→ 发送给朋友 / 分享到朋友圈
+ *   - 手机浏览器：调用系统分享面板（可选微信 / 朋友圈）
+ *   - 电脑 / 普通浏览器：用手机微信扫码打开本页再转发
+ */
+async function directWechatShare({ kind = 'wx', title = '小鱼来了', desc = '', url = '', image = '', panel = null, plainText = '' } = {}) {
+  if (!panel) return;
+  const label = kind === 'pyq' ? '朋友圈' : '微信好友';
+  if (isWechatBrowser()) {
+    let ok = false;
+    try { ok = await setupWechatTopicShare({ title, desc, url, image }); } catch { ok = false; }
+    panel.innerHTML = `<div class="wx-guide">
+      <div class="wx-guide-arrow">↗</div>
+      <div class="wx-guide-t">点击右上角「···」</div>
+      <div class="wx-guide-d">选择「${kind === 'pyq' ? '分享到朋友圈' : '发送给朋友'}」<br>${ok ? '✅ 分享卡片已配置：标题、摘要、封面会自动带上' : '请直接选择发送给朋友 / 分享到朋友圈'}</div>
+      <div class="tiny dim center mt8">${kind === 'pyq' ? '朋友圈卡片会显示标题与封面图' : '好友会看到标题 + 摘要 + 封面图'}</div>
+    </div>`;
+    return;
+  }
+  const ua = navigator.userAgent || '';
+  const mobile = /Mobi|Android|iPhone|iPad|iPod/i.test(ua);
+  if (mobile && navigator.share) {
+    try {
+      await navigator.share({ title, text: [title, desc].filter(Boolean).join('\n'), url });
+      panel.innerHTML = `<div class="wx-guide"><div class="wx-guide-t">已调起系统分享</div><div class="wx-guide-d">在系统分享面板里选择「微信」或「朋友圈」发送即可</div></div>`;
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  panel.innerHTML = `<div class="wx-guide">
+    <div class="wx-guide-t">用手机微信扫码，分享到${label}</div>
+    <div class="wx-guide-d">电脑 / 普通浏览器不能直接唤起微信：<br>用微信「扫一扫」打开本页 → 点右上角「···」→ ${kind === 'pyq' ? '分享到朋友圈' : '发送给朋友 或 分享到朋友圈'}</div>
+    <div class="wx-qr"><img src="${esc(service.qrUrl(url, 300))}" alt="微信扫码打开"></div>
+    <div class="tiny dim center mt8">或在手机上直接打开本页，点「${label}」会调用系统分享面板</div>
+    <button class="btn btn-outline btn-block mt8" id="wx-direct-copy" type="button">复制文案备用</button>
+  </div>`;
+  panel.querySelector('#wx-direct-copy')?.addEventListener('click', async () => {
+    const ok = await copyText(plainText || [title, desc, url].filter(Boolean).join('\n'));
+    toast(ok ? '已复制文案，去微信粘贴发送' : '复制失败', ok ? 'ok' : 'err');
+  });
+}
+
 /* 通用分享：任意页面/内容都能用「图片+文字」或「链接+文字」           */
 /* ------------------------------------------------------------------ */
 export async function openQuickShare({ title = '小鱼来了', desc = '', url = '', image = '', tag = '', contactName = '', contactCompany = '' } = {}) {
@@ -1282,6 +1343,11 @@ export async function openQuickShare({ title = '小鱼来了', desc = '', url = 
         <label>分享文字 <span class="tiny dim">（完整文案，可修改）</span></label>
         <textarea class="textarea" id="q-edit-desc" rows="4" maxlength="2000">${esc(shareText)}</textarea>
       </div>
+      <div class="qshare-direct">
+        <button class="qshare-direct-btn wx" id="q-direct-wx" type="button">💬 分享给微信好友</button>
+        <button class="qshare-direct-btn pyq" id="q-direct-pyq" type="button">🌈 分享到朋友圈</button>
+      </div>
+      <div id="qshare-direct-panel" class="qshare-direct-panel"></div>
       <div class="share-mode active" data-qmode="mini">
         <div class="ico">🟢</div>
         <div class="grow">
@@ -1308,6 +1374,13 @@ export async function openQuickShare({ title = '小鱼来了', desc = '', url = 
       const panel = sheet.querySelector('#qshare-panel');
       let mode = 'mini';
       let posterCanvas = null;
+      const qDirectPanel = sheet.querySelector('#qshare-direct-panel');
+      sheet.querySelector('#q-direct-wx')?.addEventListener('click', () => {
+        directWechatShare({ kind: 'wx', title, desc: shareText, url: shareUrl, image, panel: qDirectPanel, plainText: plainText() });
+      });
+      sheet.querySelector('#q-direct-pyq')?.addEventListener('click', () => {
+        directWechatShare({ kind: 'pyq', title, desc: shareText, url: shareUrl, image, panel: qDirectPanel, plainText: plainText() });
+      });
 
       sheet.querySelector('#q-edit-desc')?.addEventListener('input', (e) => {
         shareText = String(e.target.value || '').trim();
