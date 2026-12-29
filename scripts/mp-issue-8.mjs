@@ -552,6 +552,18 @@ const sceneItems = ((sceneRaw && sceneRaw.data && sceneRaw.data.items) || [])
     link: String(s.url || ''),
     sourceName: '百度场景广场',
     publishedAt: String(s.updateTime || s.publishBegin || ''),
+    /* 场景专属字段：做成「关键信息」表格，别只给一段介绍 */
+    scene: {
+      kindName: String(s.kindName || '').trim(),
+      status: String(s.status || '').trim(),
+      expectBegin: String(s.expectBegin || '').trim(),
+      expectEnd: String(s.expectEnd || '').trim(),
+      deadline: String(s.deadline || '').trim(),
+      needSample: s.needSample === true,
+      needMessage: s.needMessage === true,
+      files: Array.isArray(s.files) ? s.files.length : 0,
+      subs: Array.isArray(s.subs) ? s.subs : [],
+    },
     _scene: true,
   }))
   .filter((s) => s.title && s.text);
@@ -1368,6 +1380,24 @@ if (p.kind === 'cta') return ctaArticle(p.cta, img);
   const isNews = p.kind === 'news';
   const isScene = p.kind === 'scene' || x.category === 'scene';
   const facts = factsOf(p);
+  /*
+   * 场景的「具体内容」：需求说明在 detail 里（含量级/职责/审核标准），
+   * 但只有这一段仍然像介绍，所以把结构化字段做成表格放前面。
+   */
+  const sceneRows = (isScene && x.scene)
+    ? [
+      ['场景类型', x.scene.kindName],
+      ['当前状态', x.scene.status],
+      ['期望周期', [x.scene.expectBegin, x.scene.expectEnd].filter(Boolean).join(' ~ ')],
+      ['询价截止', x.scene.deadline],
+      ['需寄样', x.scene.needSample ? '需要' : '不需要'],
+      ['需报价/留言', x.scene.needMessage ? '需要' : '不需要'],
+      ['附件', x.scene.files ? `${x.scene.files} 个` : ''],
+      ['规格 / 量级', (x.scene.subs || [])
+        .map((s) => [s.dimension, s.quantity, s.unit].filter(Boolean).join(' '))
+        .filter(Boolean).slice(0, 3).join('；')],
+    ].filter(([, v]) => v)
+    : [];
   const isBid = p.kind === 'bidding';
   /*
    * 场景项目没有站内详情页（数据来自场景广场），阅读原文直接指原场景页；
@@ -1426,7 +1456,9 @@ if (p.kind === 'cta') return ctaArticle(p.cta, img);
   ${isBid && parsed.fields.length ? `<p style="${S.h2}">关键信息</p>\n  ${fieldsTable(parsed.fields)}` : ''}
   ${isBid && p.cardImg ? `<img src="${esc(p.cardImg)}" style="${S.img}" alt="要点卡">` : ''}
 
-  <p style="${S.h2}">${isNews ? '新闻正文' : '公告原文'}</p>
+    ${isScene && sceneRows.length ? `<p style="${S.h2}">场景关键信息</p>\n  ${fieldsTable(sceneRows)}` : ''}
+
+    <p style="${S.h2}">${isNews ? '新闻正文' : isScene ? '需求说明（原文）' : '公告原文'}</p>
   ${renderBody(p, isNews, parsed, facts)}
 
   ${x.link ? `<p style="${S.meta}">原文出处：${esc(x.sourceName || '')}${x.link ? `　${esc(x.link)}` : ''}</p>` : ''}
@@ -1466,10 +1498,11 @@ for (let i = 0; i < picks.length; i += 1) {
     const it = picks[i].item;
     picks[i].kind = 'scene';
     picks[i].detail = { text: it.text || it.summary || '', link: it.link || '' };
-    if (it.link) {
-      const srcText = await fetchSourceText(it.link);
-      if (srcText) picks[i].sourceText = srcText;
-    }
+    /*
+     * 不要抓原文页（2026-12-29 踩过）：场景页在百度侧要登录，
+     * 抓回来是一段空壳，而正文优先用「原文」→ 文章就只剩一句介绍。
+     * 场景的具体内容本来就在接口的 detail 字段里，直接用。
+     */
   } else if (picks[i].kind !== 'news' && picks[i].kind !== 'group' && picks[i].kind !== 'cta') {
     picks[i].detail = await fetchDetail(picks[i].item.id);
     // 再尝试抓原文页（平台把联系方式脱敏、项目编号截断了，原文更全）
