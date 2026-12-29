@@ -32,7 +32,7 @@ function isImgLogo(v) {
 export async function renderSuppliers(ctx, query) {
   const [mr, lr] = await Promise.all([
     service.supplierMeta().catch(() => null),
-    service.supplierList({ pageSize: 60 }).catch(() => null),
+    service.supplierList({ pageSize: 200 }).catch(() => null),
   ]);
 
   const m = mr?.data || mr || {};
@@ -46,7 +46,7 @@ export async function renderSuppliers(ctx, query) {
   const pitfalls = m.pitfalls || [];
 
   const l = lr?.data || lr || {};
-  const items = l.items || [];
+  const allItems = l.items || [];
   const total = l.total || 0;
   const byCategory = l.byCategory || {};
   const byKind = l.byKind || {};
@@ -58,6 +58,11 @@ export async function renderSuppliers(ctx, query) {
   const kindIcon = (k) => (kinds.find((x) => x.key === k) || {}).icon || '📦';
 
   const activeCat = String(query?.category || '');
+  const activeKind = String(query?.kind || '');
+  // 分类 / 类型筛选在前端做（一次拉全量，107 家以内不需要分页）
+  const items = allItems.filter(
+    (x) => (!activeCat || x.category === activeCat) && (!activeKind || (x.kind || 'supplier') === activeKind),
+  );
 
   const html = `
   <div class="page sp-page">

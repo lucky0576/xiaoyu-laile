@@ -176,7 +176,7 @@ export default function registerSupplierRoutes(app) {
     const kind = str(req.query.kind, 20);
     const difficulty = str(req.query.difficulty, 10);
     const page = Math.max(1, num(req.query.page, 1));
-    const pageSize = Math.min(Math.max(1, num(req.query.pageSize, 20)), 100);
+    const pageSize = Math.min(Math.max(1, num(req.query.pageSize, 20)), 200);
 
     let items = col().find((x) => x.status !== 'draft');
 
