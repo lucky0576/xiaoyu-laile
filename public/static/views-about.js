@@ -133,6 +133,18 @@ export function renderAbout(ctx, query) {
         </div>
       </div>
 
+      <div class="about-honor" style="margin-top:16px;padding-top:16px;border-top:1px dashed #e2e8f0">
+        <div class="about-honor-body" style="flex:1">
+          <div class="about-honor-brand"><img src="/static/logo-fish.png" alt=""> 小鱼来了</div>
+          <div class="about-honor-date">2026.12 · 官方渠道资质</div>
+          <div class="about-honor-title">杭州硕鱼科技有限公司（小鱼来了）成为</div>
+          <div class="about-honor-prize">百度渠道服务商</div>
+          <div class="about-honor-sub">百度渠道生态合作伙伴 · 官方渠道服务资质</div>
+          <div class="about-honor-meta">合作主体：杭州硕鱼科技有限公司</div>
+          <div class="about-honor-chip">可承接百度渠道相关业务与项目合作</div>
+        </div>
+      </div>
+
     <div class="card card-pad mt12">
       <div class="strong mb8">🧩 合作方式</div>
       <div class="small muted" style="line-height:1.8">

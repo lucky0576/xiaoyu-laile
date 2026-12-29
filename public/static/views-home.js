@@ -842,6 +842,8 @@ export async function renderHome(ctx, query) {
         <!-- 彩色官方 LOGO：深蓝横栏上用白色小底承托，红色花瓣才看得清 -->
         <span class="honor-home-hw-pill"><img src="/static/huawei-logo-color.png" alt="HUAWEI"></span>
         <b>成为华为官方服务商和经销商（浙江）</b>
+        <span style="opacity:.5">·</span>
+        <b>🏅 成为百度渠道服务商</b>
       </div>
     </div>
     <img class="honor-home-logo-right" src="/static/logo@2x.png" alt="小鱼来了">

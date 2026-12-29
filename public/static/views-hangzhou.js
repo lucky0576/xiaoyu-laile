@@ -66,6 +66,7 @@ export async function renderHangzhou(ctx, query = {}) {
   <div class="page hz-page">
     <div class="hz-hero">
       <div class="hz-hero-badge">🤖 场景供需 · 机会对接</div>
+      <div class="hz-hero-badge" style="margin-left:6px">🏅 小鱼来了 · 百度渠道服务商</div>
       <h1 class="hz-hero-t">场景机会，直接对上</h1>
       <div class="hz-hero-d">
         两大类场景：<b>百度场景</b>（采集渠道项目广场的公开询价 / 垂直招募任务）与
