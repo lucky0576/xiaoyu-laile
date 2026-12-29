@@ -514,9 +514,10 @@ export function renderSuansuan(ctx, query = {}) {
       root.querySelector('#ss-buy-btn')?.addEventListener('click', () => openSuansuanBuyForm(readQty()));
       root.querySelector('#ss-copy-buy-link')?.addEventListener('click', async () => {
         const link = `${location.origin}${location.pathname}#/suansuan?consult=1`;
+        const shareText = `算力服务器投资 · 中算控股 × 硅普科技\n英伟达 Pro6000 推理芯片：合作投入 15 万元/卡，每月回报 7,500 元/卡，次月 20 号发放租金，3 年合同结束。\n${link}\n小程序：小鱼来了（卢云电子名片）\n#小程序://小鱼来了/wxc65e6b2bb77fefa9?u=${encodeURIComponent(link)}`;
         try {
-          await ui.copyText(link);
-          ui.toast('咨询链接已复制：' + link, 'ok');
+          await ui.copyText(shareText);
+          ui.toast('咨询文字 + 小程序已复制，去微信粘贴发送', 'ok');
         } catch {
           ui.toast('复制失败，请手动复制：' + link, 'err');
         }

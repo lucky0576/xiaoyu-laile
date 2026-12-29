@@ -182,7 +182,7 @@ export async function renderTajianPartner(ctx, query) {
         <div class="tjp-invite-code" id="tjp-invite-code">登录后生成专属邀请码</div>
         <div class="row gap8 mt10" style="flex-wrap:wrap">
           <button class="btn btn-primary" id="tjp-invite-poster" type="button">🖼️ 生成邀请海报</button>
-          <button class="btn btn-outline" id="tjp-invite-copy" type="button">🔗 复制专属链接</button>
+          <button class="btn btn-outline" id="tjp-invite-copy" type="button">🔗 复制专属文字 + 小程序</button>
         </div>
         <div class="tiny dim mt8">专属链接会带上你的邀请码，对方提交合伙人申请时可识别来源。</div>
       </div>
@@ -221,8 +221,9 @@ export async function renderTajianPartner(ctx, query) {
           ctx.nav('#/login');
           return;
         }
-        const ok = await ui.copyText(inviteUrl);
-        ui.toast(ok ? '专属链接已复制' : inviteUrl, ok ? 'ok' : 'err');
+        const text = `${user.nickname || user.company || '我'} 邀请你成为塔建集团合伙人\n工商业光伏 · 储能 · 整村微电网：项目居间费 / 投资分成 / EPC 分成 / 运维收益\n${inviteUrl}\n小程序：小鱼来了（卢云电子名片）\n#小程序://小鱼来了/wxc65e6b2bb77fefa9?u=${encodeURIComponent(inviteUrl)}`;
+        const ok = await ui.copyText(text);
+        ui.toast(ok ? '专属文字 + 小程序已复制，去微信粘贴发送' : inviteUrl, ok ? 'ok' : 'err');
       });
       root.querySelector('#tjp-invite-poster')?.addEventListener('click', async () => {
         if (!user) {

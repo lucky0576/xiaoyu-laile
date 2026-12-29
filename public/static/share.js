@@ -9,6 +9,14 @@ import { service } from './api.js';
 import { esc, toast, openSheet, copyText, safeUrl, showLoading, hideLoading } from './ui.js';
 import { SLOGAN, withSlogan } from './slogan.js';
 
+/** 小鱼来了小程序（卢云电子名片 · wxc65e6b2bb77fefa9）—— 所有分享统一为「文字 + 小程序」 */
+export const MINI_APP_ID = 'wxc65e6b2bb77fefa9';
+export const withMiniPath = (url) => `#小程序://小鱼来了/${MINI_APP_ID}?u=${encodeURIComponent(url || '')}`;
+/** 生成「文字 + 小程序」分享文案：标题 + 描述 + 小程序路径 */
+export function buildMiniShareText({ title = '', desc = '', url = '', extra = [] } = {}) {
+  return withSlogan([title, String(desc || '').trim(), '小程序：小鱼来了（卢云电子名片）', withMiniPath(url || location.href), ...extra].filter(Boolean).join('\n'));
+}
+
 import { COMPANY } from './company.js';
 /* ------------------------------------------------------------------ */
 /* 微信 JS-SDK                                                         */
@@ -718,13 +726,7 @@ export async function openShareSheet(listing) {
         shareDesc = String(e.target.value || '').trim();
       });
 
-      const mpAppId = 'wxc65e6b2bb77fefa9';
-      const miniText = () => withSlogan([
-        payload.title || '',
-        shareDesc,
-        '小程序：小鱼来了（卢云电子名片）',
-        `#小程序://小鱼来了/${mpAppId}?u=${encodeURIComponent(payload.url || '')}`,
-      ].filter(Boolean).join('\n'));
+      const miniText = () => buildMiniShareText({ title: payload.title || '', desc: shareDesc, url: payload.url || '' });
 
       const renderPanel = async () => {
         if (mode === 'mini') {
@@ -1007,6 +1009,9 @@ export async function openInviteShare() {
     `👉 ${link}`,
     code ? `（邀请码 ${code}，注册后可直接发布信息）` : '（注册后可直接发布信息）',
     '',
+    '小程序：小鱼来了（卢云电子名片）',
+    withMiniPath(link),
+    '',
     SLOGAN,
   ].join('\n');
 
@@ -1037,8 +1042,8 @@ export async function openInviteShare() {
   wrap.innerHTML = `<div class="inv-sheet">
     <div class="inv-head">
       <div>
-        <div class="inv-t">📤 分享给微信好友</div>
-        <div class="inv-d">转发下面这张海报或文案，客户扫码即可入驻发布</div>
+        <div class="inv-t">📤 分享给微信好友（文字 + 小程序）</div>
+        <div class="inv-d">复制下面文案（含小程序路径）发给好友，对方一点直达小程序 · 也可以发海报</div>
       </div>
       <button class="inv-x" type="button" aria-label="关闭">✕</button>
     </div>
@@ -1053,10 +1058,10 @@ export async function openInviteShare() {
     <textarea class="inv-text" id="inv-text" rows="6" readonly></textarea>
 
     <div class="inv-actions">
-      <button class="btn btn-primary grow" id="inv-copy" type="button">复制文案 + 链接</button>
+      <button class="btn btn-primary grow" id="inv-copy" type="button">复制文字 + 小程序</button>
       ${posterUrl ? '<button class="btn btn-outline" id="inv-save" type="button" style="flex:none">保存海报</button>' : ''}
     </div>
-    <button class="btn btn-outline btn-block mt8" id="inv-copy-link" type="button">只复制链接</button>
+    <button class="btn btn-outline btn-block mt8" id="inv-copy-link" type="button">只复制小程序路径</button>
 
     <div class="inv-foot">
       复制后打开微信 → 选择好友或群 → 粘贴发送<br>
@@ -1090,9 +1095,9 @@ export async function openInviteShare() {
   });
 
   wrap.querySelector('#inv-copy-link')?.addEventListener('click', async () => {
-    const ok = await copyText(link);
+    const ok = await copyText(withMiniPath(link));
     if (ok) reportShare('link');
-    toast(ok ? '链接已复制' : '复制失败', ok ? 'ok' : 'err');
+    toast(ok ? '小程序路径已复制' : '复制失败', ok ? 'ok' : 'err');
   });
 
   wrap.querySelector('#inv-save')?.addEventListener('click', async () => {
@@ -1153,6 +1158,9 @@ export async function openInvestShare(plan = {}, quota = {}) {
     `👉 ${link}`,
     '（查看完整融资方案与认购规则）',
     '',
+    '小程序：小鱼来了（卢云电子名片）',
+    withMiniPath(link),
+    '',
     SLOGAN,
   ]
     .filter((x) => x !== '')
@@ -1206,10 +1214,10 @@ export async function openInvestShare(plan = {}, quota = {}) {
     <textarea class="inv-text" id="inv-text" rows="7" readonly></textarea>
 
     <div class="inv-actions">
-      <button class="btn btn-primary grow" id="inv-copy" type="button">复制文案 + 链接</button>
+      <button class="btn btn-primary grow" id="inv-copy" type="button">复制文字 + 小程序</button>
       ${posterUrl ? '<button class="btn btn-outline" id="inv-save" type="button" style="flex:none">保存海报</button>' : ''}
     </div>
-    <button class="btn btn-outline btn-block mt8" id="inv-copy-link" type="button">只复制链接</button>
+    <button class="btn btn-outline btn-block mt8" id="inv-copy-link" type="button">只复制小程序路径</button>
 
     <div class="inv-foot">
       复制后打开微信 → 选择好友或群 → 粘贴发送<br>
@@ -1237,8 +1245,8 @@ export async function openInvestShare(plan = {}, quota = {}) {
   });
 
   wrap.querySelector('#inv-copy-link')?.addEventListener('click', async () => {
-    const ok = await copyText(link);
-    toast(ok ? '链接已复制' : '复制失败', ok ? 'ok' : 'err');
+    const ok = await copyText(withMiniPath(link));
+    toast(ok ? '小程序路径已复制' : '复制失败', ok ? 'ok' : 'err');
   });
 
   wrap.querySelector('#inv-save')?.addEventListener('click', async () => {
@@ -1256,13 +1264,8 @@ export async function openQuickShare({ title = '小鱼来了', desc = '', url = 
   let shareText = String(desc || '').trim();
   const plainText = () => withSlogan([title, shareText, shareUrl].filter(Boolean).join('\n'));
   /* 小程序（卢云电子名片小程序）：在微信里打开会展示小程序卡片，其它场景显示「文字 + 小程序路径」 */
-  const MP_APPID = 'wxc65e6b2bb77fefa9';
-  const mpShareText = () => withSlogan([
-    title,
-    shareText,
-    '小程序：小鱼来了（卢云电子名片）',
-    `#小程序://小鱼来了/${MP_APPID}?u=${encodeURIComponent(shareUrl)}`,
-  ].filter(Boolean).join('\n'));
+  const MP_APPID = MINI_APP_ID;
+  const mpShareText = () => buildMiniShareText({ title, desc: shareText, url: shareUrl });
   const mpLaunch = () => {
     // 微信内：调起小程序打开当前页（wx-open-launch-weapp 需公众号 JS-SDK；这里优先复制，降级提示）
     const hasMiniprogramApi = !!(window.wx && window.wx.miniprogram && window.wx.miniprogram.navigateTo);

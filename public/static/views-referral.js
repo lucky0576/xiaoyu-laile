@@ -76,8 +76,8 @@ export async function renderReferral(ctx) {
         </div>
 
         <div class="ref-actions">
-          <button class="btn btn-primary grow" id="ref-copy" type="button">📋 复制推荐链接</button>
-          <button class="btn btn-outline grow" id="ref-share" type="button">💚 转发到微信</button>
+          <button class="btn btn-primary grow" id="ref-copy" type="button">📋 复制推荐文字 + 小程序</button>
+          <button class="btn btn-outline grow" id="ref-share" type="button">💚 分享给微信好友</button>
         </div>
         <div class="ref-link" id="ref-link">${ui.esc(info.url)}</div>
       </div>
@@ -130,23 +130,16 @@ export async function renderReferral(ctx) {
       const url = info.url;
 
       root.querySelector('#ref-copy')?.addEventListener('click', async () => {
-        const text = `我在用「小鱼来了」找项目、找投资、找产业，用我的推荐码 ${code} 入驻：${url}`;
+        const text = `我在用「小鱼来了」找项目、找投资、找产业，用我的推荐码 ${code} 入驻：${url}\n小程序：小鱼来了（卢云电子名片）\n#小程序://小鱼来了/wxc65e6b2bb77fefa9?u=${encodeURIComponent(url)}`;
         const cr = await copyToClipboard(text);
-        if (cr === 'ok') ui.toast('推荐链接已复制', 'ok');
-        else ui.toast('复制失败，请长按上面的链接手动复制', 'err');
+        if (cr === 'ok') ui.toast('推荐文字 + 小程序已复制，去微信粘贴发送', 'ok');
+        else ui.toast('复制失败，请长按上面的文字手动复制', 'err');
       });
 
-      root.querySelector('#ref-share')?.addEventListener('click', () => {
-        // 唤起系统分享（微信里会走微信自己的分享面板）
-        if (navigator.share) {
-          navigator.share({
-            title: '小鱼来了 · 推荐有礼',
-            text: `用我的推荐码 ${code} 入驻小鱼来了，找项目、找投资、找产业`,
-            url,
-          }).catch(() => {});
-        } else {
-          ui.toast('请复制上面的链接，粘贴到微信发送', 'ok');
-        }
+      root.querySelector('#ref-share')?.addEventListener('click', async () => {
+        const text = `我在用「小鱼来了」找项目、找投资、找产业，用我的推荐码 ${code} 入驻：${url}\n小程序：小鱼来了（卢云电子名片）\n#小程序://小鱼来了/wxc65e6b2bb77fefa9?u=${encodeURIComponent(url)}`;
+        const cr = await copyToClipboard(text);
+        ui.toast(cr === 'ok' ? '已复制文字 + 小程序路径，去微信粘贴发送' : '复制失败，请手动复制', cr === 'ok' ? 'ok' : 'err');
       });
 
       // 长按二维码可保存
