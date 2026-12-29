@@ -20,6 +20,7 @@ import registerStewardRoutes from './stewards.js';
 import registerDramaRoutes from './dramas.js';
 import registerZhejiangRoutes from './zhejiang.js';
 import registerHangzhouRoutes from './hangzhou.js';
+import registerRobotPatentRoutes from './robot-patents.js';
 import registerZjtechRoutes from './zjtech.js';
 import registerSuansuanRoutes from './suansuan.js';
 import registerHzPolicyRoutes from './hzpolicy.js';
@@ -56,6 +57,7 @@ export default function registerRoutes(app) {
   registerDramaRoutes(app);
   registerZhejiangRoutes(app);
   registerHangzhouRoutes(app);
+  registerRobotPatentRoutes(app);
   registerZjtechRoutes(app);
   registerSuansuanRoutes(app);
   registerHzPolicyRoutes(app);

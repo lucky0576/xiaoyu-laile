@@ -158,6 +158,7 @@ const viewsTajian = lazyView(() => import('./views-tajian.js'));
 const viewsFuzeyuan = lazyView(() => import('./views-fuzeyuan.js'));
 const viewsAgency = lazyView(() => import('./views-agency.js'));
 const viewsSuansuan = lazyView(() => import('./views-suansuan.js'));
+const viewsRobotPatents = lazyView(() => import('./views-robot-patents.js'));
 const viewsAdminSuansuan = lazyView(() => import('./views-admin-suansuan.js'));
 const viewsSuansuanContract = lazyView(() => import('./views-suansuan-contract.js'));
 const viewsAdminFuzeyuan = lazyView(() => import('./views-admin-fuzeyuan.js'));
@@ -735,6 +736,8 @@ async function resolveView({ segs, query }) {
       return viewsZhongjia.renderZhongjia(ctx, query);
     case 'suansuan':
       return viewsSuansuan.renderSuansuan(ctx, query);
+    case 'robot-patents':
+      return viewsRobotPatents.renderRobotPatents(ctx, query);
     case 'admin-suansuan':
       return viewsAdminSuansuan.renderAdminSuansuan(ctx, query);
     case 'suansuan-contract':
@@ -962,6 +965,7 @@ function hideRouteProgress() {
 
 /* 专题页统一分享入口：图片+文字 / 文字+链接（走 share.js 的 openQuickShare） */
 const TOPIC_SHARE = {
+  'robot-patents': { title: '机器人专利转让 · 500 项发明专利｜小鱼来了', desc: '500 项机器人领域发明专利，全部已下证：工业机械手、服务机器人、医疗康养、清洁、停车、巡检、特种机器人等，支持单项转让。', image: '/static/logo@2x.png' },
   hangzhou: { title: '场景供需 · 场景机会直接对上｜小鱼来了', desc: '百度场景公开询价 / 垂直招募任务 + 杭州 AI+X 场景需求与企业能力，直接对接。', image: '/static/logo@2x.png' },
   suansuan: { title: '算力服务器投资 · 中算控股 × 硅普科技', desc: '英伟达 Pro6000 推理芯片：合作投入 15 万元/卡，每月回报 7,500 元/卡，次月 20 号发放租金，3 年合同结束。', image: '/static/logo@2x.png' },
   agency: { title: '代理项目专题 · 小鱼来了', desc: '强脑科技 · 福泽园公墓 · 中甲AI · 360GEO · 算力服务器投资，一个入口看全。', image: '/static/logo@2x.png' },

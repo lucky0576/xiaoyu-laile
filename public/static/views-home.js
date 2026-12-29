@@ -1864,6 +1864,15 @@ export async function renderList(ctx, params) {
             <span>💡 交易流程：挂牌发布 → AI 匹配对口方 → 在线留言/对接 → 线下尽调签约 → 平台备案</span>
           </div>
         </div>
+        <div class="rp-banner" id="rp-banner">
+          <div class="rp-banner-main">
+            <div class="rp-banner-badge">🤖 机器人专利转让专区</div>
+            <div class="rp-banner-t">500 项机器人发明专利 · 全部已下证</div>
+            <div class="rp-banner-d">工业机械手 · 服务机器人 · 医疗康养 · 清洁 / 停车 / 巡检 / 特种机器人 —— 支持单项转让，可在线咨询意向</div>
+            <div class="rp-banner-tags"><span>发明专利</span><span>已下证</span><span>特价 5 项</span><span>支持单项转让</span></div>
+          </div>
+          <a class="rp-banner-go" href="#/robot-patents">查看全部 500 项 ›</a>
+        </div>
         <div class="zjtech" id="zjtech">
           <div class="zjtech-head">
             <div class="zjtech-title">🏛 浙江网上技术市场 · 交易大厅</div>

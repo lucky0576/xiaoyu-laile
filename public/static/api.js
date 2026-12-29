@@ -626,6 +626,7 @@ export const service = {
   hangzhouCapMatch: (id) => api.get(`/api/hangzhou/caps/${encodeURIComponent(id)}/match`),
   hangzhouBaiduScenes: () => api.get('/api/hangzhou/baidu-scenes'),
   hangzhouScenesRecent: (query) => api.get('/api/hangzhou/scenes-recent', query),
+  robotPatents: (query) => api.get('/api/robot-patents', query),
   adminBaiduScenesSave: (body) => api.post('/api/admin/hangzhou/baidu-scenes', body),
   hangzhouBaiduQuote: (body) => api.post('/api/hangzhou/baidu-quote', body),
   zjtechTransact: (query) => api.get('/api/zjtech/transact', query),

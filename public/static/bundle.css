@@ -5064,6 +5064,58 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .ss-hero-share { display: inline-flex; align-items: center; gap: 5px; margin-top: 12px; padding: 7px 14px; border-radius: 99px; border: 1px solid rgba(243,211,138,.55); background: rgba(243,211,138,.14); color: #f3d38a; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .ss-hero-share:active { transform: scale(.97); }
 
+
+/* ================= 机器人专利转让 · 交易大厅入口 + 专题页（2026-12-30） ================= */
+.rp-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: linear-gradient(135deg, #1b1436 0%, #3a2a6b 55%, #5b3fa8 100%); color: #fff; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; }
+.rp-banner-main { flex: 1 1 260px; min-width: 0; }
+.rp-banner-badge { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.22); }
+.rp-banner-t { font-size: 18px; font-weight: 800; margin-top: 8px; letter-spacing: .3px; }
+.rp-banner-d { font-size: 12px; color: #d9d2f5; line-height: 1.65; margin-top: 4px; }
+.rp-banner-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rp-banner-tags span { font-size: 11px; padding: 2px 9px; border-radius: 99px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.2); }
+.rp-banner-go { flex: none; display: inline-block; text-decoration: none; font-size: 13px; font-weight: 800; color: #1b1436; background: #f3d38a; border-radius: 99px; padding: 9px 16px; white-space: nowrap; }
+.rp-page { padding-bottom: 40px; }
+.rp-hero { border-radius: 16px; padding: 18px 16px; color: #fff; background: linear-gradient(135deg, #1b1436 0%, #3a2a6b 55%, #5b3fa8 100%); }
+.rp-hero-badge { display: inline-block; font-size: 11.5px; padding: 3px 9px; border-radius: 99px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); }
+.rp-hero-t { font-size: 23px; font-weight: 800; margin-top: 8px; }
+.rp-hero-d { font-size: 12.5px; color: #d9d2f5; line-height: 1.75; margin-top: 6px; }
+.rp-hero-stats { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; font-size: 12px; color: #e8e2ff; }
+.rp-hero-stats b { color: #f3d38a; font-size: 15px; margin-right: 2px; }
+.rp-hero-share { display: inline-flex; align-items: center; gap: 5px; margin-top: 12px; padding: 7px 14px; border-radius: 99px; border: 1px solid rgba(243,211,138,.55); background: rgba(243,211,138,.14); color: #f3d38a; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.rp-bar { display: flex; gap: 8px; margin-top: 12px; }
+.rp-q { flex: 1; min-width: 0; }
+.rp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.rp-chip { font-size: 12px; padding: 5px 11px; border-radius: 99px; background: #f4f1fb; border: 1px solid #e0d8f5; color: #4b3f78; cursor: pointer; }
+.rp-chip.active { background: #3a2a6b; border-color: #3a2a6b; color: #fff; font-weight: 700; }
+.rp-count { font-size: 12px; color: #7a8798; margin-top: 10px; }
+.rp-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.rp-loading, .rp-load-fin { text-align: center; font-size: 12px; color: #94a3b8; padding: 14px 0 8px; }
+.rp-load-err { text-align: center; font-size: 12px; color: #c2410c; padding: 12px 0; }
+.rp-card { background: #fff; border: 1px solid #e6e0f5; border-radius: 12px; padding: 10px 12px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.rp-card:hover { border-color: #a994e8; box-shadow: 0 3px 12px rgba(58,42,107,.08); }
+.rp-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 5px; }
+.rp-badge { font-size: 10.5px; font-weight: 700; border-radius: 6px; padding: 2px 7px; white-space: nowrap; }
+.rp-badge.type { background: #efeaff; color: #4b2fa8; }
+.rp-badge.ok { background: #e7f7ee; color: #0f8a4a; }
+.rp-badge.tag { background: #fff4e0; color: #b45309; }
+.rp-badge.over { background: #fdecec; color: #c0392b; }
+.rp-card-title { font-size: 14px; font-weight: 700; color: #1b1436; line-height: 1.5; word-break: break-word; }
+.rp-card-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 5px; font-size: 11.5px; color: #64748b; }
+.rp-more { margin-top: 10px; }
+.rp-cta { margin-top: 16px; background: linear-gradient(135deg, #1b1436 0%, #3a2a6b 100%); border-radius: 16px; padding: 16px; color: #fff; }
+.rp-cta-t { font-size: 17px; font-weight: 800; }
+.rp-cta-d { font-size: 12.5px; color: #d9d2f5; line-height: 1.75; margin-top: 5px; }
+.rp-cta .btn-primary { background: #f3d38a; color: #1b1436; border-color: #f3d38a; font-weight: 800; }
+.rp-foot { margin-top: 14px; font-size: 11.5px; color: #94a3b8; line-height: 1.7; }
+.rp-detail-title { font-size: 16px; font-weight: 800; color: #1b1436; line-height: 1.5; }
+.rp-detail-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rp-detail-rows { margin-top: 10px; border: 1px solid #e6e0f5; border-radius: 10px; overflow: hidden; }
+.rp-detail-row { display: flex; gap: 10px; padding: 8px 10px; border-bottom: 1px dashed #e8eef6; font-size: 12.5px; line-height: 1.6; }
+.rp-detail-row:last-child { border-bottom: none; }
+.rp-detail-row span { flex: none; width: 70px; color: #7a8798; }
+.rp-detail-row b { flex: 1; min-width: 0; color: #1b1436; font-weight: 600; word-break: break-word; }
+.rp-detail-tip { margin-top: 10px; font-size: 11.5px; color: #7a8798; line-height: 1.65; }
+
 /* ==== home.css ==== */
 /* ==========================================================================
    小鱼来了 — 首页（参照移动端 App 首页布局重做）
