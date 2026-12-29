@@ -4988,3 +4988,67 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .ss-stats { grid-template-columns: repeat(2, 1fr); }
   .ss-hero-t { font-size: 23px; }
 }
+
+
+/* ================= 代理项目 · 算力服务器投资：购买 / 合同（2026-12-29） ================= */
+.ss-buy { margin-top: 12px; background: #fff; border: 1px solid #e3eaf4; border-radius: 14px; padding: 12px 14px; }
+.ss-buy-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.ss-buy-t { font-size: 15px; font-weight: 800; color: #0b1f3a; }
+.ss-buy-unit { font-size: 11.5px; color: #7a8798; }
+.ss-buy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.ss-buy-label { font-size: 13px; color: #334155; font-weight: 600; }
+.ss-buy-qty { display: flex; align-items: center; gap: 6px; }
+.ss-qty-btn { width: 32px; height: 32px; border-radius: 9px; border: 1px solid #d5e0ee; background: #f4f8fd; color: #0b1f3a; font-size: 17px; font-weight: 800; cursor: pointer; line-height: 1; }
+.ss-qty-input { width: 76px; text-align: center; padding: 6px 4px; font-weight: 700; }
+.ss-qty-unit { font-size: 12px; color: #7a8798; }
+.ss-buy-calc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.ss-buy-cell { background: #f6f9fd; border: 1px solid #e3eaf4; border-radius: 10px; padding: 8px 10px; }
+.ss-buy-cell span { display: block; font-size: 11px; color: #7a8798; }
+.ss-buy-cell b { display: block; font-size: 17px; font-weight: 800; color: #0b1f3a; margin-top: 2px; }
+.ss-buy-cell b.ss-monthly { color: #c2410c; }
+.ss-buy-rules { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ss-rule { font-size: 11.5px; color: #0b5fd6; background: #eaf2ff; border: 1px solid #cfe0fb; border-radius: 8px; padding: 3px 8px; }
+.ss-buy-share { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.ss-copy-link { border: 0; background: transparent; padding: 0; font-size: 12px; color: #0b5fd6; cursor: pointer; text-decoration: underline; }
+.ss-buy-share-tip { font-size: 11px; color: #94a3b8; }
+.ss-doc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ss-doc-btn { font-size: 12.5px; font-weight: 700; color: #0b1f3a; background: #fff; border: 1px solid #cfe0fb; border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+.ss-doc-btn:hover { background: #f2f8ff; }
+.ss-doc-sheet .sheet-content { max-height: 74vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.ss-doc-read { font-size: 12.5px; line-height: 1.85; color: #1f2d40; }
+.ssdoc-title { text-align: center; font-size: 20px; font-weight: 800; letter-spacing: 2px; color: #0b1f3a; margin: 4px 0 8px; }
+.ssdoc-meta { text-align: center; font-size: 12px; color: #64748b; margin-bottom: 12px; line-height: 1.7; }
+.ssdoc-parties { background: #f8fafc; border: 1px solid #e8eef6; border-radius: 10px; padding: 10px 12px; }
+.ssdoc-party { display: flex; gap: 6px; font-size: 12.5px; line-height: 1.8; margin: 2px 0; }
+.ssdoc-party span { flex: none; color: #64748b; }
+.ssdoc-party b { flex: 1; min-width: 0; font-weight: 600; color: #1f2d40; word-break: break-word; }
+.ssdoc-preamble { font-size: 12.5px; line-height: 1.85; margin: 10px 0; color: #1f2d40; }
+.ssdoc-art { margin-top: 10px; }
+.ssdoc-h { font-size: 13.5px; font-weight: 800; color: #0b1f3a; margin-bottom: 4px; }
+.ssdoc-p { font-size: 12.5px; line-height: 1.85; color: #1f2d40; margin: 3px 0; }
+.ssdoc-sign { margin-top: 14px; padding-top: 10px; border-top: 1px dashed #cbd5e1; font-size: 12.5px; line-height: 1.9; color: #1f2d40; }
+.ssdoc-annex { margin-top: 12px; padding: 10px 12px; border: 1px solid #e8eef6; border-radius: 10px; background: #fbfdff; }
+.ssdoc-foot { margin-top: 12px; font-size: 11px; color: #94a3b8; line-height: 1.7; }
+.ssc-page { padding-bottom: 44px; }
+.ssc-hero { border-radius: 16px; padding: 18px 16px; color: #fff; background: linear-gradient(135deg, #07182e 0%, #103a66 55%, #0e6b6b 100%); }
+.ssc-hero-badge { display: inline-block; font-size: 11.5px; padding: 3px 9px; border-radius: 99px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); }
+.ssc-hero-t { font-size: 21px; font-weight: 800; margin-top: 8px; }
+.ssc-hero-s { font-size: 12px; color: #c7ddf5; margin-top: 4px; }
+.ssc-sum { background: #fff; border: 1px solid #e3eaf4; border-radius: 12px; padding: 6px 12px; margin-top: 12px; }
+.ssc-sum-row { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #e8eef6; font-size: 12.5px; line-height: 1.6; }
+.ssc-sum-row:last-child { border-bottom: none; }
+.ssc-sum-row span { flex: none; width: 74px; color: #7a8798; }
+.ssc-sum-row b { flex: 1; min-width: 0; color: #0b1f3a; font-weight: 600; word-break: break-word; }
+.ssc-sum-row b.ssc-gold { color: #c2410c; }
+.ssc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ssc-actions .btn { text-decoration: none; }
+.ssc-docs { margin-top: 12px; }
+.ssc-doc-h { font-size: 13px; font-weight: 800; color: #0b1f3a; line-height: 1.7; margin: 10px 0 8px; padding: 9px 11px; background: #f4f8fd; border: 1px solid #e3eaf4; border-radius: 10px; }
+.ssc-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.ssc-item { display: block; text-decoration: none; background: #fff; border: 1px solid #e3eaf4; border-radius: 12px; padding: 10px 12px; color: inherit; }
+.ssc-item-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ssc-item-h b { font-size: 14px; color: #0b1f3a; }
+.ssc-item-badge { font-size: 10.5px; color: #0f8a4a; background: #e7f7ee; border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
+.ssc-item-l { font-size: 12.5px; color: #475569; line-height: 1.7; margin-top: 3px; }
+.ssc-item-t { font-size: 11.5px; color: #94a3b8; margin-top: 4px; }
+@media print { .ssc-actions, .ssc-hero, .tabbar, .topbar, .ssc-sum, .app-header, .ss-note { display: none !important; } .ssc-doc-h { display: none !important; } body { background: #fff !important; } }

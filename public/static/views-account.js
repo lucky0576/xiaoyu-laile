@@ -1577,6 +1577,7 @@ export async function renderMe(ctx, query) {
       cell('#/mp-article', '📰', '公众号文章'),
       cell('https://exmail.qq.com', '📬', '企业邮箱', ' target="_blank" rel="noopener"'),
       cell('#/agency', '🤝', '代理项目'),
+      cell('#/my-contracts', '📄', '我的合同'),
     ])}
 
     ${u.isAdmin ? group('管理', [

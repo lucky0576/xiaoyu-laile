@@ -10,7 +10,7 @@ import { api } from './api.js';
 
 const STATUS_LABEL = { new: '待联系', contacted: '已联系', done: '已完成', lost: '已流失' };
 const STATUS_TONE = { new: 'warn', contacted: 'accent', done: 'ok', lost: 'gray' };
-const INTENT_LABEL = { 'single-card': '单卡采购托管', branch: '区域分公司合作', other: '其他 / 想先了解' };
+const INTENT_LABEL = { 'single-card': '单卡采购托管', branch: '区域分公司合作', other: '其他 / 想先了解', buy: '立即购买' };
 
 function fmtTime(v) {
   if (!v) return '';
@@ -31,9 +31,12 @@ function rowHtml(x) {
     </div>
     <div class="fzl-line">📞 <a href="tel:${ui.esc(x.phone || '')}">${ui.esc(x.phone || '')}</a></div>
     ${x.company ? `<div class="fzl-line">🏢 ${ui.esc(x.company)}</div>` : ''}
-    ${x.cards ? `<div class="fzl-line">🖥️ 意向卡数：<b>${ui.esc(String(x.cards))}</b> 张</div>` : ''}
+    ${x.cards ? `<div class="fzl-line">🖥️ 购买数量：<b>${ui.esc(String(x.cards))}</b> 张${x.amount ? ` · 购买金额 <b>${Number(x.amount).toLocaleString('zh-CN')}</b> 元` : ''}${x.monthlyReturn ? ` · 每月回报 <b>${Number(x.monthlyReturn).toLocaleString('zh-CN')}</b> 元` : ''}</div>` : ''}
+    ${x.email ? `<div class="fzl-line">📧 邮箱：${ui.esc(x.email)} · ${x.emailSent ? '✅ 合同已发邮箱' : '⚠️ 未发出'}</div>` : ''}
+    ${x.orderNo ? `<div class="fzl-line">📄 合同编号：ZSGP-CG-${ui.esc(x.orderNo)} / GPKJ-TG-${ui.esc(x.orderNo)}</div>` : ''}
     ${x.message ? `<div class="fzl-line">📝 ${ui.esc(x.message)}</div>` : ''}
     <div class="fzl-time">${ui.esc(fmtTime(x.createdAt))}${x.userId ? ' · 已登录用户' : ''}</div>
+    ${x.hasContract ? `<div class="fzl-actions"><a class="btn btn-sm btn-primary" href="#/suansuan-contract?id=${encodeURIComponent(x.id)}">📄 查看合同</a></div>` : ''}
     <div class="fzl-actions">
       ${['contacted', 'done', 'lost']
         .map(
