@@ -4751,6 +4751,8 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .ag-card.ag-green::before { background: #1c8a5a; }
 .ag-card.ag-orange::before { background: #d98014; }
 .ag-card.ag-purple::before { background: #6d5bd0; }
+.ag-card.ag-cyan::before { background: #0e8b9b; }
+.ag-card.ag-cyan .ag-art { background: #e8f7f8; }
 .ag-art { width: 86px; height: 86px; flex: none; border-radius: 12px; background: #f2f7f4; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 36px; }
 .ag-art img { width: 100%; height: 100%; object-fit: cover; }
 .ag-card.ag-blue .ag-art { background: #eef4fb; }
@@ -4923,4 +4925,66 @@ html, body { max-width: 100%; overflow-x: hidden; }
 @media (max-width: 480px) {
   .zjtech { padding:12px 12px 8px; }
   .zj-card-title { font-size:13.5px; }
+}
+
+
+/* ================= 代理项目 · 算力服务器投资（2026-12-29） ================= */
+.ss-page { padding-bottom: 44px; }
+.ss-hero { border-radius: 18px; padding: 20px 18px; color: #fff; background: linear-gradient(135deg, #07182e 0%, #103a66 55%, #0e6b6b 100%); }
+.ss-hero-badge { display: inline-block; font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); }
+.ss-hero-t { font-size: 26px; font-weight: 800; margin-top: 10px; letter-spacing: .5px; }
+.ss-hero-s { font-size: 12.5px; color: #c7ddf5; margin-top: 8px; line-height: 1.75; }
+.ss-hero-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ss-hero-tags span { font-size: 11.5px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
+.ss-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.ss-stat { background: #fff; border: 1px solid #e3eaf4; border-radius: 12px; padding: 10px 4px; text-align: center; }
+.ss-stat b { display: block; font-size: 19px; font-weight: 800; color: #0b1f3a; line-height: 1.2; }
+.ss-stat b span { font-size: 10.5px; font-weight: 600; color: #64748b; margin-left: 1px; }
+.ss-stat i { display: block; font-style: normal; font-size: 10.5px; color: #7a8798; margin-top: 4px; }
+.ss-note { font-size: 11px; color: #94a3b8; line-height: 1.65; margin-top: 8px; }
+.ss-sec-t { font-size: 17px; font-weight: 800; color: #0b1f3a; margin-top: 22px; }
+.ss-sec-d { font-size: 12.5px; color: #64748b; line-height: 1.75; margin-top: 5px; }
+.ss-steps { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ss-step { background: #fff; border: 1px solid #e3eaf4; border-radius: 12px; padding: 12px; display: flex; gap: 10px; }
+.ss-step-no { flex: none; width: 30px; height: 30px; border-radius: 9px; background: #0b1f3a; color: #f3d38a; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.ss-step-t { font-size: 14px; font-weight: 800; color: #0b1f3a; line-height: 1.5; }
+.ss-step-d { font-size: 12px; color: #55657a; line-height: 1.75; margin-top: 3px; }
+.ss-table-wrap { overflow-x: auto; margin-top: 10px; border: 1px solid #e3eaf4; border-radius: 12px; -webkit-overflow-scrolling: touch; }
+.ss-table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: #fff; }
+.ss-table th { text-align: left; padding: 9px 10px; background: #f4f8fd; color: #334155; font-weight: 700; font-size: 12px; white-space: nowrap; border-bottom: 1px solid #e3eaf4; }
+.ss-table td { padding: 8px 10px; border-bottom: 1px dashed #e8eef6; color: #334155; line-height: 1.65; vertical-align: top; }
+.ss-table tr:last-child td { border-bottom: none; }
+.ss-table td:first-child { white-space: nowrap; color: #7a8798; width: 108px; }
+.ss-tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.ss-tier { background: #fff; border: 1px solid #e3eaf4; border-radius: 12px; padding: 10px 6px; text-align: center; }
+.ss-tier-name { font-size: 11.5px; color: #64748b; }
+.ss-tier b { display: block; font-size: 17px; font-weight: 800; color: #0b5fd6; margin-top: 3px; }
+.ss-tier i { display: block; font-style: normal; font-size: 10.5px; color: #94a3b8; margin-top: 2px; }
+.ss-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ss-chip { font-size: 11.5px; background: #eef4fb; color: #25507e; border-radius: 8px; padding: 4px 9px; line-height: 1.5; }
+.ss-biz { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ss-biz-item { background: #fff; border: 1px solid #e3eaf4; border-radius: 12px; padding: 10px 12px; }
+.ss-biz-item b { display: block; font-size: 13.5px; color: #0b1f3a; font-weight: 800; }
+.ss-biz-item span { display: block; font-size: 12px; color: #55657a; line-height: 1.75; margin-top: 3px; }
+.ss-contract { background: #fff; border: 1px solid #e3eaf4; border-radius: 12px; padding: 12px; margin-top: 10px; }
+.ss-contract-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ss-contract-t { font-size: 14.5px; font-weight: 800; color: #0b1f3a; }
+.ss-contract-tag { font-size: 10.5px; font-weight: 700; color: #0f8a4a; background: #e7f7ee; border-radius: 6px; padding: 2px 7px; white-space: nowrap; }
+.ss-contract-sub { font-size: 11.5px; color: #7a8798; margin-top: 4px; line-height: 1.6; }
+.ss-contract ul { margin: 8px 0 0 0; padding-left: 17px; }
+.ss-contract li { font-size: 12px; color: #475569; line-height: 1.8; margin-bottom: 4px; }
+.ss-contract li:last-child { margin-bottom: 0; }
+.ss-warn { margin-top: 18px; background: #fff8e6; border: 1px solid #f0d795; border-radius: 12px; padding: 12px 14px; }
+.ss-warn-t { font-size: 13.5px; font-weight: 800; color: #7a4a00; }
+.ss-warn ul { margin: 6px 0 0 0; padding-left: 16px; }
+.ss-warn li { font-size: 12px; color: #6b5320; line-height: 1.8; margin-bottom: 3px; }
+.ss-cta { margin-top: 18px; background: linear-gradient(135deg, #0b1f3a 0%, #14396a 100%); border-radius: 16px; padding: 16px; color: #fff; }
+.ss-cta-t { font-size: 17px; font-weight: 800; }
+.ss-cta-d { font-size: 12.5px; color: #b9d2f0; line-height: 1.75; margin-top: 5px; }
+.ss-cta .btn-primary { background: #f3d38a; color: #0b1f3a; border-color: #f3d38a; font-weight: 800; }
+.ss-cta-link { display: inline-block; margin-top: 10px; font-size: 12px; color: #f3d38a; text-decoration: none; margin-right: 14px; }
+.ss-foot { margin-top: 16px; font-size: 11.5px; color: #94a3b8; text-align: center; line-height: 1.7; }
+@media (max-width: 380px) {
+  .ss-stats { grid-template-columns: repeat(2, 1fr); }
+  .ss-hero-t { font-size: 23px; }
 }

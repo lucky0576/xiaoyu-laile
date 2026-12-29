@@ -3,7 +3,7 @@
  *
  * 把小鱼来了在做的代理 / 合作项目汇总到一个入口：
  *   强脑科技（战略合作伙伴）、河上镇大桥福泽园公墓（代理项目）、
- *   中甲AI（产教培训）、360GEO（GEO 推广）。
+ *   中甲AI（产教培训）、360GEO（GEO 推广）、算力服务器投资（中算控股 × 硅普科技）。
  *
  * 每个项目都指向它自己的专题页；本页只做导航与概览，不重复写价格与政策，
  * 也不在公开页展示佣金比例（2026-12-21 用户要求）。
@@ -47,6 +47,15 @@ const ITEMS = [
     art: '🤖',
     tone: 'purple',
   },
+  {
+    href: '#/suansuan',
+    badge: '⚡ 代理项目',
+    name: '算力服务器投资',
+    desc: '中算控股 × 硅普科技 · 英伟达 Pro6000 推理算力 · 买卡托管 3 年，按月收租',
+    chips: ['合作投入 15 万/卡', '月租 7,500 元/卡', '3 年闭口合同', '期满归对应子公司'],
+    art: '⚡',
+    tone: 'cyan',
+  },
 ];
 
 const APPLY_ABOUT = encodeURIComponent('我想了解【代理项目】合作');
@@ -56,7 +65,7 @@ export function renderAgency(ctx) {
     <div class="ag-hero">
       <div class="ag-hero-badge">🤝 代理项目专题</div>
       <div class="ag-hero-t">代理项目 · 精选合作</div>
-      <div class="ag-hero-s">强脑科技 · 福泽园公墓 · 中甲AI · 360GEO —— 一个入口看全</div>
+      <div class="ag-hero-s">强脑科技 · 福泽园公墓 · 中甲AI · 360GEO · 算力服务器投资 —— 一个入口看全</div>
     </div>
 
     <div class="ag-list">

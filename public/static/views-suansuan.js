@@ -1,0 +1,219 @@
+/**
+ * 算力服务器投资 · 代理项目专题（#/suansuan）
+ *
+ * 项目：中算控股（浙江）× 硅普科技「算力时代 · 本地 AI 产业共生」
+ * 资料口径：
+ *   ① 推介材料《算力时代_本地AI产业共生（硅普科技）(2).pdf》（2026/10）
+ *   ② 《算力设备采购合同》样本（出卖人：海南中算域芯科技有限公司，合同编号 ZSGP-CG-____）
+ *   ③ 《算力芯片托管运营协议》样本（受托方：硅普科技（贵阳）有限公司，协议编号 GPKJ-TG-____）
+ *
+ * 注意：页面只做项目信息介绍，不构成投资建议、要约或收益承诺；
+ *      合同条款、价格与归属以双方正式签署的文件为准。
+ */
+import * as ui from './ui.js';
+
+const CONTACT_ABOUT = encodeURIComponent('我想了解【算力服务器投资】（中算控股 × 硅普科技）');
+
+/* 合同要点（摘自两份合同样本） */
+const PURCHASE_POINTS = [
+  '出卖人（甲方）：海南中算域芯科技有限公司；买受人（乙方）：投资人。标的为显卡（不含配套件），全新正品、来源合法。',
+  '以单卡为最小销售单位，每张卡所有权完整、单独归乙方；不与他人共同出资购买同一张卡，不拆分单卡所有权。',
+  '付款：合同签署后按约定期限一次性付清；甲方收款后 60 个工作日内开具 13% 增值税专用发票。',
+  '交付：付款完成日起 60 个工作日内完成采购、到货、上架部署并出具《设备交付确认书》（载明型号、序列号、数量）。',
+  '所有权自付清全部价款且验收合格之日起归乙方；质保期 36 个月（自验收合格之日起算）。',
+  '甲方逾期交付：每日按设备总价 0.05% 支付违约金；逾期超 30 个工作日，乙方可解除合同，甲方 15 个工作日内全额退款并支付违约金。',
+  '合同明确：本合同属于设备买卖合同，乙方取得的是硬件设备所有权，不是理财产品、基金、债权、收益权凭证，不构成理财、集合投资、资金募集。',
+];
+
+const HOSTING_POINTS = [
+  '委托方（甲方）：投资人；受托方（乙方）：硅普科技（贵阳）有限公司（统一社会信用代码 91520115MAKK129F23）。',
+  '托管期限 3 年：甲方将自有算力芯片委托乙方提供机房托管、算力调度运营服务。',
+  '托管期内芯片所有权归甲方；乙方享有占有、运维及算力调度使用权，不得对设备设置抵押、质押等担保物权。',
+  '乙方承担机房租金、电费、带宽、运维人力全部运营成本；建立独立台账，与自有及其他客户资产区分，不发生混同。',
+  '费用：乙方每月向甲方支付 7,500 元/卡，其中设备租金 5,000 元/月 + 运营协作费 2,500 元/月，按月结算并依法开票（甲方为自然人时由乙方代扣代缴个税后支付净额）。',
+  '乙方逾期付款：每逾期一日按应付未付金额 0.05% 计违约金；逾期超 30 日，甲方有权解除协议、要求返还芯片并主张损失赔偿。',
+  '乙方擅自出售、抵押、处分托管芯片：按芯片采购原价 100% 支付违约金，并赔偿全部实际损失；保管/运维原因造成毁损灭失按采购原价赔偿。',
+  '三年托管期届满之日起，芯片所有权归附件一列明的对应子公司所有，无需另付芯片转让价款；乙方于届满后 15 个工作日内配合办理资产移交并出具《资产移交确认书》。',
+];
+
+/* 每周/年租金测算（按合同：7,500 元/月） */
+const TABLE = [
+  ['设备型号', '英伟达 Pro6000 推理芯片（显卡）'],
+  ['市场零售价', '约 18 万元 / 卡'],
+  ['合作投入', '15 万元 / 卡（成本价供卡）'],
+  ['月租金', '7,500 元 / 卡（设备租金 5,000 + 运营协作费 2,500）'],
+  ['年租金', '9 万元 / 卡（7,500 × 12）'],
+  ['3 年合同期累计', '27 万元 / 卡（7,500 × 36）'],
+  ['三年期满', '芯片所有权归附件一列明的对应子公司（无需另付转让价款）'],
+  ['合同期限', '3 年闭口（采购合同 + 托管运营协议，两份独立合同）'],
+];
+
+const TIERS = [
+  { name: '一级分公司', cards: '192 张卡', note: '门槛最高' },
+  { name: '二级分公司', cards: '96 张卡', note: '中等门槛' },
+  { name: '三级分公司', cards: '48 张卡', note: '入门门槛' },
+];
+
+const BIZ = [
+  { icon: '🖥️', name: '算力服务 API', desc: '标准化 API 调用，按 Token 计费，即用即取，支持 100+ 主流大模型。' },
+  { icon: '⚡', name: '推理加速引擎', desc: '自研引擎使单卡吞吐量提升 2–3 倍，兼容主流开源框架，支持本地私有化部署。' },
+  { icon: '🧠', name: '模型即服务 MaaS', desc: '面向企业的垂直 AGI 定制：行业知识库与大模型微调，覆盖政务、金融、制造场景。' },
+];
+
+const MILESTONES = [
+  { y: '2024–2025', t: '起步阶段', d: '建立 Pro6000 采购渠道，自研推理模型与加速引擎。' },
+  { y: '2026', t: '落地阶段', d: '贵阳贵安机房落地，首个算力中心与南京 OPC 产业园投运；已落地 5 家分公司（郑州、西安、重庆、贵阳、南京）。' },
+  { y: '2027', t: '战略目标', d: '算力规模突破 5000 张卡；海外出口占比 30%（越南、马来西亚等）；15 家分公司网络；5 个 OPC 产业园投运、250+ 入驻企业。' },
+];
+
+export function renderSuansuan(ctx) {
+  const html = `<div class="page ss-page">
+
+    <!-- Hero -->
+    <div class="ss-hero">
+      <div class="ss-hero-badge">⚡ 代理项目 · 中算控股 × 硅普科技</div>
+      <div class="ss-hero-t">算力服务器投资</div>
+      <div class="ss-hero-s">
+        算力时代 · 本地 AI 产业共生：买卡 + 托管，按月收租，3 年闭口合同。<br>
+        以英伟达 Pro6000 推理芯片为核心引擎，从芯片采购、算力部署到 Token 级服务交付。
+      </div>
+      <div class="ss-hero-tags">
+        <span>Pro6000 推理芯片</span><span>15 万元 / 卡</span><span>月租 7,500 元 / 卡</span><span>3 年闭口</span>
+      </div>
+    </div>
+
+    <!-- 核心数字 -->
+    <div class="ss-stats">
+      <div class="ss-stat"><b>15<span>万元</span></b><i>合作投入 / 卡</i></div>
+      <div class="ss-stat"><b>7,500<span>元</span></b><i>月租金 / 卡</i></div>
+      <div class="ss-stat"><b>9<span>万元</span></b><i>年租金 / 卡</i></div>
+      <div class="ss-stat"><b>3<span>年</span></b><i>托管期 · 闭口合同</i></div>
+    </div>
+    <div class="ss-note">
+      以上为项目方推介材料及合同样本口径：市场零售价约 18 万元/卡，合作投入 15 万元/卡（成本价供卡）；月租 7,500 元/卡，年租金 9 万元/卡。
+      具体价格、数量、租金及期满归属以正式签署的合同为准。
+    </div>
+
+    <!-- 合作模式 -->
+    <div class="ss-sec-t">🧩 合作模式：买卡 → 托管 → 按月收租</div>
+    <div class="ss-sec-d">设备买卖与托管运营是两份相互独立的合同：一份买断硬件所有权，一份委托机房托管与算力运营。</div>
+    <div class="ss-steps">
+      <div class="ss-step">
+        <div class="ss-step-no">01</div>
+        <div>
+          <div class="ss-step-t">签《算力设备采购合同》· 买断显卡所有权</div>
+          <div class="ss-step-d">与海南中算域芯科技有限公司签署：全新正品 Pro6000 显卡，单卡独立所有权，质保 36 个月，开具 13% 增值税专用发票。</div>
+        </div>
+      </div>
+      <div class="ss-step">
+        <div class="ss-step-no">02</div>
+        <div>
+          <div class="ss-step-t">签《算力芯片托管运营协议》· 3 年托管</div>
+          <div class="ss-step-d">与硅普科技（贵阳）有限公司签署：机房托管、设备日常运维、故障处理、算力调度；机房租金、电费、带宽、运维人力全部运营成本由受托方承担。</div>
+        </div>
+      </div>
+      <div class="ss-step">
+        <div class="ss-step-no">03</div>
+        <div>
+          <div class="ss-step-t">按月收租 · 三年期满资产移交</div>
+          <div class="ss-step-d">每月 7,500 元/卡（设备租金 5,000 + 运营协作费 2,500），按月结算；三年托管期届满，芯片所有权归合同附件一列明的对应子公司，无需另付转让价款。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 每卡测算 -->
+    <div class="ss-sec-t">📊 每卡测算（按合同口径）</div>
+    <div class="ss-table-wrap">
+      <table class="ss-table">
+        <thead><tr><th>项目</th><th>口径</th></tr></thead>
+        <tbody>
+          ${TABLE.map(([k, v]) => `<tr><td>${ui.esc(k)}</td><td>${ui.esc(v)}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="ss-note">
+      测算基于合同样本条款与推介材料，为税前口径、不含税费；收益来源于受托方按月支付的设备租金及运营协作费，不构成保本保收益承诺。
+    </div>
+
+    <!-- 区域分公司计划 -->
+    <div class="ss-sec-t">🏙️ 区域分公司计划（面向想做区域运营的伙伴）</div>
+    <div class="ss-sec-d">一市一家，算力收入 100% 归分公司，自主定价；1000 张卡成为固定资产，期满显卡归分公司。</div>
+    <div class="ss-tiers">
+      ${TIERS.map((t) => `<div class="ss-tier"><div class="ss-tier-name">${ui.esc(t.name)}</div><b>${ui.esc(t.cards)}</b><i>${ui.esc(t.note)}</i></div>`).join('')}
+    </div>
+    <div class="ss-note">三级投入门槛：一级 192 张卡 / 二级 96 张卡 / 三级 48 张卡（推介材料口径）。</div>
+
+    <!-- 公司与业务 -->
+    <div class="ss-sec-t">🏢 中算控股 × 硅普科技</div>
+    <div class="ss-sec-d">
+      中算控股（浙江）是一家专注于 AI 推理算力基础设施的科技型企业，以英伟达 Pro6000 推理芯片为核心引擎，
+      从芯片采购、算力部署到 Token 级服务交付，打造完整的推理算力产业链闭环。
+    </div>
+    <div class="ss-biz">
+      ${BIZ.map((b) => `<div class="ss-biz-item"><b>${b.icon} ${ui.esc(b.name)}</b><span>${ui.esc(b.desc)}</span></div>`).join('')}
+    </div>
+    <div class="ss-biz" style="margin-top:8px">
+      ${MILESTONES.map((m) => `<div class="ss-biz-item"><b>${ui.esc(m.y)} · ${ui.esc(m.t)}</b><span>${ui.esc(m.d)}</span></div>`).join('')}
+    </div>
+
+    <!-- 行业背景 -->
+    <div class="ss-sec-t">📈 行业背景（推介材料口径）</div>
+    <div class="ss-chips">
+      <span class="ss-chip">中国日均 Token 调用量 140 万亿 · 两年增超 1400 倍</span>
+      <span class="ss-chip">推理算力占比 52% · 首超训练</span>
+      <span class="ss-chip">2026 全球推理芯片市场 1450 亿美元</span>
+      <span class="ss-chip">国家算力基建投入超 4 万亿</span>
+      <span class="ss-chip">2030 年 AI 人才缺口 2000 万</span>
+      <span class="ss-chip">服务成本 5 年下降 1000 倍</span>
+    </div>
+    <div class="ss-note">以上数据引自项目方推介材料，仅供参考，不代表平台观点。</div>
+
+    <!-- 合同要点 -->
+    <div class="ss-sec-t">📄 两份主合同要点</div>
+    <div class="ss-sec-d">以下为合同样本要点摘录；正式签署版本以双方书面合同及附件为准。</div>
+
+    <div class="ss-contract">
+      <div class="ss-contract-h">
+        <div class="ss-contract-t">《算力设备采购合同》</div>
+        <span class="ss-contract-tag">买卖合同</span>
+      </div>
+      <div class="ss-contract-sub">出卖人：海南中算域芯科技有限公司 · 合同编号 ZSGP-CG-____</div>
+      <ul>${PURCHASE_POINTS.map((p) => `<li>${ui.esc(p)}</li>`).join('')}</ul>
+    </div>
+
+    <div class="ss-contract">
+      <div class="ss-contract-h">
+        <div class="ss-contract-t">《算力芯片托管运营协议》</div>
+        <span class="ss-contract-tag">托管运营服务</span>
+      </div>
+      <div class="ss-contract-sub">受托方：硅普科技（贵阳）有限公司 · 协议编号 GPKJ-TG-____</div>
+      <ul>${HOSTING_POINTS.map((p) => `<li>${ui.esc(p)}</li>`).join('')}</ul>
+    </div>
+
+    <!-- 风险提示 -->
+    <div class="ss-warn">
+      <div class="ss-warn-t">⚠️ 风险提示与说明</div>
+      <ul>
+        <li>本项目为算力设备买卖 + 托管运营服务，<b>不是理财产品、基金、债权、收益权凭证，不构成理财、集合投资、资金募集</b>，也不构成保本保收益承诺。</li>
+        <li>租金（设备租金 + 运营协作费）按月支付，依赖受托方持续经营与算力运营情况；若受托方逾期支付，可按合同约定主张违约金（每日 0.05%）及解除权。</li>
+        <li>参与者需自行评估风险；不可抗力按合同与保险处理。设备价格、数量、租金、期满归属以正式合同及附件一《设备交付确认书》为准。</li>
+        <li>本页内容整理自项目方推介材料与合同样本，仅作项目介绍，不构成投资建议。</li>
+      </ul>
+    </div>
+
+    <!-- CTA -->
+    <div class="ss-cta">
+      <div class="ss-cta-t">想了解算力服务器投资？</div>
+      <div class="ss-cta-d">可以咨询单卡采购托管，也可以聊区域分公司合作；我们会帮你对接项目方获取正式资料与合同样本。</div>
+      <a class="btn btn-primary btn-block mt12" href="#/contact-us?topic=agency&about=${CONTACT_ABOUT}" style="text-decoration:none;text-align:center">咨询算力服务器投资</a>
+      <a class="ss-cta-link" href="#/agency">← 返回代理项目</a>
+      <a class="ss-cta-link" href="#/steward">了解主理人 / 渠道合作 ›</a>
+    </div>
+
+    <div class="ss-foot">本页为代理项目「算力服务器投资」项目介绍 · 由小鱼来了整理</div>
+  </div>`;
+
+  return { title: '算力服务器投资 · 中算控股 × 硅普科技', content: html, showBack: true };
+}
+
+export default { renderSuansuan };

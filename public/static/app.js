@@ -157,6 +157,7 @@ const viewsOpc = lazyView(() => import('./views-opc.js'));
 const viewsTajian = lazyView(() => import('./views-tajian.js'));
 const viewsFuzeyuan = lazyView(() => import('./views-fuzeyuan.js'));
 const viewsAgency = lazyView(() => import('./views-agency.js'));
+const viewsSuansuan = lazyView(() => import('./views-suansuan.js'));
 const viewsAdminFuzeyuan = lazyView(() => import('./views-admin-fuzeyuan.js'));
 const viewsTajianPartner = lazyView(() => import('./views-tajian-partner.js'));
 const viewsAdminTajianPartners = lazyView(() => import('./views-admin-tajian-partners.js'));
@@ -742,6 +743,8 @@ async function resolveView({ segs, query }) {
       return viewsAdminAds.renderAdminAds(ctx, query);
     case 'zhongjia':
       return viewsZhongjia.renderZhongjia(ctx, query);
+    case 'suansuan':
+      return viewsSuansuan.renderSuansuan(ctx, query);
     case 'mp-article':
       return viewsMpArticle.renderMpArticle(ctx, query);
     case 'admin-members':
