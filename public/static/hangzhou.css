@@ -691,3 +691,8 @@
 .hz-recent-src { font-style: normal; font-size: 10.5px; font-weight: 700; border-radius: 5px; padding: 1px 5px; margin-right: 5px; background: #e8f1ff; color: #0b5fd6; }
 .hz-recent-empty { font-size: 12px; color: #94a3b8; text-align: center; padding: 12px 0; }
 @media (max-width: 360px) { .sc-home-main { flex-basis: 100%; } .sc-home-toggle { align-self: flex-start; } }
+
+
+/* 场景广场 · 近 10 天项目内容：默认自动展开（不再需要点击） 2026-12-30 */
+.hz-recent-bar { cursor: default; }
+.hz-recent-arrow { display: none; }

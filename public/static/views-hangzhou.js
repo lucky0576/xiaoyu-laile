@@ -53,13 +53,12 @@ export async function renderHangzhou(ctx, query = {}) {
     return `#/hangzhou?tab=hangzhou&hzsub=needs&open=${encodeURIComponent(it.id)}`;
   };
   const recentHtml = `<div class="hz-recent" id="hz-recent">
-      <button class="hz-recent-bar" id="hz-recent-toggle" type="button" aria-expanded="false" aria-controls="hz-recent-drop">
+      <div class="hz-recent-bar">
         <span class="hz-recent-ico">🗓</span>
         <span class="hz-recent-t">近 10 天项目内容</span>
         <span class="hz-recent-c">${recentItems.length} 条</span>
-        <span class="hz-recent-arrow">▾</span>
-      </button>
-      <div class="hz-recent-drop" id="hz-recent-drop" hidden>
+      </div>
+      <div class="hz-recent-drop" id="hz-recent-drop">
         ${recentItems.length ? recentItems.map((it) => `<a class="hz-recent-item" href="${recentHref(it)}">
           <span class="hz-recent-date">${ui.esc(String(it.date || '').slice(5, 10))}</span>
           <span class="hz-recent-body">
@@ -328,16 +327,6 @@ export async function renderHangzhou(ctx, query = {}) {
       // 初始：若为杭州场景的能力 tab，显示分类 chips
       if (scene === 'hangzhou' && activeTab === 'caps') catsEl.style.display = '';
       render();
-
-      /* 近 10 天项目内容横栏：下拉展开 / 收起 */
-      const recentToggle = root.querySelector('#hz-recent-toggle');
-      const recentDrop = root.querySelector('#hz-recent-drop');
-      recentToggle?.addEventListener('click', () => {
-        const open = recentDrop.hidden;
-        recentDrop.hidden = !open;
-        recentToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        recentToggle.classList.toggle('open', open);
-      });
 
       /* 深链：?open=<id> 自动打开对应场景详情（来自首页 / 横栏的「近 10 天项目内容」） */
       const openId = String(query.open || '');

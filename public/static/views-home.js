@@ -68,6 +68,14 @@ export async function renderHome(ctx, query) {
     .catch(() => ({ items: [] }));
   const ecomItems = ecomRes.items || [];
 
+  // 场景横栏「近 10 天项目内容」+ 招投标横栏下方的 20 条最新招投标（首页直接自动显示，无需点击）
+  const [recentScenesRes, homeBiddingRes] = await Promise.all([
+    service.hangzhouScenesRecent({ days: 10 }).catch(() => ({ items: [] })),
+    service.listings({ category: 'bidding', status: 'published', pageSize: 20, sort: 'latest' }).catch(() => ({ items: [] })),
+  ]);
+  const homeRecentScenes = recentScenesRes.items || [];
+  const homeBiddings = homeBiddingRes.items || [];
+
   // 「活动与赛事」下方的最新 5 条活动
   const latestEventsRes = await service
     .listings({ category: 'event', status: 'published', pageSize: 5, sort: 'latest' })
@@ -720,15 +728,31 @@ export async function renderHome(ctx, query) {
 
 
   /* 浙江招投标横栏：放在发布信息下面 */
-  const biddingBarHtml = `<a class="bz-home-bar" href="#/bidding">
-    <div class="bz-home-left">
-      <div class="bz-home-badge">🏛 浙江 · 江苏招投标 · 每天更新</div>
-      <div class="bz-home-t">上城 · 西湖 · 余杭 · 富阳 · 桐庐 · 淳安 · 建德</div>
-      <div class="bz-home-d">按工程建设 / 公路 / 风力 / 光伏 / 水电 / 算力 / 装修 / 货物采购 / 服务采购分类，点开看预算、截止时间、原文</div>
-      <div class="bz-home-cta">进入招投标专题 ›</div>
+  const homeBiddingHtml = homeBiddings.map((it) => {
+    const b = it.bidding || {};
+    const bits = [b.region || '', b.projectType || '', b.budget ? '预算 ' + b.budget : '', b.publishAt || ''].filter(Boolean).map((x) => ui.esc(x)).join(' · ');
+    return `<a class="bz-home-item" href="#/detail/${ui.esc(it.id)}">
+      <span class="bz-home-item-t">${ui.esc(it.title || '')}</span>
+      <span class="bz-home-item-m"><i>${ui.esc(it.typeName || '招标公告')}</i>${bits ? ' · ' + bits : ''}</span>
+    </a>`;
+  }).join('');
+  /* 招投标横栏 + 下面自动显示 20 条最新招投标项目信息（不需要点击） */
+  const biddingBarHtml = `<div class="bz-home-sec" id="bz-home-sec">
+    <a class="bz-home-bar" href="#/bidding">
+      <div class="bz-home-left">
+        <div class="bz-home-badge">🏛 浙江 · 江苏招投标 · 每天更新</div>
+        <div class="bz-home-t">上城 · 西湖 · 余杭 · 富阳 · 桐庐 · 淳安 · 建德</div>
+        <div class="bz-home-d">按工程建设 / 公路 / 风力 / 光伏 / 水电 / 算力 / 装修 / 货物采购 / 服务采购分类，点开看预算、截止时间、原文</div>
+        <div class="bz-home-cta">进入招投标专题 ›</div>
+      </div>
+      <div class="bz-home-art" aria-hidden="true"><b>招投标</b><i>浙江</i></div>
+    </a>
+    <div class="bz-home-list-title">📋 最新招投标项目 <span>${homeBiddings.length} 条</span></div>
+    <div class="bz-home-list" id="bz-home-list">
+      ${homeBiddingHtml || '<div class="bz-home-empty">暂无招投标信息，<a href="#/bidding">进入专题查看</a></div>'}
     </div>
-    <div class="bz-home-art" aria-hidden="true"><b>招投标</b><i>浙江</i></div>
-  </a>`;
+    <a class="bz-home-more" href="#/bidding">查看全部招投标专题 ›</a>
+  </div>`;
 
   /* 产业元宇宙横栏：放在强脑科技（脑机接口）下面 */
   const metaverseBarHtml = `<a class="brainco-bar metaverse-bar" href="#/metaverse">
@@ -794,10 +818,10 @@ export async function renderHome(ctx, query) {
   const agencyBarHtml = `<a class="brainco-bar agency-bar" href="#/agency">
     <div class="brainco-bar-left">
       <div class="brainco-bar-badge">🤝 代理项目专题</div>
-      <div class="brainco-bar-t">强脑科技 · 福泽园公墓 · 中甲AI · 360GEO</div>
-      <div class="brainco-bar-d">一个入口看全：战略合作伙伴 / 代理项目 / 产教培训 / GEO 推广</div>
+      <div class="brainco-bar-t">强脑科技 · 福泽园公墓 · 中甲AI · 360GEO · 算力投资</div>
+      <div class="brainco-bar-d">一个入口看全：战略合作伙伴 / 代理项目 / 产教培训 / GEO 推广 / 算力服务器投资</div>
       <div class="brainco-bar-chips">
-        <span>强脑科技</span><span>福泽园公墓</span><span>中甲AI 培训</span><span>360GEO</span>
+        <span>强脑科技</span><span>福泽园公墓</span><span>中甲AI 培训</span><span>360GEO</span><span>算力服务器投资</span>
       </div>
       <div class="brainco-bar-cta">进入代理项目专题 ›</div>
     </div>
@@ -860,19 +884,54 @@ export async function renderHome(ctx, query) {
   </a>`;
 
   /* 场景横栏：横条 + 下拉「近 10 天项目内容」（数据接口 /api/hangzhou/scenes-recent） */
+  const scHomeItemHtml = (it) => {
+    const href = it.kind === 'baidu'
+      ? `#/hangzhou?tab=baidu&open=${encodeURIComponent(it.id)}`
+      : (it.kind === 'cap'
+        ? `#/hangzhou?tab=hangzhou&hzsub=caps&open=${encodeURIComponent(it.id)}`
+        : `#/hangzhou?tab=hangzhou&hzsub=needs&open=${encodeURIComponent(it.id)}`);
+    return `<a class="sc-drop-item" href="${href}">
+      <span class="sc-drop-date">${ui.esc(String(it.date || '').slice(5, 10))}</span>
+      <span class="sc-drop-body">
+        <span class="sc-drop-t">${ui.esc(it.title || '')}</span>
+        <span class="sc-drop-m"><i class="sc-drop-src sc-src-${ui.esc(it.source || 'baidu')}">${it.source === 'baidu' ? '百度场景' : '杭州场景'}</i>${ui.esc(it.typeName || '')}${it.status ? ' · ' + ui.esc(it.status) : ''}${it.deadline ? ' · 截止 ' + ui.esc(String(it.deadline).slice(5, 16)) : ''}</span>
+      </span>
+    </a>`;
+  };
+  /* 场景横栏：横条 + 下面自动显示「近 10 天项目内容」（不需要点击下拉） */
   const scenesBarHtml = `<div class="sc-home-bar" id="sc-home-bar">
     <div class="sc-home-top">
       <a class="sc-home-main" href="#/hangzhou">
         <div class="sc-home-badge">🎯 场景广场 · 每周更新</div>
         <div class="sc-home-t">场景机会，直接对上</div>
-        <div class="sc-home-d">杭州「AI+X」场景机会清单 + 百度场景公开询价 / 垂直招募任务 · 近 10 天项目内容下拉查看</div>
+        <div class="sc-home-d">杭州「AI+X」场景机会清单 + 百度场景公开询价 / 垂直招募任务</div>
         <div class="sc-home-cta">进入场景广场 ›</div>
       </a>
-      <button class="sc-home-toggle" id="sc-home-toggle" type="button" aria-expanded="false" aria-controls="sc-home-drop">
-        <span class="sc-home-toggle-ico">🗓</span><span>近 10 天项目内容</span><i class="sc-home-arrow">▾</i>
-      </button>
     </div>
-    <div class="sc-home-drop" id="sc-home-drop" hidden></div>
+    <div class="sc-home-drop-title">🗓 近 10 天项目内容 <span>${homeRecentScenes.length} 条</span></div>
+    <div class="sc-home-drop" id="sc-home-drop">
+      ${homeRecentScenes.length ? homeRecentScenes.map(scHomeItemHtml).join('') : '<div class="sc-drop-empty">近 10 天暂无新项目，<a href="#/hangzhou">进入场景广场</a>查看全部</div>'}
+      <a class="sc-drop-more" href="#/hangzhou">查看全部场景项目 ›</a>
+    </div>
+  </div>`;
+
+  /* 代理项目横栏下面自动显示的 5 个项目 */
+  const agencyDropHtml = `<div class="ag-home-grid" id="ag-home-grid">
+    ${[
+      { href: '#/brainco', art: '🧠', name: '强脑科技 · BrainCo', desc: '脑机接口 + 具身智能 · 高校整体解决方案', badge: '战略合作伙伴' },
+      { href: '#/fuzeyuan', art: '🕊️', name: '河上镇大桥福泽园公墓', desc: '萧山区河上镇 · 生态墓 / 精品墓 / 艺术设计墓', badge: '代理项目' },
+      { href: '#/zhongjia', art: '🎓', name: '中甲AI · AI 培训', desc: 'AI 职业技能实训 · AIGC 影视创作 × 大模型开发', badge: '产教合作伙伴' },
+      { href: '#/geo', art: '🤖', name: '360GEO', desc: 'AI 搜索时代 · 让 AI 读懂并推荐你的品牌', badge: 'GEO 推广' },
+      { href: '#/suansuan', art: '⚡', name: '算力服务器投资', desc: '中算控股 × 硅普科技 · 15 万元/卡 · 每月回报 7,500 元/卡', badge: '代理项目' },
+    ].map((x) => `<a class="ag-home-item" href="${x.href}">
+      <span class="ag-home-art">${x.art}</span>
+      <span class="ag-home-body">
+        <span class="ag-home-badge">${ui.esc(x.badge)}</span>
+        <span class="ag-home-name">${ui.esc(x.name)}</span>
+        <span class="ag-home-desc">${ui.esc(x.desc)}</span>
+      </span>
+      <span class="ag-home-go">›</span>
+    </a>`).join('')}
   </div>`;
 
   const SECTIONS = {
@@ -885,7 +944,7 @@ export async function renderHome(ctx, query) {
     zhongjia: zhongjiaBarHtml,
     tajian: tajianBarHtml,
     fuzeyuan: fuzeyuanBarHtml,
-    agency: agencyBarHtml,
+    agency: agencyBarHtml + agencyDropHtml,
     projects: projectBarHtml,
     bidding: biddingBarHtml,
     opc: opcBarHtml,
@@ -958,7 +1017,7 @@ export async function renderHome(ctx, query) {
     }
   }
 
-  const HIDDEN_SECTIONS = new Set(['fuzeyuan', 'agency']);
+  const HIDDEN_SECTIONS = new Set(['fuzeyuan', 'brainco', 'tajian']);
   const orderedSections = order
     .filter((id) => !HIDDEN_SECTIONS.has(id))
     .map((id) => {
@@ -1039,49 +1098,6 @@ export async function renderHome(ctx, query) {
     showBack: false,
     noTab: false,
     async mount(root) {
-
-      /* 场景横栏：下拉近 10 天项目内容（首次展开时加载） */
-      (() => {
-        const toggle = root.querySelector('#sc-home-toggle');
-        const drop = root.querySelector('#sc-home-drop');
-        if (!toggle || !drop) return;
-        let loaded = false;
-        const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        const linkOf = (it) => {
-          if (it.kind === 'baidu') return `#/hangzhou?tab=baidu&open=${encodeURIComponent(it.id)}`;
-          if (it.kind === 'cap') return `#/hangzhou?tab=hangzhou&hzsub=caps&open=${encodeURIComponent(it.id)}`;
-          return `#/hangzhou?tab=hangzhou&hzsub=needs&open=${encodeURIComponent(it.id)}`;
-        };
-        const itemHtml = (it) => `<a class="sc-drop-item" href="${linkOf(it)}">
-          <span class="sc-drop-date">${esc(String(it.date || '').slice(5, 10))}</span>
-          <span class="sc-drop-body">
-            <span class="sc-drop-t">${esc(it.title || '')}</span>
-            <span class="sc-drop-m"><i class="sc-drop-src sc-src-${esc(it.source || 'baidu')}">${it.source === 'baidu' ? '百度场景' : '杭州场景'}</i>${esc(it.typeName || '')}${it.status ? ' · ' + esc(it.status) : ''}${it.deadline ? ' · 截止 ' + esc(String(it.deadline).slice(5, 16)) : ''}</span>
-          </span>
-        </a>`;
-        const load = async () => {
-          drop.innerHTML = '<div class="sc-drop-empty">加载中…</div>';
-          try {
-            const data = await service.hangzhouScenesRecent({ days: 10 });
-            const items = (data && data.items) || [];
-            drop.innerHTML = items.length
-              ? `${items.map(itemHtml).join('')}<a class="sc-drop-more" href="#/hangzhou">查看全部场景项目 ›</a>`
-              : '<div class="sc-drop-empty">近 10 天暂无新项目，<a href="#/hangzhou">进入场景广场</a>查看全部</div>';
-            loaded = true;
-          } catch (err) {
-            loaded = false;
-            drop.innerHTML = '<div class="sc-drop-empty">加载失败，点击下方按钮重试</div><button type="button" class="sc-drop-retry" id="sc-home-retry">重新加载</button>';
-            drop.querySelector('#sc-home-retry')?.addEventListener('click', (ev) => { ev.stopPropagation(); load(); });
-          }
-        };
-        toggle.addEventListener('click', () => {
-          const open = drop.hidden;
-          drop.hidden = !open;
-          toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-          toggle.classList.toggle('open', open);
-          if (open && !loaded) load();
-        });
-      })();
 
       /* AI 搜索横栏：直接带上关键词跳到搜索页 */
       root.querySelector('#ai-search-form')?.addEventListener('submit', (ev) => {

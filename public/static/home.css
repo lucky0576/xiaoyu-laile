@@ -5653,3 +5653,31 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 .sc-drop-more { display: block; text-align: center; font-size: 12px; font-weight: 700; color: #0b5fd6; text-decoration: none; padding: 6px 0 2px; }
 .sc-drop-empty { font-size: 12px; color: #94a3b8; text-align: center; padding: 12px 0; }
 .sc-drop-retry { display: block; margin: 0 auto; border: 1px solid #cfe0fb; background: #f2f8ff; color: #0b5fd6; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 5px 14px; cursor: pointer; }
+
+
+/* ============ 首页改版：场景自动展示 + 代理项目横栏内容 + 招投标列表（2026-12-30） ============ */
+.sc-home-drop-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #e2e8f0; font-size: 12.5px; font-weight: 800; color: #0b1f3a; }
+.sc-home-drop-title span { font-size: 11.5px; font-weight: 700; color: #0b5fd6; }
+.sc-home-drop { margin-top: 6px; border-top: 0; padding-top: 0; }
+.ag-home-grid { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+@media (min-width: 620px) { .ag-home-grid { display: grid; grid-template-columns: 1fr 1fr; } }
+.ag-home-item { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; background: #fff; border: 1px solid #e6ebe8; border-radius: 12px; padding: 10px 12px; }
+.ag-home-item:active { background: #f6faf8; }
+.ag-home-art { flex: none; width: 40px; height: 40px; border-radius: 10px; background: #f2f7f4; display: flex; align-items: center; justify-content: center; font-size: 21px; }
+.ag-home-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ag-home-badge { font-size: 10.5px; color: #51625a; }
+.ag-home-name { font-size: 14px; font-weight: 800; color: #1d2b24; }
+.ag-home-desc { font-size: 11.5px; color: #64748b; line-height: 1.45; }
+.ag-home-go { flex: none; color: #94a3b8; font-size: 18px; }
+.bz-home-sec { margin: 10px 0; }
+.bz-home-sec .bz-home-bar { margin: 0; }
+.bz-home-list-title { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 12.5px; font-weight: 800; color: #0b1f3a; }
+.bz-home-list-title span { font-size: 11.5px; font-weight: 700; color: #0b5fd6; }
+.bz-home-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; max-height: 360px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff; border: 1px solid #e3ebf4; border-radius: 12px; padding: 8px; }
+.bz-home-item { display: flex; flex-direction: column; gap: 3px; text-decoration: none; color: inherit; padding: 7px 9px; border-radius: 9px; background: #f9fbfe; border: 1px solid #eef2f8; }
+.bz-home-item:active { background: #eef5ff; }
+.bz-home-item-t { font-size: 13px; font-weight: 700; color: #0b1f3a; line-height: 1.45; }
+.bz-home-item-m { font-size: 11px; color: #64748b; line-height: 1.5; }
+.bz-home-item-m i { font-style: normal; font-weight: 700; color: #0b5fd6; margin-right: 2px; }
+.bz-home-more { display: block; text-align: center; font-size: 12px; font-weight: 700; color: #0b5fd6; text-decoration: none; padding: 7px 0 2px; }
+.bz-home-empty { font-size: 12px; color: #94a3b8; text-align: center; padding: 12px 0; }
