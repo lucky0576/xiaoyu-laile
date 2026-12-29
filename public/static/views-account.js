@@ -106,6 +106,20 @@ export async function renderLogin(ctx, query) {
    * 纯属多此一举 —— 这也是「微信登录入口不明显」的根因。
    */
   const inWx = isWechatBrowser();
+
+  /*
+   * 微信网页授权只认公众号后台登记的裸域 xiaoyulaile.icu（不带 www）。
+   * 从 www.xiaoyulaile.icu 进来的用户（旧分享卡片 / 书签）先在登录页跳到裸域，
+   * 再拉起授权，否则 redirect_uri 是 www...，微信会以 10003 拒绝（点了没反应）。
+   */
+  if (location.hostname === 'www.xiaoyulaile.icu' && !query.wechat_code && !query.douyin_code) {
+    const keep = new URLSearchParams();
+    for (const k of ['redirect', 'ref', 'invite', 'auto']) {
+      if (query[k]) keep.set(k, String(query[k]));
+    }
+    location.replace(`https://xiaoyulaile.icu/#/login${keep.toString() ? `?${keep.toString()}` : ''}`);
+    return { title: '登录', content: '<div class="page"></div>', noTab: true };
+  }
   /*
    * 推荐码：优先用 URL 里的；没有就取 /r/CODE 存下来的那张。
    * 这样用户从邀请短链进主页、逛一会儿再自己点注册，也仍然算邀请。
@@ -674,6 +688,13 @@ export async function renderLogin(ctx, query) {
       });
 
       root.querySelector('#lg-wx')?.addEventListener('click', async () => {
+        /* 旧页面缓存里还停在 www 时：跳裸域并自动拉起授权（微信 10003 的规避） */
+        if (location.hostname === 'www.xiaoyulaile.icu') {
+          const keep = new URLSearchParams({ auto: 'wx' });
+          if (query.redirect) keep.set('redirect', String(query.redirect));
+          location.href = `https://xiaoyulaile.icu/#/login?${keep.toString()}`;
+          return;
+        }
         try {
           const res = await service.wechatUrl('mp');
           /*
@@ -693,6 +714,16 @@ export async function renderLogin(ctx, query) {
           ui.toast(err.message, 'err');
         }
       });
+
+      /* 从 www 跳回裸域后自动拉起微信授权；先把 auto 从地址里去掉，避免返回时循环触发 */
+      if (query.auto === 'wx') {
+        try {
+          const keep = new URLSearchParams();
+          if (query.redirect) keep.set('redirect', String(query.redirect));
+          history.replaceState(null, '', `${location.pathname}${location.search}#/login${keep.toString() ? `?${keep.toString()}` : ''}`);
+        } catch { /* ignore */ }
+        setTimeout(() => root.querySelector('#lg-wx')?.click(), 180);
+      }
 
       /* 抖音登录：已配置就走真实授权，未配置就用演示账号（与微信同样口径） */
       root.querySelector('#lg-dy')?.addEventListener('click', async (ev) => {
