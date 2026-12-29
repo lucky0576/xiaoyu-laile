@@ -228,7 +228,15 @@ export async function renderWelcome(ctx) {
       <span class="aw-row-go">进入专题 <span class="aw-chev">›</span></span>
     </a>
 
-    <!-- 代理项目（福泽园）已从公开欢迎页隐藏，仅站内「我的」可见 -->
+    <!-- 代理项目：一个入口看全（强脑科技 / 福泽园 / 中甲AI / 360GEO / 算力服务器投资） -->
+    <a class="aw-row aw-rise aw-agency" style="--d:355ms" href="#/agency">
+      <span class="aw-row-icon">🤝</span>
+      <span class="aw-row-body">
+        <span class="aw-row-title">代理项目</span>
+        <span class="aw-row-sub">强脑科技 · 福泽园公墓 · 中甲AI · 360GEO · 算力服务器投资</span>
+      </span>
+      <span class="aw-row-go">进入专题 <span class="aw-chev">›</span></span>
+    </a>
 
     <!-- ③.6 产业元宇宙展厅：2026-12-02 起暂时隐藏，恢复时把下面的注释去掉即可
     <a class="aw-row aw-rise aw-metaverse" style="--d:345ms" href="#/metaverse">
