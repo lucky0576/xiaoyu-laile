@@ -5054,6 +5054,11 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .ssc-item-t { font-size: 11.5px; color: #94a3b8; margin-top: 4px; }
 @media print { .ssc-actions, .ssc-hero, .tabbar, .topbar, .ssc-sum, .app-header, .ss-note { display: none !important; } .ssc-doc-h { display: none !important; } body { background: #fff !important; } }
 
+
+/* 算力服务器投资 · 分享按钮（2026-12-29） */
+.ss-cta-share { display: inline-block; margin-top: 10px; margin-right: 14px; border: 1px solid rgba(243,211,138,.55); background: rgba(243,211,138,.12); color: #f3d38a; border-radius: 99px; padding: 6px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.ss-cta-share:hover { background: rgba(243,211,138,.22); }
+
 /* ==== home.css ==== */
 /* ==========================================================================
    小鱼来了 — 首页（参照移动端 App 首页布局重做）

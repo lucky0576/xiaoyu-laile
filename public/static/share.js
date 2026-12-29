@@ -1224,6 +1224,22 @@ export async function openQuickShare({ title = '小鱼来了', desc = '', url = 
   const shareUrl = url || location.href;
   let shareText = String(desc || '').trim();
   const plainText = () => withSlogan([title, shareText, shareUrl].filter(Boolean).join('\n'));
+  /* 小程序（卢云电子名片小程序）：在微信里打开会展示小程序卡片，其它场景显示「文字 + 小程序路径」 */
+  const MP_APPID = 'wxc65e6b2bb77fefa9';
+  const mpShareText = () => withSlogan([
+    title,
+    shareText,
+    '小程序：小鱼来了（卢云电子名片）',
+    `#小程序://小鱼来了/${MP_APPID}?u=${encodeURIComponent(shareUrl)}`,
+  ].filter(Boolean).join('\n'));
+  const mpLaunch = () => {
+    // 微信内：调起小程序打开当前页（wx-open-launch-weapp 需公众号 JS-SDK；这里优先复制，降级提示）
+    const hasMiniprogramApi = !!(window.wx && window.wx.miniprogram && window.wx.miniprogram.navigateTo);
+    if (hasMiniprogramApi) {
+      try { window.wx.miniprogram.navigateTo({ appId: MP_APPID, path: `pages/web/web?u=${encodeURIComponent(shareUrl)}` }); return true; } catch { /* ignore */ }
+    }
+    return false;
+  };
 
   openSheet({
     title: '分享',
@@ -1232,11 +1248,11 @@ export async function openQuickShare({ title = '小鱼来了', desc = '', url = 
         <label>分享文字 <span class="tiny dim">（完整文案，可修改）</span></label>
         <textarea class="textarea" id="q-edit-desc" rows="4" maxlength="2000">${esc(shareText)}</textarea>
       </div>
-      <div class="share-mode active" data-qmode="poster">
-        <div class="ico">🖼️</div>
+      <div class="share-mode active" data-qmode="mini">
+        <div class="ico">🟢</div>
         <div class="grow">
-          <div class="strong">图片 + 文字</div>
-          <div class="tiny dim">生成带二维码的海报，可发朋友圈 / 微信群，对方扫码查看</div>
+          <div class="strong">文字 + 小程序</div>
+          <div class="tiny dim">文案 + 小程序路径（小鱼来了 · 卢云电子名片）；发给微信好友，一点直达小程序页面</div>
         </div>
       </div>
       <div class="share-mode" data-qmode="link">
@@ -1246,10 +1262,17 @@ export async function openQuickShare({ title = '小鱼来了', desc = '', url = 
           <div class="tiny dim">复制「标题 + 描述 + 链接」，或调起系统分享</div>
         </div>
       </div>
+      <div class="share-mode" data-qmode="poster">
+        <div class="ico">🖼️</div>
+        <div class="grow">
+          <div class="strong">图片 + 文字</div>
+          <div class="tiny dim">生成带二维码的海报，可发朋友圈 / 微信群，对方扫码查看</div>
+        </div>
+      </div>
       <div id="qshare-panel" class="mt12"></div>`,
     async onMount(sheet) {
       const panel = sheet.querySelector('#qshare-panel');
-      let mode = 'poster';
+      let mode = 'mini';
       let posterCanvas = null;
 
       sheet.querySelector('#q-edit-desc')?.addEventListener('input', (e) => {
@@ -1259,6 +1282,28 @@ export async function openQuickShare({ title = '小鱼来了', desc = '', url = 
       });
 
       const renderPanel = async () => {
+        if (mode === 'mini') {
+          panel.innerHTML = `<div class="field">
+              <label>文字 + 小程序</label>
+              <textarea class="textarea" id="q-mini-text" rows="8">${esc(mpShareText())}</textarea>
+            </div>
+            <div class="row gap8 mt8">
+              <button class="btn btn-primary grow" id="q-copy-mini" type="button">复制文字 + 小程序</button>
+              <button class="btn grow" id="q-open-mini" type="button">打开小程序</button>
+            </div>
+            <div class="tiny dim center mt8">在微信 / 企业微信聊天里粘贴发送，好友点开即进「小鱼来了」小程序里的这个页面；微信外复制时对方会看到小程序路径文字</div>`;
+          panel.querySelector('#q-copy-mini')?.addEventListener('click', async () => {
+            const ta = panel.querySelector('#q-mini-text');
+            const ok = await copyText(ta ? ta.value : mpShareText());
+            toast(ok ? '已复制：文字 + 小程序路径，去微信粘贴发送吧' : '复制失败，请手动选择文本', ok ? 'ok' : 'err');
+          });
+          panel.querySelector('#q-open-mini')?.addEventListener('click', () => {
+            if (!mpLaunch()) {
+              toast('当前环境不能直接打开小程序：请复制文字 + 小程序后到微信里发给好友', 'err');
+            }
+          });
+          return;
+        }
         if (mode === 'poster') {
           panel.innerHTML = `<div class="poster-wrap"><div class="tiny dim">海报生成中…</div></div>
             <div class="field mt10"><label>海报文字 <span class="tiny dim">（可修改，改完自动重绘）</span></label>

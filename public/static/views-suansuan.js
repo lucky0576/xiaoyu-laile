@@ -478,6 +478,7 @@ export function renderSuansuan(ctx, query = {}) {
       <a class="ss-cta-link" href="#/contact-us?topic=agency&about=${CONTACT_ABOUT}">在线留言 / 咨询代理合作 ›</a>
       <a class="ss-cta-link" href="#/my-contracts">📄 我的合同（登录后查看）›</a>
       <a class="ss-cta-link" href="#/agency">← 返回代理项目</a>
+      <button class="ss-cta-share" id="ss-share-btn" type="button">📤 分享这个项目（文字 + 小程序）</button>
       <a class="ss-cta-link" href="#/steward">了解主理人 / 渠道合作 ›</a>
     </div>
 
@@ -521,6 +522,21 @@ export function renderSuansuan(ctx, query = {}) {
       });
       root.querySelectorAll('[data-ss-doc]').forEach((b) => b.addEventListener('click', () => openContractTemplate(b.dataset.ssDoc)));
       if (autoBuy) setTimeout(() => openSuansuanBuyForm(readQty()), 500);
+
+      /* 分享：文字 + 小程序 */
+      root.querySelector('#ss-share-btn')?.addEventListener('click', async () => {
+        try {
+          const m = await import('./share.js');
+          await m.openQuickShare({
+            title: '算力服务器投资 · 中算控股 × 硅普科技',
+            desc: '英伟达 Pro6000 推理芯片：合作投入 15 万元/卡，每月回报 7,500 元/卡，次月 20 号发放租金，3 年合同结束；购买自动生成合同。',
+            url: `${location.origin}/#/suansuan`,
+            tag: '代理项目',
+          });
+        } catch (err) {
+          ui.toast(err.message || '分享失败', 'err');
+        }
+      });
     },
   };
 }
