@@ -4,7 +4,7 @@
  * 文本来源：
  *   ① 《算力设备采购合同》样本（出卖人：海南中算域芯科技有限公司，合同编号 ZSGP-CG-____）
  *   ② 《算力芯片托管运营协议》样本（受托方：硅普科技（贵阳）有限公司，协议编号 GPKJ-TG-____）
- * 两份合同均为样本原文整理；自动生成时把变量替换为客户购买信息与订单数据。
+ * 两份合同均为样本原文整理；自动生成时把变量替换为客户咨询信息与编号数据。
  *
  * 业务口径（2026-12-29 用户确认）：
  *   - 单价 15 万元/卡（不含税，模板原为空白，按推介口径填 150000）
@@ -409,7 +409,7 @@ export function generateContractDocs(order) {
     monthlyTotalCn: amountToChinese(monthlyTotal),
     deliverPlace: buyer.address ? `甲方机房（由甲方代为接收、上架部署）；通讯地址：${buyer.address}` : '甲方机房（由甲方代为接收、上架部署）',
   };
-  const sign = `本合同由小鱼来了于 ${cnDate(s.y, s.m, s.d)} 根据用户提交的购买信息自动生成（订单号 ${order.orderNo || ''}），最终以双方正式签署的书面合同为准。`;
+  const sign = `本合同由小鱼来了于 ${cnDate(s.y, s.m, s.d)} 根据用户提交的咨询信息自动生成（咨询编号 ${order.orderNo || ''}），最终以双方正式签署的书面合同为准。`;
   return {
     purchaseHtml: renderContractHtml(PURCHASE, vars, { sign }),
     hostingHtml: renderContractHtml(HOSTING, vars, { sign }),

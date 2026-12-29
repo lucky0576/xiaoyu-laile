@@ -3,7 +3,7 @@
  *
  * 访问控制：合同接口 /api/suansuan/contract/:id 允许
  *   - 邮件里的访问密钥 k
- *   - 登录的购买人本人（userId / 手机号 / 邮箱匹配）
+ *   - 登录的咨询人本人（userId / 手机号 / 邮箱匹配）
  *   - 管理员
  */
 import * as ui from './ui.js';
@@ -22,7 +22,7 @@ export async function renderSuansuanContract(ctx, query = {}) {
   const id = String(query.id || '');
   const k = String(query.k || '');
   if (!id) {
-    return { title: '购买合同', content: `<div class="page">${ui.emptyState('📄', '缺少合同编号，请从邮件里的链接或「我的合同」进入')}</div>`, showBack: true };
+    return { title: '合同查看', content: `<div class="page">${ui.emptyState('📄', '缺少合同编号，请从邮件里的链接或「我的合同」进入')}</div>`, showBack: true };
   }
   let c = null;
   let err = '';
@@ -34,7 +34,7 @@ export async function renderSuansuanContract(ctx, query = {}) {
   }
   if (!c) {
     return {
-      title: '购买合同',
+      title: '合同查看',
       showBack: true,
       content: `<div class="page ssc-page">
         ${ui.emptyState('🔒', err || '无权查看该合同')}
@@ -50,14 +50,14 @@ export async function renderSuansuanContract(ctx, query = {}) {
     : `⚠️ 邮件未发出${c.emailError ? '：' + ui.esc(c.emailError) : ''}`;
   const html = `<div class="page ssc-page">
     <div class="ssc-hero">
-      <div class="ssc-hero-badge">📄 算力服务器投资 · 购买合同</div>
+      <div class="ssc-hero-badge">📄 算力服务器投资 · 合同查看</div>
       <div class="ssc-hero-t">订单 ${ui.esc(c.orderNo || '')}</div>
       <div class="ssc-hero-s">${ui.esc(c.name || '')} · ${ui.esc(fmtTime(c.createdAt))}</div>
     </div>
 
     <div class="ssc-sum">
-      <div class="ssc-sum-row"><span>购买数量</span><b>${ui.esc(String(c.cards || ''))} 张卡</b></div>
-      <div class="ssc-sum-row"><span>购买金额</span><b>${money(c.amount)} 元（15 万元/卡）</b></div>
+      <div class="ssc-sum-row"><span>意向数量</span><b>${ui.esc(String(c.cards || ''))} 张卡</b></div>
+      <div class="ssc-sum-row"><span>合作金额</span><b>${money(c.amount)} 元（15 万元/卡）</b></div>
       <div class="ssc-sum-row"><span>每月回报</span><b class="ssc-gold">${money(c.monthlyReturn)} 元（7,500 元/卡/月）</b></div>
       <div class="ssc-sum-row"><span>租金发放</span><b>次月 20 号发放租金</b></div>
       <div class="ssc-sum-row"><span>合同期限</span><b>3 年合同结束</b></div>
@@ -81,13 +81,13 @@ export async function renderSuansuanContract(ctx, query = {}) {
     </div>
 
     <div class="ss-note" style="margin-top:14px">
-      本合同由小鱼来了根据购买信息自动生成，最终以双方正式签署的书面合同为准；设备序列号以《设备交付确认书》为准。
+      本合同由小鱼来了根据咨询信息自动生成，最终以双方正式签署的书面合同为准；设备序列号以《设备交付确认书》为准。
       本项目为算力设备买卖 + 托管运营服务，不是理财产品、基金、债权、收益权凭证，不构成保本保收益承诺。
     </div>
   </div>`;
 
   return {
-    title: `购买合同 ${c.orderNo || ''}`,
+    title: `合同 ${c.orderNo || ''}`,
     content: html,
     showBack: true,
     mount(root) {
@@ -119,7 +119,7 @@ export async function renderMyContracts(ctx) {
       title: '我的合同',
       showBack: true,
       content: `<div class="page">
-        ${ui.emptyState('📄', '登录后查看我的购买合同')}
+        ${ui.emptyState('📄', '登录后查看我的合同')}
         <div class="center mt12"><a class="btn btn-primary" href="#/login?redirect=%23/my-contracts">去登录</a></div>
       </div>`,
     };
@@ -137,7 +137,7 @@ export async function renderMyContracts(ctx) {
         <b>订单 ${ui.esc(x.orderNo || '')}</b>
         <span class="ssc-item-badge">${x.emailSent ? '已发邮箱' : '未发邮箱'}</span>
       </div>
-      <div class="ssc-item-l">${ui.esc(String(x.cards || ''))} 张卡 · 购买金额 ${money(x.amount)} 元 · 每月回报 ${money(x.monthlyReturn)} 元</div>
+      <div class="ssc-item-l">${ui.esc(String(x.cards || ''))} 张卡 · 合作金额 ${money(x.amount)} 元 · 每月回报 ${money(x.monthlyReturn)} 元</div>
       <div class="ssc-item-l">次月 20 号发放租金 · 3 年合同结束</div>
       <div class="ssc-item-t">${ui.esc(fmtTime(x.createdAt))} · 邮箱 ${ui.esc(x.email || '—')} · 查看合同 ›</div>
     </a>`).join('');
@@ -147,12 +147,12 @@ export async function renderMyContracts(ctx) {
     content: `<div class="page ssc-page">
       <div class="ssc-hero">
         <div class="ssc-hero-badge">📄 我的合同</div>
-        <div class="ssc-hero-t">我的购买与合同</div>
-        <div class="ssc-hero-s">算力服务器投资的购买记录与自动生成的合同</div>
+        <div class="ssc-hero-t">我的咨询与合同</div>
+        <div class="ssc-hero-s">算力服务器投资的咨询记录与自动生成的合同</div>
       </div>
       ${err ? ui.emptyState('⚠️', err) : ''}
       <div class="ssc-list">
-        ${rows || ui.emptyState('📄', '还没有购买合同')}
+        ${rows || ui.emptyState('📄', '还没有合同')}
       </div>
       <div class="center mt16"><a class="btn" href="#/suansuan">← 返回算力服务器投资</a></div>
     </div>`,

@@ -1,16 +1,16 @@
 /**
- * 小鱼来了 — 算力服务器投资（代理项目）· 咨询 / 购买 / 自动合同
+ * 小鱼来了 — 算力服务器投资（代理项目）· 咨询 / 自动合同（原「购买」，2026-12-29 统一改称「咨询」）
  *
  * 公开：
  *   POST /api/suansuan/lead              提交咨询登记（姓名 + 电话 + 意向）
- *   POST /api/suansuan/order             提交购买 → 自动生成两份合同 → 发送到客户邮箱
- *   GET  /api/suansuan/contract/:id      查看合同（凭邮件里的 k 访问密钥 / 登录购买账号 / 管理员）
+ *   POST /api/suansuan/order             提交咨询 → 自动生成两份合同 → 发送到客户邮箱
+ *   GET  /api/suansuan/contract/:id      查看合同（凭邮件里的 k 访问密钥 / 登录咨询账号 / 管理员）
  *   POST /api/suansuan/order/:id/resend  重新发送合同邮件
  *   GET  /api/suansuan/contracts         两份合同范本（空白模板 HTML）
  * 登录后：
- *   GET  /api/suansuan/my-orders         我的购买与合同
+ *   GET  /api/suansuan/my-orders         我的咨询与合同
  * 管理端：
- *   GET    /api/admin/suansuan/leads             咨询 + 购买线索列表（不含合同正文）
+ *   GET    /api/admin/suansuan/leads             留言咨询 + 立即咨询线索列表（不含合同正文）
  *   PUT    /api/admin/suansuan/leads/:id/status  更新跟进状态 new | contacted | done | lost
  *   DELETE /api/admin/suansuan/leads/:id        删除
  *
@@ -31,7 +31,7 @@ const INTENTS = {
   'single-card': '单卡采购托管',
   branch: '区域分公司合作',
   other: '其他 / 想先了解',
-  buy: '立即购买',
+  buy: '立即咨询',
 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -56,7 +56,7 @@ function makeOrderNo(now = new Date()) {
   return `${y}${p(m)}${p(d)}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 }
 
-/** 访问控制：邮件里的 k、管理员、或购买人本人（登录用户）可看 */
+/** 访问控制：邮件里的 k、管理员、或咨询人本人（登录用户）可看 */
 function canView(req, rec, k) {
   const user = req.user || null;
   if (k && rec.accessKey && String(k) === String(rec.accessKey)) return true;
@@ -80,38 +80,38 @@ async function sendContractEmail(rec) {
   if (!to) return { ok: false, error: '未填写邮箱' };
   const url = contractUrl(rec);
   const money = (n) => Number(n || 0).toLocaleString('zh-CN');
-  const subject = `【${config.appName || '小鱼来了'}】算力服务器购买合同已生成（订单 ${rec.orderNo}）`;
+  const subject = `【${config.appName || '小鱼来了'}】算力服务器咨询合同已生成（编号 ${rec.orderNo}）`;
   const rows = [
-    ['订单号', rec.orderNo],
+    ['咨询编号', rec.orderNo],
     ['采购设备', '英伟达 Pro6000 推理芯片（显卡）'],
-    ['购买数量', `${rec.cards} 张`],
-    ['购买金额', `${money(rec.amount)} 元（15 万元/卡）`],
+    ['意向数量', `${rec.cards} 张`],
+    ['合作金额', `${money(rec.amount)} 元（15 万元/卡）`],
     ['每月回报', `${money(rec.monthlyReturn)} 元（7,500 元/卡/月）`],
     ['租金发放', '次月 20 号发放租金'],
     ['合同期限', '3 年合同结束'],
     ['合同编号', `ZSGP-CG-${rec.contractNo} / GPKJ-TG-${rec.contractNo}`],
   ];
   const html = `<div style="font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;max-width:600px;margin:0 auto;padding:20px;color:#1f2d40">
-    <h2 style="color:#0b1f3a;margin:0 0 6px">算力服务器投资 · 购买合同已生成</h2>
-    <p style="color:#64748b;font-size:13px;margin:0 0 16px">${rec.name}，您好：感谢您购买算力服务器（英伟达 Pro6000 推理芯片）。您的购买信息已确认，合同已自动生成：</p>
+    <h2 style="color:#0b1f3a;margin:0 0 6px">算力服务器投资 · 咨询合同已生成</h2>
+    <p style="color:#64748b;font-size:13px;margin:0 0 16px">${rec.name}，您好：感谢您咨询算力服务器投资（英伟达 Pro6000 推理芯片）。您的咨询信息已确认，合同已自动生成：</p>
     <table style="width:100%;border-collapse:collapse;font-size:13px;border:1px solid #e3eaf4;border-radius:10px">
       ${rows.map(([k, v]) => `<tr><td style="padding:8px 10px;color:#7a8798;width:96px;border-bottom:1px dashed #e3eaf4">${k}</td><td style="padding:8px 10px;font-weight:600;border-bottom:1px dashed #e3eaf4">${v}</td></tr>`).join('')}
     </table>
     <p style="margin:18px 0 8px"><a href="${url}" style="display:inline-block;background:#0b1f3a;color:#f3d38a;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">👉 在线查看合同</a></p>
     <p style="font-size:12.5px;color:#64748b;line-height:1.8">合同全文见本邮件附件（《算力设备采购合同》《算力芯片托管运营协议》HTML 可直接打开、打印或另存 PDF；另附 TXT 版）。<br>
-    提前说明：合同模板中的设备序列号以《设备交付确认书》为准；本邮件合同为根据您的购买信息自动生成，最终以双方正式签署的书面合同为准。</p>
+    提前说明：合同模板中的设备序列号以《设备交付确认书》为准；本邮件合同为根据您的咨询信息自动生成，最终以双方正式签署的书面合同为准。</p>
     <p style="font-size:12px;color:#94a3b8;line-height:1.7">本项目为算力设备买卖 + 托管运营服务，不是理财产品、基金、债权、收益权凭证，不构成保本保收益承诺。如有疑问请直接回复本邮件。</p>
     <p style="font-size:12px;color:#94a3b8;margin-top:14px">${config.appName || '小鱼来了'} · ${baseUrl()}</p>
   </div>`;
   const text = [
-    '算力服务器投资 · 购买合同已生成',
+    '算力服务器投资 · 咨询合同已生成',
     '',
-    `${rec.name}，您好：感谢您购买算力服务器（英伟达 Pro6000 推理芯片）。您的合同已自动生成：`,
+    `${rec.name}，您好：感谢您咨询算力服务器投资（英伟达 Pro6000 推理芯片）。您的合同已自动生成：`,
     ...rows.map(([k, v]) => `${k}：${v}`),
     '',
     `在线查看合同：${url}`,
     '合同全文见本邮件附件（HTML 可直接打开 / 打印 / 另存 PDF，另附 TXT 版）。',
-    '本合同为根据您的购买信息自动生成，最终以双方正式签署的书面合同为准。',
+    '本合同为根据您的咨询信息自动生成，最终以双方正式签署的书面合同为准。',
     '本项目为算力设备买卖 + 托管运营服务，不是理财产品、基金、债权、收益权凭证，不构成保本保收益承诺。',
     '',
     `${config.appName || '小鱼来了'} · ${baseUrl()}`,
@@ -174,7 +174,7 @@ export default function registerSuansuanRoutes(app) {
     return data(res, { id: lead.id, message: '已收到，我们会在 1 个工作日内联系你' }, 201);
   });
 
-  /* ---------------- 公开：提交购买 → 自动生成合同 → 发邮件 ---------------- */
+  /* ---------------- 公开：提交咨询 → 自动生成合同 → 发邮件 ---------------- */
   app.post('/api/suansuan/order', async (req, res) => {
     try {
       const body = req.body || {};
@@ -191,13 +191,13 @@ export default function registerSuansuanRoutes(app) {
       const digits = phone.replace(/[^\d]/g, '');
       if (digits.length < 7 || digits.length > 15) return fail(res, '请填写有效的联系电话');
       if (!EMAIL_RE.test(email)) return fail(res, '请填写正确的邮箱（用于接收合同）');
-      if (!Number.isFinite(qty) || qty < 1 || qty > 100000) return fail(res, '请填写购买数量（1–100000 张）');
+      if (!Number.isFinite(qty) || qty < 1 || qty > 100000) return fail(res, '请填写意向数量（1–100000 张）');
 
-      /* 简单防刷：同手机号 10 分钟内只能提交一次购买 */
+      /* 简单防刷：同手机号 10 分钟内只能提交一次咨询 */
       const recent = leadsCol().find(
         (x) => x.kind === 'buy' && x.phoneDigits === digits && Date.now() - (Date.parse(x.createdAt) || 0) < 10 * 60_000,
       );
-      if (recent.length) return fail(res, '您刚提交过购买，请勿重复提交', 429, 'duplicate');
+      if (recent.length) return fail(res, '您刚提交过咨询，请勿重复提交', 429, 'duplicate');
 
       const now = new Date();
       const orderNo = makeOrderNo(now);
@@ -271,7 +271,7 @@ export default function registerSuansuanRoutes(app) {
         emailMode: mail.mode || '',
         emailNote,
         contractUrl: `#/suansuan-contract?id=${encodeURIComponent(lead.id)}&k=${encodeURIComponent(accessKey)}`,
-        message: '购买意向已提交，合同已生成',
+        message: '咨询已提交，合同已生成',
       }, 201);
     } catch (err) {
       return fail(res, err.message || '提交失败', err.status || 500, err.code || 'bad_request');
@@ -283,13 +283,13 @@ export default function registerSuansuanRoutes(app) {
     return data(res, { templates: getTemplateHtml(), unitPrice: UNIT_PRICE, monthlyRent: MONTHLY_RENT });
   });
 
-  /* ---------------- 查看合同（k / 购买人 / 管理员） ---------------- */
+  /* ---------------- 查看合同（k / 咨询人 / 管理员） ---------------- */
   app.get('/api/suansuan/contract/:id', (req, res) => {
     const rec = leadsCol().get(String(req.params.id));
     if (!rec || rec.kind !== 'buy' || !rec.contracts) return fail(res, '合同不存在', 404, 'not_found');
     const k = String(req.query?.k || '');
     if (!canView(req, rec, k)) {
-      return fail(res, '无权查看该合同（请使用邮件里的合同链接，或登录购买账号查看）', 403, 'forbidden');
+      return fail(res, '无权查看该合同（请使用邮件里的合同链接，或登录后查看）', 403, 'forbidden');
     }
     return data(res, {
       contract: {
@@ -338,7 +338,7 @@ export default function registerSuansuanRoutes(app) {
     }
   });
 
-  /* ---------------- 我的购买 / 合同（登录后） ---------------- */
+  /* ---------------- 我的咨询 / 合同（登录后） ---------------- */
   app.get('/api/suansuan/my-orders', (req, res) => {
     const user = mustAuth(req);
     const up = String(user.phone || '').replace(/[^\d]/g, '');

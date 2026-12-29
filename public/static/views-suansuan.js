@@ -81,7 +81,7 @@ function openSuansuanLeadForm() {
   mask.className = 'fz-mask';
   mask.innerHTML = `<div class="fz-sheet" role="dialog" aria-modal="true">
     <div class="fz-sheet-h">
-      <span class="fz-sheet-t">⚡ 咨询算力服务器投资</span>
+      <span class="fz-sheet-t">📝 留言咨询 · 算力服务器投资</span>
       <button class="fz-sheet-x" type="button" aria-label="关闭">✕</button>
     </div>
     <div class="fz-field"><label>您的称呼 <i>*</i></label>
@@ -157,7 +157,7 @@ function openSuansuanLeadForm() {
 }
 
 
-/** 立即购买表单：填写数量与联系方式 → 提交后自动生成合同并发送到邮箱 */
+/** 咨询表单（原「立即购买」）：填写意向数量与联系方式 → 提交后自动生成合同并发送到邮箱 */
 function openSuansuanBuyForm(cards = 1) {
   const old = document.getElementById('ss-lead-mask');
   if (old) old.remove();
@@ -167,13 +167,13 @@ function openSuansuanBuyForm(cards = 1) {
   mask.className = 'fz-mask';
   mask.innerHTML = `<div class="fz-sheet" role="dialog" aria-modal="true">
     <div class="fz-sheet-h">
-      <span class="fz-sheet-t">🛒 立即购买 · 算力服务器</span>
+      <span class="fz-sheet-t">📞 咨询 · 算力服务器投资</span>
       <button class="fz-sheet-x" type="button" aria-label="关闭">✕</button>
     </div>
-    <div class="fz-field"><label>购买数量（张卡）<i>*</i></label>
+    <div class="fz-field"><label>意向数量（张卡）<i>*</i></label>
       <input class="input" id="ss-b-qty" type="number" inputmode="numeric" min="1" max="100000" value="${qty}"></div>
     <div class="ss-buy-calc" style="margin-top:8px">
-      <div class="ss-buy-cell"><span>购买金额</span><b id="ss-b-amount">${fmtMoney(UNIT_PRICE * qty)} 元</b></div>
+      <div class="ss-buy-cell"><span>合作金额</span><b id="ss-b-amount">${fmtMoney(UNIT_PRICE * qty)} 元</b></div>
       <div class="ss-buy-cell"><span>每月回报</span><b id="ss-b-monthly" class="ss-monthly">${fmtMoney(MONTHLY_RENT * qty)} 元</b></div>
     </div>
     <div class="ss-buy-rules">
@@ -195,7 +195,7 @@ function openSuansuanBuyForm(cards = 1) {
     <div class="fz-field"><label>备注（选填）</label>
       <textarea class="input" id="ss-message" rows="2" maxlength="300" placeholder="如：什么时候方便联系、付款方式咨询"></textarea></div>
     <div class="fz-sheet-err" id="ss-err"></div>
-    <button class="btn btn-primary btn-block mt12" id="ss-submit" type="button" style="font-weight:800">提交购买 · 自动生成合同</button>
+    <button class="btn btn-primary btn-block mt12" id="ss-submit" type="button" style="font-weight:800">提交咨询 · 自动生成合同</button>
     <div class="fz-tip center mt8">提交后自动生成《算力设备采购合同》《算力芯片托管运营协议》并发送到您的邮箱；最终以双方正式签署的书面合同为准</div>
   </div>`;
   document.body.appendChild(mask);
@@ -248,7 +248,7 @@ function openSuansuanBuyForm(cards = 1) {
     say('正在生成合同并发送邮件…');
     try {
       const r = await api.post('/api/suansuan/order', body);
-      ui.toast(r.message || '购买意向已提交，合同已生成', 'ok');
+      ui.toast(r.message || '咨询已提交，合同已生成', 'ok');
       const sheet = mask.querySelector('.fz-sheet');
       if (sheet) {
         const mailLine = r.emailSent
@@ -256,10 +256,10 @@ function openSuansuanBuyForm(cards = 1) {
           : `⚠️ ${ui.esc(r.emailNote || '邮件未发出，可稍后在合同页重新发送')}`;
         sheet.innerHTML = `<div class="fz-ok">
           <div class="fz-ok-ico">✅</div>
-          <div class="fz-ok-t">购买意向已提交 · 合同已生成</div>
+          <div class="fz-ok-t">咨询已提交 · 合同已生成</div>
           <div class="fz-ok-d" style="text-align:left">
             <div>订单号：<b>${ui.esc(r.orderNo || '')}</b></div>
-            <div>购买数量：<b>${ui.esc(String(r.cards || ''))}</b> 张 · 购买金额：<b>${fmtMoney(r.amount)}</b> 元</div>
+            <div>意向数量：<b>${ui.esc(String(r.cards || ''))}</b> 张 · 合作金额：<b>${fmtMoney(r.amount)}</b> 元</div>
             <div>每月回报：<b>${fmtMoney(r.monthlyReturn)}</b> 元（次月 20 号发放租金 · 3 年合同结束）</div>
             <div style="margin-top:6px">${mailLine}</div>
           </div>
@@ -272,7 +272,7 @@ function openSuansuanBuyForm(cards = 1) {
     } catch (err) {
       say(err.message || '提交失败，请稍后重试', '#c0392b');
       btn.disabled = false;
-      btn.textContent = '提交购买 · 自动生成合同';
+      btn.textContent = '提交咨询 · 自动生成合同';
     }
   });
 }
@@ -293,7 +293,7 @@ async function openContractTemplate(key) {
     ui.openSheet({
       title: `📖 ${t.title} · 范本`,
       className: 'ss-doc-sheet',
-      content: `<div class="ss-doc-read">${t.html}<div class="ss-note" style="margin-top:10px">以上为合同范本（空白模板）；购买时系统会按您的信息自动填写并生成合同，最终以双方正式签署的书面合同为准。</div></div>`,
+      content: `<div class="ss-doc-read">${t.html}<div class="ss-note" style="margin-top:10px">以上为合同范本（空白模板）；咨询时系统会按您的信息自动填写并生成合同，最终以双方正式签署的书面合同为准。</div></div>`,
     });
   } catch (err) {
     ui.toast(err.message || '加载失败', 'err');
@@ -301,7 +301,7 @@ async function openContractTemplate(key) {
 }
 
 export function renderSuansuan(ctx, query = {}) {
-  const autoBuy = String((query && query.buy) || '') === '1';
+  const autoBuy = ['1', 'true'].includes(String((query && (query.consult || query.buy)) || ''));
   const html = `<div class="page ss-page">
 
     <!-- Hero -->
@@ -329,14 +329,14 @@ export function renderSuansuan(ctx, query = {}) {
       具体价格、数量、租金及期满归属以正式签署的合同为准。
     </div>
 
-    <!-- 购买 -->
+    <!-- 咨询 -->
     <div class="ss-buy" id="ss-buy">
       <div class="ss-buy-h">
-        <div class="ss-buy-t">💰 立即购买</div>
+        <div class="ss-buy-t">📞 咨询算力服务器投资</div>
         <div class="ss-buy-unit">合作投入 15 万元 / 卡</div>
       </div>
       <div class="ss-buy-row">
-        <div class="ss-buy-label">购买数量</div>
+        <div class="ss-buy-label">意向数量</div>
         <div class="ss-buy-qty">
           <button class="ss-qty-btn" id="ss-qty-minus" type="button" aria-label="减少">−</button>
           <input class="input ss-qty-input" id="ss-qty" type="number" inputmode="numeric" min="1" max="100000" value="1" />
@@ -345,17 +345,17 @@ export function renderSuansuan(ctx, query = {}) {
         </div>
       </div>
       <div class="ss-buy-calc">
-        <div class="ss-buy-cell"><span>购买金额</span><b id="ss-amount">150,000 元</b></div>
+        <div class="ss-buy-cell"><span>合作金额</span><b id="ss-amount">150,000 元</b></div>
         <div class="ss-buy-cell"><span>每月回报</span><b id="ss-monthly" class="ss-monthly">7,500 元</b></div>
       </div>
       <div class="ss-buy-rules">
         <span class="ss-rule">📅 次月 20 号发放租金</span>
         <span class="ss-rule">📄 3 年合同结束</span>
       </div>
-      <button class="btn btn-primary btn-block mt12" id="ss-buy-btn" type="button" style="font-weight:800">🛒 立即购买 · 自动生成合同</button>
+      <button class="btn btn-primary btn-block mt12" id="ss-buy-btn" type="button" style="font-weight:800">📞 立即咨询 · 自动生成合同</button>
       <div class="ss-buy-share">
-        <button class="ss-copy-link" id="ss-copy-buy-link" type="button">🔗 复制购买链接</button>
-        <span class="ss-buy-share-tip">发给客户，打开直接进入购买</span>
+        <button class="ss-copy-link" id="ss-copy-buy-link" type="button">🔗 复制咨询链接</button>
+        <span class="ss-buy-share-tip">发给客户，打开直接进入咨询</span>
       </div>
     </div>
 
@@ -474,7 +474,7 @@ export function renderSuansuan(ctx, query = {}) {
     <div class="ss-cta">
       <div class="ss-cta-t">想了解算力服务器投资？</div>
       <div class="ss-cta-d">可以咨询单卡采购托管，也可以聊区域分公司合作；留下联系方式，我们会在 1 个工作日内联系你，并帮你对接项目方获取正式资料与合同样本。</div>
-      <button class="btn btn-primary btn-block mt12" id="ss-open-lead" type="button" style="font-weight:800">📝 提交咨询 · 留下联系方式</button>
+      <button class="btn btn-primary btn-block mt12" id="ss-open-lead" type="button" style="font-weight:800">📝 留言咨询 · 留下联系方式</button>
       <a class="ss-cta-link" href="#/contact-us?topic=agency&about=${CONTACT_ABOUT}">在线留言 / 咨询代理合作 ›</a>
       <a class="ss-cta-link" href="#/my-contracts">📄 我的合同（登录后查看）›</a>
       <a class="ss-cta-link" href="#/agency">← 返回代理项目</a>
@@ -492,7 +492,7 @@ export function renderSuansuan(ctx, query = {}) {
     mount(root) {
       root.querySelector('#ss-open-lead')?.addEventListener('click', openSuansuanLeadForm);
 
-      /* 购买面板：购买数量 → 购买金额 / 每月回报 联动 */
+      /* 咨询面板：意向数量 → 合作金额 / 每月回报 联动 */
       const qtyEl = root.querySelector('#ss-qty');
       const amtEl = root.querySelector('#ss-amount');
       const monEl = root.querySelector('#ss-monthly');
@@ -512,10 +512,10 @@ export function renderSuansuan(ctx, query = {}) {
       refresh();
       root.querySelector('#ss-buy-btn')?.addEventListener('click', () => openSuansuanBuyForm(readQty()));
       root.querySelector('#ss-copy-buy-link')?.addEventListener('click', async () => {
-        const link = `${location.origin}${location.pathname}#/suansuan?buy=1`;
+        const link = `${location.origin}${location.pathname}#/suansuan?consult=1`;
         try {
           await ui.copyText(link);
-          ui.toast('购买链接已复制：' + link, 'ok');
+          ui.toast('咨询链接已复制：' + link, 'ok');
         } catch {
           ui.toast('复制失败，请手动复制：' + link, 'err');
         }
@@ -529,7 +529,7 @@ export function renderSuansuan(ctx, query = {}) {
           const m = await import('./share.js');
           await m.openQuickShare({
             title: '算力服务器投资 · 中算控股 × 硅普科技',
-            desc: '英伟达 Pro6000 推理芯片：合作投入 15 万元/卡，每月回报 7,500 元/卡，次月 20 号发放租金，3 年合同结束；购买自动生成合同。',
+            desc: '英伟达 Pro6000 推理芯片：合作投入 15 万元/卡，每月回报 7,500 元/卡，次月 20 号发放租金，3 年合同结束；咨询即自动生成合同。',
             url: `${location.origin}/#/suansuan`,
             tag: '代理项目',
           });
