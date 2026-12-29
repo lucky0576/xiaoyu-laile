@@ -5059,6 +5059,11 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .ss-cta-share { display: inline-block; margin-top: 10px; margin-right: 14px; border: 1px solid rgba(243,211,138,.55); background: rgba(243,211,138,.12); color: #f3d38a; border-radius: 99px; padding: 6px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .ss-cta-share:hover { background: rgba(243,211,138,.22); }
 
+
+/* 算力服务器投资 · Hero 分享按钮（2026-12-29） */
+.ss-hero-share { display: inline-flex; align-items: center; gap: 5px; margin-top: 12px; padding: 7px 14px; border-radius: 99px; border: 1px solid rgba(243,211,138,.55); background: rgba(243,211,138,.14); color: #f3d38a; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.ss-hero-share:active { transform: scale(.97); }
+
 /* ==== home.css ==== */
 /* ==========================================================================
    小鱼来了 — 首页（参照移动端 App 首页布局重做）
@@ -14298,6 +14303,11 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 .hzadm-form .field label { display: block; margin-bottom: 6px; font-size: 12.5px; color: #51617a; }
 .hzadm-form .req { color: #d33; }
 .hzadm-form .input, .hzadm-form .textarea { width: 100%; box-sizing: border-box; }
+
+
+/* 场景广场 · 分享按钮（2026-12-29） */
+.hz-share-btn { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; padding: 7px 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.14); color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.hz-share-btn:active { transform: scale(.97); }
 
 /* ==== geo.css ==== */
 /* ==================================================================

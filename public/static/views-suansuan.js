@@ -313,8 +313,9 @@ export function renderSuansuan(ctx, query = {}) {
         以英伟达 Pro6000 推理芯片为核心引擎，从芯片采购、算力部署到 Token 级服务交付。
       </div>
       <div class="ss-hero-tags">
-        <span>Pro6000 推理芯片</span><span>15 万元 / 卡</span><span>月租 7,500 元 / 卡</span><span>3 年闭口</span>
+        <span>Pro6000 推理芯片</span><span>15 万元 / 卡</span><span>每月回报 7,500 元 / 卡</span><span>3 年合同结束</span>
       </div>
+      <button class="ss-hero-share js-ss-share" type="button">📤 分享给客户（文字 + 小程序）</button>
     </div>
 
     <!-- 核心数字 -->
@@ -478,7 +479,7 @@ export function renderSuansuan(ctx, query = {}) {
       <a class="ss-cta-link" href="#/contact-us?topic=agency&about=${CONTACT_ABOUT}">在线留言 / 咨询代理合作 ›</a>
       <a class="ss-cta-link" href="#/my-contracts">📄 我的合同（登录后查看）›</a>
       <a class="ss-cta-link" href="#/agency">← 返回代理项目</a>
-      <button class="ss-cta-share" id="ss-share-btn" type="button">📤 分享这个项目（文字 + 小程序）</button>
+      <button class="ss-cta-share js-ss-share" id="ss-share-btn" type="button">📤 分享这个项目（文字 + 小程序）</button>
       <a class="ss-cta-link" href="#/steward">了解主理人 / 渠道合作 ›</a>
     </div>
 
@@ -524,7 +525,7 @@ export function renderSuansuan(ctx, query = {}) {
       if (autoBuy) setTimeout(() => openSuansuanBuyForm(readQty()), 500);
 
       /* 分享：文字 + 小程序 */
-      root.querySelector('#ss-share-btn')?.addEventListener('click', async () => {
+      root.querySelectorAll('.js-ss-share').forEach((b) => b.addEventListener('click', async () => {
         try {
           const m = await import('./share.js');
           await m.openQuickShare({
@@ -536,7 +537,7 @@ export function renderSuansuan(ctx, query = {}) {
         } catch (err) {
           ui.toast(err.message || '分享失败', 'err');
         }
-      });
+      }));
     },
   };
 }

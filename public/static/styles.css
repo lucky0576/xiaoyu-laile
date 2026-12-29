@@ -5057,3 +5057,8 @@ html, body { max-width: 100%; overflow-x: hidden; }
 /* 算力服务器投资 · 分享按钮（2026-12-29） */
 .ss-cta-share { display: inline-block; margin-top: 10px; margin-right: 14px; border: 1px solid rgba(243,211,138,.55); background: rgba(243,211,138,.12); color: #f3d38a; border-radius: 99px; padding: 6px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .ss-cta-share:hover { background: rgba(243,211,138,.22); }
+
+
+/* 算力服务器投资 · Hero 分享按钮（2026-12-29） */
+.ss-hero-share { display: inline-flex; align-items: center; gap: 5px; margin-top: 12px; padding: 7px 14px; border-radius: 99px; border: 1px solid rgba(243,211,138,.55); background: rgba(243,211,138,.14); color: #f3d38a; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.ss-hero-share:active { transform: scale(.97); }

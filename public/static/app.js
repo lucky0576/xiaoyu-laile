@@ -273,7 +273,8 @@ export function back(fallback = '#/home') {
 /** 顶栏右侧：未登录显示「登录 / 注册」，已登录显示消息铃铛与头像 */
 function topbarAuth() {
   if (!isLoggedIn() || !state.user) {
-    return `<a class="btn btn-sm btn-primary" href="#/login" style="flex:none">登录 / 注册</a>`;
+    return `<button class="icon-btn" id="topbar-share" type="button" aria-label="分享当前页面" title="分享当前页面">📤</button>
+      <a class="btn btn-sm btn-primary" href="#/login" style="flex:none">登录 / 注册</a>`;
   }
   const unread = state.unread > 0
     ? `<span class="badge danger" style="position:absolute;transform:translate(12px,-12px)">${state.unread > 99 ? '99+' : state.unread}</span>`
@@ -426,20 +427,7 @@ function bindShell(root) {
     render();
   });
 
-  root.querySelector('#topbar-share')?.addEventListener('click', async () => {
-    const m = await import('./share.js');
-    /*
-     * 顶栏图标按当前页面决定分享什么：
-     *   在融资页 → 分享融资方案（发投资人）
-     *   其它页面 → 分享邀请（拉新）
-     */
-    if (location.hash.startsWith('#/invest')) {
-      const r = await service.investPlan().catch(() => null);
-      m.openInvestShare(r?.plan || {}, r?.quota || {}).catch(() => ui.toast('生成分享内容失败', 'err'));
-      return;
-    }
-    m.openInviteShare().catch(() => ui.toast('生成分享内容失败', 'err'));
-  });
+  root.querySelector('#topbar-share')?.addEventListener('click', () => { shareCurrentPage(); });
 }
 
 export function requireLogin(message = '请先登录后再操作') {
@@ -974,6 +962,14 @@ function hideRouteProgress() {
 
 /* 专题页统一分享入口：图片+文字 / 文字+链接（走 share.js 的 openQuickShare） */
 const TOPIC_SHARE = {
+  hangzhou: { title: '场景供需 · 场景机会直接对上｜小鱼来了', desc: '百度场景公开询价 / 垂直招募任务 + 杭州 AI+X 场景需求与企业能力，直接对接。', image: '/static/logo@2x.png' },
+  suansuan: { title: '算力服务器投资 · 中算控股 × 硅普科技', desc: '英伟达 Pro6000 推理芯片：合作投入 15 万元/卡，每月回报 7,500 元/卡，次月 20 号发放租金，3 年合同结束。', image: '/static/logo@2x.png' },
+  agency: { title: '代理项目专题 · 小鱼来了', desc: '强脑科技 · 福泽园公墓 · 中甲AI · 360GEO · 算力服务器投资，一个入口看全。', image: '/static/logo@2x.png' },
+  zhongjia: { title: '中甲AI · 产教合作专题', desc: 'AI 职业技能实训：AIGC 影视创作 × AI 大模型开发。', image: '/static/logo@2x.png' },
+  fuzeyuan: { title: '河上镇大桥福泽园公墓 · 代理项目', desc: '萧山区河上镇 · 生态墓 / 精品墓 / 艺术设计墓。', image: '/static/logo@2x.png' },
+  steward: { title: '主理人计划 · 小鱼来了', desc: '城市 / 行业 / 渠道主理人，项目佣金与专属权益。', image: '/static/logo@2x.png' },
+  geo: { title: '360GEO · AI 搜索时代品牌推广', desc: '让 AI 读懂并推荐你的品牌。', image: '/static/logo@2x.png' },
+  training: { title: 'AI 培训 · 小鱼来了', desc: '中甲AI 机构合作 · 浙大 OPC 研修班。', image: '/static/logo@2x.png' },
   tajian: { title: '塔建集团 · 工商业光伏与储能专题', desc: '70+ 整村光伏、9.36MW 微电网、2MW/4MWh 储能，看业务与合作。', image: '/static/tajian/company-cover.jpg' },
   'tajian-partner': { title: '小鱼来了 · 合伙人计划', desc: '城市/行业/渠道合伙人，项目对接、客户入驻、算力消纳三条收益路径。', image: '/static/logo@2x.png' },
   brainco: { title: '强脑科技 BrainCo · 脑机接口与具身智能专题', desc: '产品矩阵、高校解决方案、合作申请，进入专题看产品与报价。', image: '/static/brainco/brainco-logo.png' },
@@ -992,34 +988,65 @@ const TOPIC_SHARE = {
   cases: { title: '小鱼来了 · 客户案例', desc: '塔建集团、强脑科技等产业方专题与项目案例。', image: '/static/logo@2x.png' },
 };
 
+/* 当前页面的分享信息：优先用 TOPIC_SHARE 精细文案；未配置的页面自动取页面标题 + 副标题（所有页面都能分享） */
+function currentPageShareInfo() {
+  const segs = String(location.hash || '').replace(/^#\/?/, '').split('?')[0].split('/');
+  const key = segs[0] || 'home';
+  if (TOPIC_SHARE[key]) return { key, ...TOPIC_SHARE[key] };
+  const pick = (sels) => {
+    for (const sel of sels) {
+      const el = document.querySelector(sel);
+      const t = el && el.innerText ? el.innerText.replace(/\s+/g, ' ').trim() : '';
+      if (t) return t;
+    }
+    return '';
+  };
+  let title = pick(['.page h1', '.page .hero-t', '.topbar-title', 'h1']);
+  if (!title) title = (document.title || '').replace(/[｜|·\-]\s*小鱼来了.*$/, '').trim();
+  if (!title) title = '小鱼来了';
+  if (!title.includes('小鱼来了')) title = `${title} · 小鱼来了`;
+  const desc = pick(['.page .hero-d', '.page .hero-sub', '.page .sub-desc', '.page .page-desc', '.hz-hero-d', '.ss-hero-s']);
+  return { key, title: title.slice(0, 60), desc: desc.slice(0, 120), image: '/static/logo@2x.png' };
+}
+
+/* 分享当前页面（走 share.js 的「文字 + 小程序」面板） */
+async function shareCurrentPage() {
+  try {
+    const m = await import('./share.js');
+    if (String(location.hash || '').startsWith('#/invest')) {
+      const r = await service.investPlan().catch(() => null);
+      m.openInvestShare(r?.plan || {}, r?.quota || {}).catch(() => ui.toast('生成分享内容失败', 'err'));
+      return;
+    }
+    const info = currentPageShareInfo();
+    m.openQuickShare({
+      title: info.title,
+      desc: info.desc || '',
+      url: location.href.split('#')[0] + (location.hash || '#/home'),
+      image: info.image || '/static/logo@2x.png',
+      tag: '小鱼来了',
+    });
+  } catch (err) {
+    ui.toast(err.message || '分享失败', 'err');
+  }
+}
+
+/* 全站分享入口：所有页面右下角都有「↗ 分享」（管理后台 / 登录 / 私人页面除外） */
+const SHARE_FAB_SKIP = new Set(['login', 'register', 'wechat-setup', 'notifications', 'chat', 'meeting', 'join', 'suansuan-contract', 'my-contracts']);
 function injectTopicShare() {
   try {
     document.querySelectorAll('.topic-share-fab').forEach((el) => el.remove());
-    // 招投标页已有显眼的「微信分享专题」按钮，不再显示右下角通用分享
-    if (document.querySelector('#bz-share-topic')) return;
     const segs = String(location.hash || '').replace(/^#\/?/, '').split('?')[0].split('/');
-    const key = segs[0] || '';
-    const info = TOPIC_SHARE[key];
-    if (!info) return;
+    const key = segs[0] || 'home';
+    if (SHARE_FAB_SKIP.has(key) || key.startsWith('admin')) return;
+    // 已有自己显眼分享按钮的页面（招投标专题的「微信分享专题」）
+    if (document.querySelector('#bz-share-topic')) return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'topic-share-fab';
     btn.innerHTML = '<span>↗</span> 分享';
-    btn.title = '分享这个专题';
-    btn.addEventListener('click', async () => {
-      try {
-        const m = await import('./share.js');
-        m.openQuickShare({
-          title: info.title,
-          desc: info.desc,
-          url: location.href.split('#')[0] + (location.hash || '#/home'),
-          image: info.image,
-          tag: '专题',
-        });
-      } catch (err) {
-        ui.toast(err.message || '分享失败', 'err');
-      }
-    });
+    btn.title = '分享这个页面';
+    btn.addEventListener('click', shareCurrentPage);
     document.body.appendChild(btn);
   } catch { /* 分享按钮失败不影响页面 */ }
 }

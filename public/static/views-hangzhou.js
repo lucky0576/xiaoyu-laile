@@ -71,6 +71,7 @@ export async function renderHangzhou(ctx, query = {}) {
         两大类场景：<b>百度场景</b>（采集渠道项目广场的公开询价 / 垂直招募任务）与
         <b>杭州场景</b>（杭州「AI+X」首批场景需求 + 企业能力）。
       </div>
+      <button class="hz-share-btn" id="hz-share-btn" type="button">📤 分享场景广场（文字 + 小程序）</button>
       <div class="hz-scene-switch" id="hz-scene-switch">
         <a class="hz-scene-btn ${scene === 'baidu' ? 'active' : ''}" data-scene="baidu">
           <span class="hz-scene-name">🌐 百度场景</span>
@@ -109,6 +110,20 @@ export async function renderHangzhou(ctx, query = {}) {
     content: html,
     showBack: true,
     async mount(root) {
+      /* 分享场景广场（文字 + 小程序） */
+      root.querySelector('#hz-share-btn')?.addEventListener('click', async () => {
+        try {
+          const m = await import('./share.js');
+          await m.openQuickShare({
+            title: '场景供需 · 场景机会直接对上｜小鱼来了',
+            desc: '百度场景公开询价 / 垂直招募任务 + 杭州 AI+X 场景需求与企业能力，直接对接。',
+            url: `${location.origin}/#/hangzhou`,
+            tag: '场景广场',
+          });
+        } catch (err) {
+          ui.toast(err.message || '分享失败', 'err');
+        }
+      });
       window.__bdScenes = baidu;
       const listEl = root.querySelector('#hz-list');
       const countEl = root.querySelector('#hz-count');
