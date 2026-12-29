@@ -11,6 +11,7 @@
  *      合同条款、价格与归属以双方正式签署的文件为准。
  */
 import * as ui from './ui.js';
+import { api } from './api.js';
 
 const CONTACT_ABOUT = encodeURIComponent('我想了解【算力服务器投资】（中算控股 × 硅普科技）');
 
@@ -65,6 +66,90 @@ const MILESTONES = [
   { y: '2026', t: '落地阶段', d: '贵阳贵安机房落地，首个算力中心与南京 OPC 产业园投运；已落地 5 家分公司（郑州、西安、重庆、贵阳、南京）。' },
   { y: '2027', t: '战略目标', d: '算力规模突破 5000 张卡；海外出口占比 30%（越南、马来西亚等）；15 家分公司网络；5 个 OPC 产业园投运、250+ 入驻企业。' },
 ];
+
+/** 咨询 / 留资表单（底部弹层） */
+function openSuansuanLeadForm() {
+  const old = document.getElementById('ss-lead-mask');
+  if (old) old.remove();
+  const mask = document.createElement('div');
+  mask.id = 'ss-lead-mask';
+  mask.className = 'fz-mask';
+  mask.innerHTML = `<div class="fz-sheet" role="dialog" aria-modal="true">
+    <div class="fz-sheet-h">
+      <span class="fz-sheet-t">⚡ 咨询算力服务器投资</span>
+      <button class="fz-sheet-x" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="fz-field"><label>您的称呼 <i>*</i></label>
+      <input class="input" id="ss-name" maxlength="20" placeholder="请填写姓名 / 称呼"></div>
+    <div class="fz-field"><label>联系电话 <i>*</i></label>
+      <input class="input" id="ss-phone" inputmode="tel" maxlength="20" placeholder="手机号 / 微信同号"></div>
+    <div class="fz-field"><label>单位 / 公司（选填）</label>
+      <input class="input" id="ss-company" maxlength="60" placeholder="如：杭州某某科技有限公司"></div>
+    <div class="fz-field"><label>意向方向</label>
+      <select class="input" id="ss-intent">
+        <option value="single-card">单卡采购托管（合作投入 15 万元/卡）</option>
+        <option value="branch">区域分公司合作（48 / 96 / 192 张卡）</option>
+        <option value="other">其他 / 想先了解</option>
+      </select></div>
+    <div class="fz-field"><label>意向卡数（选填）</label>
+      <input class="input" id="ss-cards" inputmode="numeric" maxlength="7" placeholder="如：1 张 / 48 张"></div>
+    <div class="fz-field"><label>备注（选填）</label>
+      <textarea class="input" id="ss-message" rows="3" maxlength="500" placeholder="想了解的问题，如：合同样本、付款节点、托管周期"></textarea></div>
+    <div class="fz-sheet-err" id="ss-err"></div>
+    <button class="btn btn-primary btn-block mt12" id="ss-submit" type="button">提交咨询</button>
+    <div class="fz-tip center mt8">提交后我们会在 1 个工作日内与您联系；信息仅用于项目对接</div>
+  </div>`;
+  document.body.appendChild(mask);
+  const close = () => mask.remove();
+  const say = (msg, color) => {
+    const e = mask.querySelector('#ss-err');
+    if (!e) return;
+    e.textContent = msg || '';
+    e.style.color = color || '';
+  };
+  mask.querySelector('.fz-sheet-x')?.addEventListener('click', close);
+  mask.addEventListener('click', (e) => { if (e.target === mask) close(); });
+  const btn = mask.querySelector('#ss-submit');
+  btn.addEventListener('click', async () => {
+    if (btn.disabled) return;
+    const name = String(mask.querySelector('#ss-name')?.value || '').trim();
+    const phone = String(mask.querySelector('#ss-phone')?.value || '').trim();
+    const digits = phone.replace(/[^\d]/g, '');
+    if (!name) return say('请填写您的称呼', '#c0392b');
+    if (digits.length < 7 || digits.length > 15) return say('请填写有效的联系电话', '#c0392b');
+    const cardsRaw = String(mask.querySelector('#ss-cards')?.value || '').replace(/[^\d]/g, '');
+    const body = {
+      name,
+      phone,
+      company: String(mask.querySelector('#ss-company')?.value || '').trim(),
+      intent: String(mask.querySelector('#ss-intent')?.value || 'single-card'),
+      cards: cardsRaw ? Number(cardsRaw) : 0,
+      message: String(mask.querySelector('#ss-message')?.value || '').trim(),
+      source: 'suansuan-page',
+    };
+    btn.disabled = true;
+    btn.textContent = '提交中…';
+    say('正在提交…');
+    try {
+      const r = await api.post('/api/suansuan/lead', body);
+      ui.toast(r.message || '已提交', 'ok');
+      const sheet = mask.querySelector('.fz-sheet');
+      if (sheet) {
+        sheet.innerHTML = `<div class="fz-ok">
+          <div class="fz-ok-ico">✅</div>
+          <div class="fz-ok-t">咨询已提交</div>
+          <div class="fz-ok-d">${ui.esc(r.message || '我们会在 1 个工作日内与您联系')}</div>
+          <button class="btn btn-primary btn-block mt12" type="button" id="ss-ok-close">好的</button>
+        </div>`;
+        sheet.querySelector('#ss-ok-close')?.addEventListener('click', close);
+      }
+    } catch (err) {
+      say(err.message || '提交失败，请稍后重试', '#c0392b');
+      btn.disabled = false;
+      btn.textContent = '提交咨询';
+    }
+  });
+}
 
 export function renderSuansuan(ctx) {
   const html = `<div class="page ss-page">
@@ -204,8 +289,9 @@ export function renderSuansuan(ctx) {
     <!-- CTA -->
     <div class="ss-cta">
       <div class="ss-cta-t">想了解算力服务器投资？</div>
-      <div class="ss-cta-d">可以咨询单卡采购托管，也可以聊区域分公司合作；我们会帮你对接项目方获取正式资料与合同样本。</div>
-      <a class="btn btn-primary btn-block mt12" href="#/contact-us?topic=agency&about=${CONTACT_ABOUT}" style="text-decoration:none;text-align:center">咨询算力服务器投资</a>
+      <div class="ss-cta-d">可以咨询单卡采购托管，也可以聊区域分公司合作；留下联系方式，我们会在 1 个工作日内联系你，并帮你对接项目方获取正式资料与合同样本。</div>
+      <button class="btn btn-primary btn-block mt12" id="ss-open-lead" type="button" style="font-weight:800">📝 提交咨询 · 留下联系方式</button>
+      <a class="ss-cta-link" href="#/contact-us?topic=agency&about=${CONTACT_ABOUT}">在线留言 / 咨询代理合作 ›</a>
       <a class="ss-cta-link" href="#/agency">← 返回代理项目</a>
       <a class="ss-cta-link" href="#/steward">了解主理人 / 渠道合作 ›</a>
     </div>
@@ -213,7 +299,14 @@ export function renderSuansuan(ctx) {
     <div class="ss-foot">本页为代理项目「算力服务器投资」项目介绍 · 由小鱼来了整理</div>
   </div>`;
 
-  return { title: '算力服务器投资 · 中算控股 × 硅普科技', content: html, showBack: true };
+  return {
+    title: '算力服务器投资 · 中算控股 × 硅普科技',
+    content: html,
+    showBack: true,
+    mount(root) {
+      root.querySelector('#ss-open-lead')?.addEventListener('click', openSuansuanLeadForm);
+    },
+  };
 }
 
 export default { renderSuansuan };
