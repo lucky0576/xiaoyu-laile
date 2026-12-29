@@ -661,7 +661,14 @@ export async function openShareSheet(listing) {
       <label>分享文字 <span class="tiny dim">（完整文案，可修改）</span></label>
       <textarea class="textarea" id="share-edit-desc" rows="4" maxlength="2000">${esc(shareDesc)}</textarea>
     </div>
-    <div class="share-mode active" data-mode="wechat">
+    <div class="share-mode active" data-mode="mini">
+      <div class="ico">🟢</div>
+      <div class="grow">
+        <div class="strong">文字 + 小程序</div>
+        <div class="tiny dim">文案 + 小程序路径（小鱼来了 · 卢云电子名片）；发给微信好友，一点直达小程序页面</div>
+      </div>
+    </div>
+    <div class="share-mode" data-mode="wechat">
       <div class="ico">💚</div>
       <div class="grow">
         <div class="strong">转发到微信</div>
@@ -703,7 +710,7 @@ export async function openShareSheet(listing) {
     content,
     async onMount(sheet, close) {
       const panel = sheet.querySelector('#share-panel');
-      let mode = 'wechat';
+      let mode = 'mini';
       let posterCanvas = null;
 
       // 分享文字输入框：改完立即用于海报 / 文案 / 复制
@@ -711,7 +718,31 @@ export async function openShareSheet(listing) {
         shareDesc = String(e.target.value || '').trim();
       });
 
+      const mpAppId = 'wxc65e6b2bb77fefa9';
+      const miniText = () => withSlogan([
+        payload.title || '',
+        shareDesc,
+        '小程序：小鱼来了（卢云电子名片）',
+        `#小程序://小鱼来了/${mpAppId}?u=${encodeURIComponent(payload.url || '')}`,
+      ].filter(Boolean).join('\n'));
+
       const renderPanel = async () => {
+        if (mode === 'mini') {
+          panel.innerHTML = `<div class="field">
+              <label>文字 + 小程序（可修改）</label>
+              <textarea class="textarea" id="share-mini-text" rows="8">${esc(miniText())}</textarea>
+            </div>
+            <div class="row gap8 mt8">
+              <button class="btn btn-primary grow" id="btn-copy-mini" type="button">复制文字 + 小程序</button>
+            </div>
+            <div class="tiny dim center mt8">在微信 / 企业微信聊天里粘贴发送，好友点开即进「小鱼来了」小程序里的这个页面；微信外复制时对方会看到小程序路径文字</div>`;
+          panel.querySelector('#btn-copy-mini')?.addEventListener('click', async () => {
+            const ta = panel.querySelector('#share-mini-text');
+            const ok = await copyText(ta ? ta.value : miniText());
+            toast(ok ? '已复制：文字 + 小程序路径，去微信粘贴发送吧' : '复制失败，请手动选择文本', ok ? 'ok' : 'err');
+          });
+          return;
+        }
         if (mode === 'wechat') {
           const qr = esc(service.qrUrl(payload.url, 320));
           const inWx = isWechatBrowser();
