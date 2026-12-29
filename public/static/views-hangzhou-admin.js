@@ -27,12 +27,14 @@ export async function renderAdminHangzhou(ctx) {
     };
   }
 
-  const [metaRes, needRes, capRes, quoteRes] = await Promise.all([
+  const [metaRes, needRes, capRes, quoteRes, bdScenesRes] = await Promise.all([
     service.hangzhouMeta().catch(() => null),
     service.adminHzNeeds().catch(() => ({ items: [] })),
     service.adminHzCaps().catch(() => ({ items: [] })),
     service.adminBaiduQuotes({ status: '' }).catch(() => ({ items: [] })),
+    service.hangzhouBaiduScenes().catch(() => null),
   ]);
+  const bdMeta = bdScenesRes || { total: 0, capturedAt: '', ageDays: null, stale: false, refreshDays: 7, dueAt: '' };
   const quotes = quoteRes.items || [];
   const quotePending = quotes.filter((q) => q.status === 'pending').length;
 
@@ -56,6 +58,7 @@ export async function renderAdminHangzhou(ctx) {
       <a class="hzadm-tab" data-tab="caps">能力管理 <i>${caps.length}</i></a>
       <a class="hzadm-tab" data-tab="import">批量导入</a>
       <a class="hzadm-tab" data-tab="quotes">百度报价审核 <i>${quotePending}</i></a>
+      <a class="hzadm-tab" data-tab="baidu">百度场景 <i>${bdMeta.stale ? '待更新' : (bdMeta.total || 0)}</i></a>
     </div>
 
     <div class="hzadm-panel" id="hzadm-needs">
@@ -82,6 +85,25 @@ export async function renderAdminHangzhou(ctx) {
         </div>
       </div>
       <div id="hzadm-quote-list"></div>
+    </div>
+
+    <div class="hzadm-panel hide" id="hzadm-baidu">
+      <div class="card card-pad">
+        <div class="strong mb8">🌐 百度场景数据（每周更新一次）</div>
+        <div class="small muted" style="line-height:1.9" id="hzadm-bd-status">
+          上次抓取：<b>${ui.esc(bdMeta.capturedAt || '—')}</b>${bdMeta.ageDays !== null && bdMeta.ageDays !== undefined ? `（${bdMeta.ageDays} 天前）` : ''} · 共 <b>${bdMeta.total || 0}</b> 条
+          ${bdMeta.stale ? `<span class="badge warn" style="margin-left:6px">已超过 ${bdMeta.refreshDays || 7} 天，请更新</span>` : '<span class="badge ok" style="margin-left:6px">在有效期内</span>'}
+          ${bdMeta.dueAt ? `<span class="tiny dim"> · 下次更新截止 ${ui.esc(bdMeta.dueAt)}</span>` : ''}
+        </div>
+        <div class="tiny dim mt8" style="line-height:1.8">数据源为「采集渠道项目广场」（test.baidu.com/collection/channel/square），需登录百度众测渠道账号，服务器无法匿名抓取。<br>
+          更新步骤：① 用爬虫脚本抓取新的任务列表 + 详情（<code>baidu/</code> 下的脚本）；② 整理成 items 数组 JSON；③ 粘贴到下方保存 —— <b>保存后立即生效、无需重启</b>；超过 7 天未更新会自动给管理员发站内提醒。</div>
+        <div class="field mt12"><label>更新数据 JSON（支持 <code>{"capturedAt":"YYYY-MM-DD HH:mm","items":[...]}</code> 或直接 <code>[ ... ]</code>；capturedAt 不填默认当前时间）</label>
+          <textarea class="textarea" id="hzadm-bd-json" rows="10" placeholder='{"capturedAt":"2027-01-06 10:00","items":[{"id":"1466","kind":"inquiry","kindName":"询价任务","title":"德国/法国/波兰采集需求","status":"询价中","publishBegin":"2026-12-28 11:47:05","deadline":"2026-12-31 11:47:05","summary":"...","detail":"..."}]}'></textarea></div>
+        <div class="hzadm-actions">
+          <button class="btn btn-primary btn-sm" id="hzadm-bd-save" type="button">保存并更新百度场景</button>
+        </div>
+        <div class="tiny dim mt8">每条至少需要 <b>id</b> 与 <b>title</b>；可选字段：kind（inquiry / recruit）、kindName、url、status、publishBegin、deadline、expectBegin、expectEnd、summary、detail、subs、files。</div>
+      </div>
     </div>
 
     <div class="hzadm-panel hide" id="hzadm-import">
@@ -120,7 +142,7 @@ export async function renderAdminHangzhou(ctx) {
         const a = e.target.closest('[data-tab]');
         if (!a) return;
         [...root.querySelectorAll('.hzadm-tab')].forEach((el) => el.classList.toggle('active', el === a));
-        ['needs', 'caps', 'import', 'quotes'].forEach((t) => {
+        ['needs', 'caps', 'import', 'quotes', 'baidu'].forEach((t) => {
           root.querySelector(`#hzadm-${t}`)?.classList.toggle('hide', t !== a.dataset.tab);
         });
       });
@@ -351,6 +373,31 @@ export async function renderAdminHangzhou(ctx) {
         renderQuotes();
       });
       renderQuotes();
+
+      /* 百度场景 · 保存新快照（立即生效，无需重启） */
+      root.querySelector('#hzadm-bd-save')?.addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        const raw = String(root.querySelector('#hzadm-bd-json')?.value || '').trim();
+        if (!raw) return ui.toast('请粘贴新的 JSON 数据', 'err');
+        let parsed;
+        try { parsed = JSON.parse(raw); } catch (e) { return ui.toast('JSON 格式不正确：' + e.message, 'err'); }
+        const body = Array.isArray(parsed) ? { items: parsed } : parsed;
+        if (!body || !Array.isArray(body.items) || !body.items.length) return ui.toast('JSON 里没有 items 数组', 'err');
+        const ok = await ui.confirmDialog({ title: '更新百度场景', message: `确认用 ${body.items.length} 条数据覆盖当前百度场景快照？保存后立即对全站生效。`, okText: '确认更新' });
+        if (!ok) return;
+        btn.disabled = true; btn.textContent = '保存中…';
+        try {
+          const r = await service.adminBaiduScenesSave(body);
+          ui.toast(`已更新：${r.total} 条 · 抓取时间 ${r.capturedAt}`, 'ok');
+          const statusEl = root.querySelector('#hzadm-bd-status');
+          if (statusEl && r) {
+            statusEl.innerHTML = `上次抓取：<b>${ui.esc(r.capturedAt || '—')}</b>${r.ageDays !== null && r.ageDays !== undefined ? `（${r.ageDays} 天前）` : ''} · 共 <b>${r.total || 0}</b> 条 ${r.stale ? `<span class="badge warn" style="margin-left:6px">已超过 ${r.refreshDays || 7} 天，请更新</span>` : '<span class="badge ok" style="margin-left:6px">在有效期内</span>'}${r.dueAt ? `<span class="tiny dim"> · 下次更新截止 ${ui.esc(r.dueAt)}</span>` : ''}`;
+          }
+          const tabEl = root.querySelector('.hzadm-tab[data-tab="baidu"] i'); if (tabEl && r) tabEl.textContent = String(r.total || 0);
+          root.querySelector('#hzadm-bd-json').value = '';
+        } catch (err) { ui.toast(err.message || '保存失败', 'err'); }
+        finally { btn.disabled = false; btn.textContent = '保存并更新百度场景'; }
+      });
     },
   };
 }

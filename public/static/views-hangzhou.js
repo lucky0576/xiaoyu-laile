@@ -29,11 +29,12 @@ const CAT_ICON = {
 };
 
 export async function renderHangzhou(ctx, query = {}) {
-  const [metaRes, needRes, capRes, baiduRes] = await Promise.all([
+  const [metaRes, needRes, capRes, baiduRes, recentRes] = await Promise.all([
     service.hangzhouMeta().catch(() => null),
     service.hangzhouNeeds().catch(() => ({ items: [] })),
     service.hangzhouCaps().catch(() => ({ items: [] })),
     service.hangzhouBaiduScenes().catch(() => ({ items: [] })),
+    service.hangzhouScenesRecent({ days: 10 }).catch(() => ({ items: [] })),
   ]);
 
   const meta = metaRes || { categories: [], contact: { phones: [] }, stats: {} };
@@ -43,6 +44,31 @@ export async function renderHangzhou(ctx, query = {}) {
   const baiduCapturedAt = baiduRes.capturedAt || '';
   const baiduSourceName = '采集渠道项目广场';
   const baiduSourceUrl = baiduRes.sourceUrl || '';
+  const baiduAgeDays = baiduRes.ageDays;
+  const baiduStale = !!baiduRes.stale;
+  const recentItems = (recentRes && recentRes.items) || [];
+  const recentHref = (it) => {
+    if (it.kind === 'baidu') return `#/hangzhou?tab=baidu&open=${encodeURIComponent(it.id)}`;
+    if (it.kind === 'cap') return `#/hangzhou?tab=hangzhou&hzsub=caps&open=${encodeURIComponent(it.id)}`;
+    return `#/hangzhou?tab=hangzhou&hzsub=needs&open=${encodeURIComponent(it.id)}`;
+  };
+  const recentHtml = `<div class="hz-recent" id="hz-recent">
+      <button class="hz-recent-bar" id="hz-recent-toggle" type="button" aria-expanded="false" aria-controls="hz-recent-drop">
+        <span class="hz-recent-ico">🗓</span>
+        <span class="hz-recent-t">近 10 天项目内容</span>
+        <span class="hz-recent-c">${recentItems.length} 条</span>
+        <span class="hz-recent-arrow">▾</span>
+      </button>
+      <div class="hz-recent-drop" id="hz-recent-drop" hidden>
+        ${recentItems.length ? recentItems.map((it) => `<a class="hz-recent-item" href="${recentHref(it)}">
+          <span class="hz-recent-date">${ui.esc(String(it.date || '').slice(5, 10))}</span>
+          <span class="hz-recent-body">
+            <span class="hz-recent-title">${ui.esc(it.title || '')}</span>
+            <span class="hz-recent-meta"><i class="hz-recent-src">${it.source === 'baidu' ? '百度场景' : '杭州场景'}</i>${ui.esc(it.typeName || '')}${it.status ? ' · ' + ui.esc(it.status) : ''}${it.deadline ? ' · 截止 ' + ui.esc(String(it.deadline).slice(5, 16)) : ''}</span>
+          </span>
+        </a>`).join('') : '<div class="hz-recent-empty">近 10 天暂无新项目，可切换下方百度场景 / 杭州场景查看全部</div>'}
+      </div>
+    </div>`;
   const cats = meta.categories || [];
   const stats = meta.stats || {};
 
@@ -85,6 +111,8 @@ export async function renderHangzhou(ctx, query = {}) {
       </div>
     </div>
 
+    ${recentHtml}
+
     <div id="hz-hz-sub" class="hz-sub ${scene === 'hangzhou' ? '' : 'hide'}">
       <div class="hz-tabs">
         <a class="hz-tab ${activeTab === 'needs' ? 'active' : ''}" data-tab="needs">📋 场景需求 <i>${needs.length}</i></a>
@@ -102,7 +130,7 @@ export async function renderHangzhou(ctx, query = {}) {
 
     <div class="hz-foot">
       <span id="hz-foot-hz" class="${scene === 'hangzhou' ? '' : 'hide'}">数据来自杭州市 AI+X 首批场景供需清单（官方征集），点开任意一条可查看详情、匹配对方、提交对接意向。</span>
-      <span id="hz-foot-bd" class="${scene === 'baidu' ? '' : 'hide'}" style="font-size:11.5px">🌐 百度场景为「采集渠道项目广场」公开任务快照（${ui.esc(baiduCapturedAt)} 抓取），仅供参考，请以原页面为准。来源：${ui.esc(baiduSourceUrl)}</span>
+      <span id="hz-foot-bd" class="${scene === 'baidu' ? '' : 'hide'}" style="font-size:11.5px">🌐 百度场景为「采集渠道项目广场」公开任务快照（${ui.esc(baiduCapturedAt)} 抓取${baiduAgeDays !== null && baiduAgeDays !== undefined ? `，${baiduAgeDays} 天前` : ''}${baiduStale ? ' ⚠️ 已超过 7 天未更新，正在更新中' : ''}），仅供参考，请以原页面为准。来源：${ui.esc(baiduSourceUrl)}</span>
     </div>
   </div>`;
 
@@ -300,6 +328,26 @@ export async function renderHangzhou(ctx, query = {}) {
       // 初始：若为杭州场景的能力 tab，显示分类 chips
       if (scene === 'hangzhou' && activeTab === 'caps') catsEl.style.display = '';
       render();
+
+      /* 近 10 天项目内容横栏：下拉展开 / 收起 */
+      const recentToggle = root.querySelector('#hz-recent-toggle');
+      const recentDrop = root.querySelector('#hz-recent-drop');
+      recentToggle?.addEventListener('click', () => {
+        const open = recentDrop.hidden;
+        recentDrop.hidden = !open;
+        recentToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        recentToggle.classList.toggle('open', open);
+      });
+
+      /* 深链：?open=<id> 自动打开对应场景详情（来自首页 / 横栏的「近 10 天项目内容」） */
+      const openId = String(query.open || '');
+      if (openId) {
+        setTimeout(() => {
+          if (scene === 'baidu') openBaiduDetail(openId);
+          else if (activeTab === 'caps') openCapDetail(openId);
+          else openNeedDetail(openId);
+        }, 350);
+      }
     },
   };
 }

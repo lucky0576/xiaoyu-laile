@@ -28,6 +28,8 @@ import hzSvc, {
   HZ_CONTACT,
   INTENT_STATUS,
 } from '../services/hangzhou.js';
+import db from '../store/db.js';
+import baiduScenesSvc from '../services/baidu-scenes-store.js';
 import {
   BAIDU_SCENES,
   BAIDU_SCENES_CAPTURED_AT,
@@ -56,15 +58,96 @@ export default function registerHangzhouRoutes(app) {
     });
   });
 
-  /* ---------------- 百度场景（百度众测 · 采集渠道项目广场 快照） ---------------- */
+  /* ---------------- 百度场景（采集渠道项目广场 快照；每周更新一次） ---------------- */
   app.get('/api/hangzhou/baidu-scenes', (req, res) => {
+    const meta = baiduScenesSvc.getBaiduScenes();
+    return data(res, meta);
+  });
+
+  /* 场景广场 · 近 N 天项目内容（横栏下拉用）：百度场景按发布时间，杭州场景按入库时间 */
+  app.get('/api/hangzhou/scenes-recent', (req, res) => {
+    const days = Math.max(1, Math.min(60, Math.floor(Number(req.query?.days) || 10)));
+    const now = Date.now();
+    const since = now - days * 86400_000;
+    const toMs = (v) => {
+      if (!v) return 0;
+      const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+      if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 8, +m[5], 0);
+      const t = Date.parse(String(v));
+      return Number.isFinite(t) ? t : 0;
+    };
+    const items = [];
+    try {
+      const scenes = baiduScenesSvc.getBaiduScenes();
+      for (const b of scenes.items || []) {
+        const pub = toMs(b.publishBegin);
+        const dl = toMs(b.deadline);
+        const dt = pub || dl;
+        if (!dt || dt < since) continue;
+        items.push({
+          source: 'baidu',
+          kind: 'baidu',
+          id: String(b.id),
+          title: b.title || '',
+          typeName: b.kindName || (b.kind === 'recruit' ? '招募任务' : '询价任务'),
+          status: b.status || '',
+          date: new Date(dt).toISOString(),
+          publishBegin: b.publishBegin || '',
+          deadline: b.deadline || '',
+          summary: String(b.summary || '').slice(0, 90),
+        });
+      }
+    } catch { /* ignore */ }
+    try {
+      hzSvc.ensureSeeded?.();
+      for (const n of db.collection('hangzhou_needs').all()) {
+        const dt = toMs(n.createdAt || n.updatedAt);
+        if (!dt || dt < since || n.enabled === false) continue;
+        items.push({ source: 'hangzhou', kind: 'need', id: String(n.id), title: n.scene || '', typeName: '场景需求', status: n.org || n.area || '', date: new Date(dt).toISOString(), summary: String(n.content || '').slice(0, 90) });
+      }
+      for (const c of db.collection('hangzhou_caps').all()) {
+        const dt = toMs(c.createdAt || c.updatedAt);
+        if (!dt || dt < since || c.enabled === false) continue;
+        items.push({ source: 'hangzhou', kind: 'cap', id: String(c.id), title: c.project || c.company || '', typeName: '企业能力', status: c.company || '', date: new Date(dt).toISOString(), summary: String(c.ability || '').slice(0, 90) });
+      }
+    } catch { /* ignore */ }
+    items.sort((a, b) => String(b.date).localeCompare(String(a.date)));
     return data(res, {
-      items: BAIDU_SCENES,
-      total: BAIDU_SCENES.length,
-      capturedAt: BAIDU_SCENES_CAPTURED_AT,
-      sourceUrl: BAIDU_SCENES_SOURCE_URL,
-      sourceName: BAIDU_SCENES_SOURCE_NAME,
+      days,
+      since: new Date(since).toISOString(),
+      total: items.length,
+      items: items.slice(0, 60),
+      fallback: false,
+      baiduCapturedAt: baiduScenesSvc.getBaiduScenes().capturedAt,
     });
+  });
+
+  /* 管理端：保存百度场景新快照（items 数组；capturedAt 可选，默认当前时间） */
+  app.post('/api/admin/hangzhou/baidu-scenes', (req, res) => {
+    try {
+      mustAdmin(req);
+      const body = req.body || {};
+      const items = Array.isArray(body) ? body : (Array.isArray(body.items) ? body.items : null);
+      if (!items) return fail(res, '请提交 {"items":[...]} 或 JSON 数组', 400, 'bad_request');
+      const out = baiduScenesSvc.saveBaiduScenes({
+        items,
+        capturedAt: body.capturedAt,
+        by: req.user?.nickname || req.user?.id || '',
+      });
+      return data(res, out);
+    } catch (err) {
+      return bizFail(res, err, '保存失败');
+    }
+  });
+
+  app.get('/api/admin/hangzhou/baidu-scenes/status', (req, res) => {
+    try {
+      mustAdmin(req);
+      const m = baiduScenesSvc.getBaiduScenes();
+      return data(res, { capturedAt: m.capturedAt, ageDays: m.ageDays, stale: m.stale, refreshDays: m.refreshDays, dueAt: m.dueAt, total: m.total, from: m.from, updatedBy: m.updatedBy, updatedAt: m.updatedAt });
+    } catch (err) {
+      return bizFail(res, err, '读取失败');
+    }
   });
 
   /* ---------------- 需求 ---------------- */

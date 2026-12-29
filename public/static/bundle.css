@@ -10694,6 +10694,33 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 .ls-inq-d { font-size: 13px; line-height: 1.75; color: #4d6480; }
 .ls-inq .ls-field select.input { width: 100%; }
 
+
+/* ============ 首页 · 场景横栏 + 下拉近 10 天项目内容（2026-12-30） ============ */
+.sc-home-bar { background: #fff; border: 1px solid #dfe9f5; border-radius: 16px; padding: 12px 12px 10px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(11,31,58,.05); }
+.sc-home-top { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+.sc-home-main { flex: 1 1 230px; min-width: 0; text-decoration: none; display: block; padding: 10px 12px; border-radius: 12px; background: linear-gradient(135deg, #0d2b4e 0%, #12558f 60%, #0f7b8a 100%); color: #fff; }
+.sc-home-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,.16); }
+.sc-home-t { font-size: 17px; font-weight: 800; margin-top: 6px; }
+.sc-home-d { font-size: 12px; color: #c7ddf5; line-height: 1.65; margin-top: 4px; }
+.sc-home-cta { font-size: 12px; font-weight: 700; color: #f3d38a; margin-top: 6px; }
+.sc-home-toggle { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; border: 1px solid #cfe0fb; background: #f2f8ff; color: #0b5fd6; font-size: 12.5px; font-weight: 700; cursor: pointer; align-self: center; white-space: nowrap; }
+.sc-home-toggle i { font-style: normal; transition: transform .18s; }
+.sc-home-toggle.open i { transform: rotate(180deg); }
+.sc-home-drop { margin-top: 10px; border-top: 1px dashed #e2e8f0; padding-top: 8px; max-height: 360px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 6px; }
+.sc-home-drop[hidden] { display: none; }
+.sc-drop-item { display: flex; gap: 8px; align-items: flex-start; text-decoration: none; padding: 8px 9px; border-radius: 10px; background: #f9fbfe; border: 1px solid #e8eef6; color: inherit; }
+.sc-drop-item:active { background: #eef5ff; }
+.sc-drop-date { flex: none; width: 38px; text-align: center; font-size: 11px; font-weight: 800; color: #0b5fd6; background: #e8f1ff; border-radius: 8px; padding: 4px 0; }
+.sc-drop-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sc-drop-t { font-size: 13px; font-weight: 700; color: #0b1f3a; line-height: 1.45; }
+.sc-drop-m { font-size: 11px; color: #64748b; line-height: 1.5; }
+.sc-drop-src { font-style: normal; font-size: 10.5px; font-weight: 700; border-radius: 5px; padding: 1px 5px; margin-right: 5px; }
+.sc-drop-src.sc-src-baidu { background: #e8f1ff; color: #0b5fd6; }
+.sc-drop-src.sc-src-hangzhou { background: #e9f7ef; color: #0f8a4a; }
+.sc-drop-more { display: block; text-align: center; font-size: 12px; font-weight: 700; color: #0b5fd6; text-decoration: none; padding: 6px 0 2px; }
+.sc-drop-empty { font-size: 12px; color: #94a3b8; text-align: center; padding: 12px 0; }
+.sc-drop-retry { display: block; margin: 0 auto; border: 1px solid #cfe0fb; background: #f2f8ff; color: #0b5fd6; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 5px 14px; cursor: pointer; }
+
 /* ==== live.css ==== */
 /* ==========================================================================
    小鱼来了 — 短视频与直播
@@ -14308,6 +14335,27 @@ a.opc-district-card:hover { border-color: #9CC8FF; background: #F1F8FF; transfor
 /* 场景广场 · 分享按钮（2026-12-29） */
 .hz-share-btn { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; padding: 7px 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.14); color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .hz-share-btn:active { transform: scale(.97); }
+
+
+/* ============ 场景广场 · 近 10 天项目内容横栏（下拉） 2026-12-30 ============ */
+.hz-recent { margin-top: 10px; }
+.hz-recent-bar { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid #cfe0fb; background: #f2f8ff; color: #0b1f3a; font-size: 13px; font-weight: 700; cursor: pointer; text-align: left; }
+.hz-recent-ico { font-size: 15px; }
+.hz-recent-t { flex: 1; }
+.hz-recent-c { font-size: 11.5px; font-weight: 700; color: #0b5fd6; }
+.hz-recent-arrow { font-style: normal; transition: transform .18s; color: #0b5fd6; }
+.hz-recent-bar.open .hz-recent-arrow { transform: rotate(180deg); }
+.hz-recent-drop { margin-top: 8px; background: #fff; border: 1px solid #e3ebf4; border-radius: 12px; padding: 8px; max-height: 390px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 6px; }
+.hz-recent-drop[hidden] { display: none; }
+.hz-recent-item { display: flex; gap: 8px; align-items: flex-start; text-decoration: none; padding: 8px 9px; border-radius: 10px; background: #f9fbfe; border: 1px solid #e8eef6; color: inherit; }
+.hz-recent-item:active { background: #eef5ff; }
+.hz-recent-date { flex: none; width: 38px; text-align: center; font-size: 11px; font-weight: 800; color: #0b5fd6; background: #e8f1ff; border-radius: 8px; padding: 4px 0; }
+.hz-recent-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.hz-recent-title { font-size: 13px; font-weight: 700; color: #0b1f3a; line-height: 1.45; }
+.hz-recent-meta { font-size: 11px; color: #64748b; line-height: 1.5; }
+.hz-recent-src { font-style: normal; font-size: 10.5px; font-weight: 700; border-radius: 5px; padding: 1px 5px; margin-right: 5px; background: #e8f1ff; color: #0b5fd6; }
+.hz-recent-empty { font-size: 12px; color: #94a3b8; text-align: center; padding: 12px 0; }
+@media (max-width: 360px) { .sc-home-main { flex-basis: 100%; } .sc-home-toggle { align-self: flex-start; } }
 
 /* ==== geo.css ==== */
 /* ==================================================================

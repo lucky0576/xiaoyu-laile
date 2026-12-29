@@ -859,9 +859,26 @@ export async function renderHome(ctx, query) {
     <div class="opc-home-art" aria-hidden="true"><b>OPC</b><i>社区</i></div>
   </a>`;
 
+  /* 场景横栏：横条 + 下拉「近 10 天项目内容」（数据接口 /api/hangzhou/scenes-recent） */
+  const scenesBarHtml = `<div class="sc-home-bar" id="sc-home-bar">
+    <div class="sc-home-top">
+      <a class="sc-home-main" href="#/hangzhou">
+        <div class="sc-home-badge">🎯 场景广场 · 每周更新</div>
+        <div class="sc-home-t">场景机会，直接对上</div>
+        <div class="sc-home-d">杭州「AI+X」场景机会清单 + 百度场景公开询价 / 垂直招募任务 · 近 10 天项目内容下拉查看</div>
+        <div class="sc-home-cta">进入场景广场 ›</div>
+      </a>
+      <button class="sc-home-toggle" id="sc-home-toggle" type="button" aria-expanded="false" aria-controls="sc-home-drop">
+        <span class="sc-home-toggle-ico">🗓</span><span>近 10 天项目内容</span><i class="sc-home-arrow">▾</i>
+      </button>
+    </div>
+    <div class="sc-home-drop" id="sc-home-drop" hidden></div>
+  </div>`;
+
   const SECTIONS = {
     publish: publishBarHtml,
     grid: gridHtml,
+    scenes: scenesBarHtml,
     topic: topicHtml,
     events: eventQuickHtml,
     brainco: braincoBarHtml,
@@ -887,7 +904,7 @@ export async function renderHome(ctx, query) {
      * 所以 latest 排第一就等于「紧跟在 AI 搜索下面」。
      */
     'latest',
-    'publish', 'grid', 'brainco', 'zhongjia', 'topic', 'tajian', 'fuzeyuan', 'agency', 'events', 'projects', 'bidding', 'ecom', 'opc',
+    'publish', 'grid', 'scenes', 'brainco', 'zhongjia', 'topic', 'tajian', 'fuzeyuan', 'agency', 'events', 'projects', 'bidding', 'ecom', 'opc',
     'promos', 'rec', 'industries', 'cases', 'stats',
   ];
   const order = (homeLayoutOrder && homeLayoutOrder.length ? homeLayoutOrder : DEFAULT_ORDER).filter(
@@ -895,6 +912,12 @@ export async function renderHome(ctx, query) {
   );
   // 旧的自定义排序里没有招投标：插到「项目」下面、「电商」上面
   /* 代理项目（福泽园）：老的自定义排序里没有它 → 插在塔建专题后面 */
+  /* 场景横栏：老的自定义排序里没有它 → 插在入口宫格后面 */
+  if (!order.includes('scenes')) {
+    const gi = order.indexOf('grid');
+    const at = gi >= 0 ? gi + 1 : (order.indexOf('latest') >= 0 ? order.indexOf('latest') + 1 : 0);
+    order.splice(at, 0, 'scenes');
+  }
   if (!order.includes('fuzeyuan')) {
     const ti = order.indexOf('tajian');
     const at = ti >= 0 ? ti + 1 : (order.indexOf('events') >= 0 ? order.indexOf('events') : order.length);
@@ -1016,6 +1039,49 @@ export async function renderHome(ctx, query) {
     showBack: false,
     noTab: false,
     async mount(root) {
+
+      /* 场景横栏：下拉近 10 天项目内容（首次展开时加载） */
+      (() => {
+        const toggle = root.querySelector('#sc-home-toggle');
+        const drop = root.querySelector('#sc-home-drop');
+        if (!toggle || !drop) return;
+        let loaded = false;
+        const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const linkOf = (it) => {
+          if (it.kind === 'baidu') return `#/hangzhou?tab=baidu&open=${encodeURIComponent(it.id)}`;
+          if (it.kind === 'cap') return `#/hangzhou?tab=hangzhou&hzsub=caps&open=${encodeURIComponent(it.id)}`;
+          return `#/hangzhou?tab=hangzhou&hzsub=needs&open=${encodeURIComponent(it.id)}`;
+        };
+        const itemHtml = (it) => `<a class="sc-drop-item" href="${linkOf(it)}">
+          <span class="sc-drop-date">${esc(String(it.date || '').slice(5, 10))}</span>
+          <span class="sc-drop-body">
+            <span class="sc-drop-t">${esc(it.title || '')}</span>
+            <span class="sc-drop-m"><i class="sc-drop-src sc-src-${esc(it.source || 'baidu')}">${it.source === 'baidu' ? '百度场景' : '杭州场景'}</i>${esc(it.typeName || '')}${it.status ? ' · ' + esc(it.status) : ''}${it.deadline ? ' · 截止 ' + esc(String(it.deadline).slice(5, 16)) : ''}</span>
+          </span>
+        </a>`;
+        const load = async () => {
+          drop.innerHTML = '<div class="sc-drop-empty">加载中…</div>';
+          try {
+            const data = await service.hangzhouScenesRecent({ days: 10 });
+            const items = (data && data.items) || [];
+            drop.innerHTML = items.length
+              ? `${items.map(itemHtml).join('')}<a class="sc-drop-more" href="#/hangzhou">查看全部场景项目 ›</a>`
+              : '<div class="sc-drop-empty">近 10 天暂无新项目，<a href="#/hangzhou">进入场景广场</a>查看全部</div>';
+            loaded = true;
+          } catch (err) {
+            loaded = false;
+            drop.innerHTML = '<div class="sc-drop-empty">加载失败，点击下方按钮重试</div><button type="button" class="sc-drop-retry" id="sc-home-retry">重新加载</button>';
+            drop.querySelector('#sc-home-retry')?.addEventListener('click', (ev) => { ev.stopPropagation(); load(); });
+          }
+        };
+        toggle.addEventListener('click', () => {
+          const open = drop.hidden;
+          drop.hidden = !open;
+          toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          toggle.classList.toggle('open', open);
+          if (open && !loaded) load();
+        });
+      })();
 
       /* AI 搜索横栏：直接带上关键词跳到搜索页 */
       root.querySelector('#ai-search-form')?.addEventListener('submit', (ev) => {

@@ -25,6 +25,7 @@ import bidReminders from './src/services/bid-reminders.js';
 import biddingZj from './src/services/bidding-zj.js';
 import hzCrawl from './src/services/hz-crawl.js';
 import zjtech from './src/services/zjtech.js';
+import baiduScenesSvc from './src/services/baidu-scenes-store.js';
 import wechatIssue from './src/services/wechat-issue.js';
 import { seedIfEmpty } from './scripts/seed.js';
 
@@ -272,6 +273,21 @@ function startJobs() {
   };
   setTimeout(zjtechTick, 70_000).unref?.();
   run('zjtech', zjtechTick, 2 * 60 * 60_000);
+
+  /* 百度场景快照：每周要更新一次。每 6 小时检查：超过 7 天未更新 → 给管理员发站内提醒（每天最多一次）。
+   * 数据源需登录百度众测渠道账号，服务器无法匿名抓取；管理员在「场景管理 → 百度场景」粘贴新 JSON 即可更新（免重启）。
+   */
+  const baiduScenesTick = () => {
+    try {
+      const r = baiduScenesSvc.checkAndRemind();
+      if (r && r.reminded) console.log('[job:baidu-scenes-remind]', r);
+    } catch (err) {
+      console.warn('[job:baidu-scenes-remind] 失败:', err.message);
+    }
+    return {};
+  };
+  setTimeout(baiduScenesTick, 100_000).unref?.();
+  run('baidu-scenes-remind', baiduScenesTick, 6 * 60 * 60_000);
 
   // 新闻自动抓取已停用（2026-12-23）：新闻只展示用户发布的内容
   // 清理超过 2 小时没传完的分片会话，避免数据目录被残片占满。
