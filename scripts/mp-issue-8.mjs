@@ -856,52 +856,167 @@ if (PROFILE === 'service') {
   console.log(`  服务号六板块：政策 ${cnt('policy')} / 代理项目 ${cnt('agency')} / 代理业务 ${cnt('biz')} / 介绍 ${cnt('about')} / 主理人 ${cnt('host')} / 服务商 ${cnt('provider')}｜共 ${picks.length} 篇`);
 } else {
   /*
-   * 订阅号固定带上两块内容（2026-12-28 用户要求，2026-12-29 起生效）：
-   *   ① 场景项目（来自场景广场）
-   *   ② 科技转化项目（listings 的 tech 分类）
-   * 做法：先按类目各塞一篇最合适的，再走原来的「新发优先 + 招投标 ≤4」填充。
-   * 某类当天没有就跳过，不硬凑。
+   * 订阅号固定版式（2026-12-30 用户指定，7 类共 8 篇）：
+   *   ① 招投标集合 ×2（截止提醒 + 地区汇总）
+   *   ② 场景具体项目 ×1
+   *   ③ 代理项目 ×1
+   *   ④ 大厂入驻咨询 ×1（要详细 → 取正文最长的那条）
+   *   ⑤ 昨日新发（项目或新闻）×1
+   *   ⑥ 科技成果项目 ×1
+   *   ⑦ 招商引资或政策 ×1
+   * 固定版式而不是「按新发时间填 8 篇」：读者每天知道第几篇是什么，
+   * 编辑也能一眼看出哪一类断了供。
    */
-  const idsOf = () => new Set(picks.flatMap((p) => (p.members || (p.item ? [p.item] : [])).map((x) => x.id)));
-  for (const want of [
-    { cat: 'scene', section: 'scene', label: '场景项目' },
-    { cat: 'tech', section: 'tech', label: '科技转化' },
-  ]) {
-    if (picks.some((p) => p.section === want.section)) continue;
-    const taken = idsOf();
-    const cand = candidates.find(
-      (c) => !c.bidding && c.item && c.item.category === want.cat && !taken.has(c.item.id),
-    );
-    if (cand) {
-      picks.push({ ...cand, section: want.section });
-      console.log(`  [固定] ${want.label}：${String(cand.item.title).slice(0, 28)}`);
-    } else {
-      console.log(`  [固定] ${want.label}：当天没有可用条目，跳过`);
+  const SECTIONS = [
+    { key: 'bidExpire', label: '招投标·3天内截止' },
+    { key: 'bidCity', label: '招投标·地区汇总' },
+    { key: 'scene', label: '场景项目' },
+    { key: 'agencyProject', label: '代理项目' },
+    { key: 'bigCo', label: '大厂入驻咨询' },
+    { key: 'yesterday', label: '昨日新发' },
+    { key: 'tech', label: '科技成果' },
+    { key: 'investPolicy', label: '招商引资/政策' },
+  ];
+  const takenIds = new Set(picks.flatMap((q) => (q.members || (q.item ? [q.item] : [])).map((x) => x.id)));
+  const takeIt = (x) => { if (x) takenIds.add(x.id); return x; };
+  const pushPick = (cand, section, note) => {
+    if (!cand) { console.log(`  [${section}] 缺：当天没有可用条目`); return false; }
+    picks.push({ ...cand, section });
+    (cand.members || (cand.item ? [cand.item] : [])).forEach((x) => takenIds.add(x.id));
+    console.log(`  [${section}] ${String(note || (cand.item && cand.item.title) || '').slice(0, 34)}`);
+    return true;
+  };
+
+  /* ① 招投标集合 A：3 天内截止（≥2 条才合并成一篇） */
+  const shortBids = expiringSoon.map((r) => r.x).filter((x) => !takenIds.has(x.id));
+  if (shortBids.length >= 2) {
+    const members = shortBids.slice(0, GROUP_MAX_MEMBERS);
+    pushPick({
+      kind: 'group', item: members[0], members,
+      moreCount: Math.max(0, shortBids.length - members.length),
+      theme: `${EXPIRING_DAYS} 天内截止提醒`, label: '招投标', bidding: true, at: 0, rank: 9,
+    }, 'bidExpire', `${shortBids.length} 条截止提醒`);
+  } else {
+    /*
+     * 兜底（2026-12-30）：某天没有 3 天内截止的标，也不能让「招投标集合」少一篇。
+     * 改用「最近发布 + 还能投」的标做一篇集合，标题按实际口径写，不硬说"即将截止"。
+     */
+    const recentBids = all
+      .filter((x) => x.category === 'bidding' && !takenIds.has(x.id) && !used.has(x.id) && !badTitle(x.title))
+      .filter((x) => {
+        const left = deadlineLeft(x);
+        return left == null || left >= 0;
+      })
+      .sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')))
+      .slice(0, GROUP_MAX_MEMBERS);
+    if (recentBids.length) {
+      pushPick({
+        kind: 'group', item: recentBids[0], members: recentBids,
+        moreCount: 0, theme: '最新招投标（还能投）', label: '招投标', bidding: true, at: 0, rank: 9,
+      }, 'bidExpire', `${recentBids.length} 条最新标（无临期标，改发最新）`);
     }
   }
+
+  /* ① 招投标集合 B：地区汇总（取条目最多的城市，避开已被 A 用的） */
+  const cityGroups = groupByCity(
+    all.filter((x) => x.category === 'bidding' && !used.has(x.id) && !takenIds.has(x.id) && !badTitle(x.title)),
+    4,
+  ).sort((a, b) => b.members.length - a.members.length);
+  if (cityGroups.length) {
+    const g = cityGroups[0];
+    pushPick(toCandidate(g.members, `${g.city} · 本月招投标汇总`), 'bidCity', `${g.city} ${g.members.length} 条`);
+  }
+
+  /* ② 场景具体项目：取需求说明最长的一条（内容最实的） */
+  const scenes = all
+    .filter((x) => x.category === 'scene' && !takenIds.has(x.id) && !badTitle(x.title))
+    .sort((a, b) => (b.text || '').length - (a.text || '').length);
+  if (scenes.length) pushPick(toCandidate([scenes[0]]), 'scene', scenes[0].title);
+
+  /* ③ 代理项目：项目/招商/供需里我们能帮对接的，取正文最长（信息最全） */
+  const agencyPool = all
+    .filter((x) => ['project', 'invest', 'trade'].includes(x.category) && !takenIds.has(x.id) && !badTitle(x.title))
+    .sort((a, b) => (b.text || '').length - (a.text || '').length);
+  if (agencyPool.length) pushPick(toCandidate([agencyPool[0]]), 'agencyProject', agencyPool[0].title);
+
+  /* ④ 大厂入驻咨询：园区/招商/企业入驻类，优先含大厂关键词，且要详细 → 按正文长度排 */
+  const BIGCO = /(大厂|龙头|头部|世界 ?500|500 ?强|央企|国企|上市|总部|集团|选址|入驻|落地|扩产|新建基地|产业园|经开区|高新区)/;
+  /*
+   * 大厂入驻咨询（2026-12-30）：平台上几乎没有「大厂入驻」这类挂牌信息，
+   * 拿产业园的采购需求去顶会被一眼看穿。所以：
+   *   · 有真实入驻/选址类信息（标题命中 入驻|选址|总部|集团|扩产）→ 用真实的
+   *   · 没有 → 用固定咨询篇（介绍平台能给大厂做什么、入驻流程、联系方式），保证「详细」
+   */
+  /*
+   * 一律用固定咨询篇：这是「咨询服务介绍」，不是新闻。
+   * 曾经想「有真实入驻类信息就优先用真实的」，但正则太容易误命中
+   * （"浙江省商务厅电商选品中心…" 里的"中心"就中招），
+   * 结果该位置冒出一条招投标公告，读者会莫名其妙。
+   */
+  picks.push({ kind: 'cta', cta: 'bigco', label: '大厂入驻咨询', section: 'bigCo', at: 0, rank: 0 });
+  console.log('  [bigCo] 固定咨询篇（大厂入驻说明）');
+
+  /* ⑤ 昨日新发（项目或新闻）：先找昨日发布的项目类，没有再找昨日新闻 */
+  const yDate = new Date(Date.parse(`${date}T00:00:00+08:00`) - 86400000).toISOString().slice(0, 10);
+  const yProj = all
+    .filter((x) => String(x.publishedAt || '').slice(0, 10) === yDate && !takenIds.has(x.id) && !badTitle(x.title))
+    .filter((x) => ['project', 'invest', 'tech', 'event', 'trade'].includes(x.category));
+  if (yProj.length) {
+    pushPick(toCandidate([yProj[0]]), 'yesterday', `项目 ${yProj[0].title}`);
+  } else {
+    const nws = await getJson('/api/news?pageSize=60&page=1');
+    const yNews = ((nws && nws.data && nws.data.items) || [])
+      .filter((n) => String(n.publishedAt || n.createdAt || '').slice(0, 10) === yDate && !badTitle(n.title));
+    if (yNews.length) {
+      picks.push({ kind: 'news', item: yNews[0], label: '行业新闻', section: 'yesterday' });
+      console.log(`  [yesterday] 新闻 ${String(yNews[0].title).slice(0, 30)}`);
+    } else {
+      /*
+       * 兜底（2026-12-30）：周末/节假日平台不采集，昨天可能一条都没有。
+       * 放宽到「最近 3 天」；再没有就用最近发布的项目，标题仍按「昨日新发」写会误导，
+       * 所以这里只在 3 天内找到时才标 yesterday，否则让后面 fill 兜。
+       */
+      const floor = new Date(Date.parse(`${date}T00:00:00+08:00`) - 3 * 86400000).toISOString().slice(0, 10);
+      const recentProj = all
+        .filter((x) => !takenIds.has(x.id) && !badTitle(x.title))
+        .filter((x) => ['project', 'invest', 'tech', 'event', 'trade'].includes(x.category))
+        .filter((x) => {
+          const d = String(x.publishedAt || '').slice(0, 10);
+          return d >= floor && d < date;
+        })
+        .sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
+      if (recentProj.length) {
+        pushPick(toCandidate([recentProj[0]]), 'yesterday', `近 3 天 ${String(recentProj[0].publishedAt || '').slice(0, 10)} ${recentProj[0].title}`);
+      } else {
+        console.log('  [yesterday] 缺：近 3 天也没有可用的项目或新闻');
+      }
+    }
+  }
+
+  /* ⑥ 科技成果项目 */
+  const techs = all
+    .filter((x) => x.category === 'tech' && !takenIds.has(x.id) && !badTitle(x.title))
+    .sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
+  if (techs.length) pushPick(toCandidate([techs[0]]), 'tech', techs[0].title);
+
+  /* ⑦ 招商引资或政策：优先招商(invest)，没有政策(subsidy)顶上 */
+  const investPool = all.filter((x) => x.category === 'invest' && !takenIds.has(x.id) && !badTitle(x.title));
+  const policyPool = all.filter((x) => x.category === 'subsidy' && !takenIds.has(x.id) && !badTitle(x.title));
+  const lastPick = investPool.length ? investPool[0] : policyPool[0];
+  if (lastPick) pushPick(toCandidate([lastPick]), 'investPolicy', lastPick.title);
+
+  /* 兜底：某类断供时用「新发优先」补满 8 篇，并标注是哪一类补的 */
   for (const c of candidates) {
     if (picks.length >= SLOTS) break;
-    if (c.bidding) {
-      const bidCount = picks.filter((p) => p.bidding).length;
-      if (bidCount >= MAX_BID) continue;          // 招投标到额度就跳过
-    }
-    /*
-     * 类目上限（2026-12-28）：场景广场一次有 20+ 条，没有上限会把整期吃成「场景专刊」。
-     * 场景最多 2 篇、科技最多 3 篇，其余类目按「新发优先」自然分配。
-     */
-    const catOf = c.item && c.item.category;
-    if (catOf) {
-      const cap = catOf === 'scene' ? 2 : catOf === 'tech' ? 3 : 4;
-      const have = picks.filter((p) => {
-        const it = p.item || (p.members || [])[0];
-        return it && it.category === catOf;
-      }).length;
-      if (have >= cap) continue;
-    }
-    // 别把刚固定进去的那两篇又加一遍
-    if (c.item && idsOf().has(c.item.id)) continue;
-    picks.push(c);
+    if (c.item && takenIds.has(c.item.id)) continue;
+    if (c.members && c.members.some((m) => takenIds.has(m.id))) continue;
+    picks.push({ ...c, section: 'fill' });
+    (c.members || (c.item ? [c.item] : [])).forEach((x) => takenIds.add(x.id));
+    console.log(`  [fill] 补位 ${String(c.item && c.item.title).slice(0, 30)}`);
   }
+
+  const got = SECTIONS.filter((s) => picks.some((q) => q.section === s.key)).length;
+  console.log(`  订阅号固定版式：${got}/${SECTIONS.length} 类到位，共 ${picks.length} 篇`);
 }
 
 function c2bid(p) { return p.bidding ? 1 : 0; }
@@ -1130,6 +1245,46 @@ function ctaArticle(kind, img) {
   <p style="${S.foot}">杭州硕鱼科技有限公司 · 小鱼来了 AI 产业信息平台<br>
   官网 ${esc(host)}　|　合作邮箱 service@xiaoyulaile.icu</p>
 </section>`;
+
+  /* 大厂入驻咨询（2026-12-30 用户要求，订阅号固定一篇，要详细） */
+  if (kind === 'bigco') {
+    const title = '大厂入驻｜龙头企业入驻平台，发布需求与对接供应商'.slice(0, 64);
+    const digest = clip('面向大型企业与龙头企业的入驻咨询：平台能提供什么、入驻要什么材料、多久能上线、后续怎么对接。', 120);
+    const html = wrap(`
+  <p style="${S.h2}">为什么大厂需要一个「产业信息入口」</p>
+  <p style="${S.p}">大企业的需求往往不是「找不到供应商」，而是<b>找不到足够多、足够对口的供应商</b>：
+  一个数据采集项目、一次设备集采、一个新基地的配套，动辄要同时对接几十家。
+  逐个找、逐个谈，周期长、还不一定谈得下来。</p>
+  <p style="${S.p}">小鱼来了把这类需求标准化成一条「需求卡」：
+  做什么、什么标准、什么时候要、怎么报价。发出去之后由平台上的服务商主动来报，
+  企业只需要看方案和报价。</p>
+
+  <p style="${S.h2}">平台能给大厂做什么</p>
+  <p style="${S.p}">· <strong>需求发布与撮合</strong>：数据采集、设备采购、工程分包、软件外包、场地与服务采购<br>
+  · <strong>供应商池</strong>：EPC / 设计 / 施工 / 设备 / 咨询 / 监理 / 数据服务商，按区域与资质筛<br>
+  · <strong>品牌与招商曝光</strong>：入驻信息同步到公众号与资讯流，本地园区与服务商都能看到<br>
+  · <strong>数据与复盘</strong>：多少家看了、多少家报了、报价区间，事后能拿到一份对接清单</p>
+
+  <p style="${S.h2}">入驻流程（通常 3 个工作日）</p>
+  <p style="${S.p}">1. 提交企业资料：营业执照、主营业务、对接人<br>
+  2. 我们做一次 20 分钟沟通：需求类型、预算区间、期望周期<br>
+  3. 开通企业账号，配置需求模板与可见范围（公开 / 仅认证服务商可见）<br>
+  4. 首条需求由我们协助起草并发布<br>
+  5. 对接过程有专人跟进，避免"发完没人管"</p>
+
+  <p style="${S.h2}">适合哪些企业</p>
+  <p style="${S.p}">需要批量采购或外包的大型企业、在多地建基地/扩产的集团、
+  园区与地方平台（代园区企业统一发布）、以及需要供应商准入与比价的采购部门。</p>
+
+  <p style="${S.h2}">收费与边界</p>
+  <p style="${S.p}">发布需求本身<strong>免费</strong>；需要平台代做供应商筛选、比价与尽调的，按项目收费。
+  我们不承诺「一定能找到」，也不代替企业做准入决策——我们负责把可选的人凑齐、把信息摆清楚。</p>
+
+  <p style="${S.h2}">怎么咨询</p>
+  <p style="${S.p}">发邮件到 service@xiaoyulaile.icu（标题写「大厂入驻 + 公司名」），
+  或打开 ${esc(host)} 查看平台已发布的需求样例。我们 1 个工作日内回。</p>`);
+    return { title, digest, html, content_source_url: `${BASE}/#/provider`, kind: 'cta', label: '大厂入驻咨询', cover: img };
+  }
 
   /* 代理业务介绍（2026-12-28 用户要求） */
   if (kind === 'biz') {
