@@ -501,7 +501,7 @@ export default function registerCoreRoutes(app) {
         });
         created = true;
       }
-      const token = signToken({ uid: user.id }, 30);
+      const token = signToken({ uid: user.id });
       const ok = wechat.completeLoginQrTicket(ticket, {
         token,
         userId: user.id,

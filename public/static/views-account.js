@@ -212,13 +212,9 @@ export async function renderLogin(ctx, query) {
           <div class="hint">不填也能正常登录</div>
         </div>
 
-        <label class="remember-row">
-          <input type="checkbox" id="lg-remember" checked>
-          <span>记住登录状态，下次直接进入</span>
-        </label>
-
         <button class="btn btn-primary btn-block" id="lg-submit">登录</button>
         <button class="btn btn-outline btn-block mt8 hide" id="lg-code-login">验证码登录</button>
+        <div class="tiny dim mt8 center">登录后 48 小时内自动登录</div>
         <div class="row between mt12">
           <a class="small" href="#/register">还没有账号？去注册</a>
         </div>
@@ -233,11 +229,8 @@ export async function renderLogin(ctx, query) {
           <label>密码</label>
           <input class="input" id="lg-password" type="password" placeholder="请输入密码">
         </div>
-        <label class="remember-row">
-          <input type="checkbox" id="lg-remember-email" checked>
-          <span>记住登录状态，下次直接进入</span>
-        </label>
         <button class="btn btn-primary btn-block" id="lg-email-submit">登录</button>
+        <div class="tiny dim mt8 center">登录后 48 小时内自动登录</div>
         <div class="row between mt12">
           <a class="small" href="#/register">还没有账号？去注册</a>
           <a class="small" id="lg-forgot" href="javascript:;">忘记密码</a>
@@ -603,10 +596,9 @@ export async function renderLogin(ctx, query) {
         const code = root.querySelector('#lg-code').value.trim();
         if (!/^\d{11}$/.test(phone)) return ui.toast('请填 11 位手机号', 'err');
         if (!/^\d{4,6}$/.test(code)) return ui.toast('请填短信验证码', 'err');
-        const remember = root.querySelector('#lg-remember')?.checked !== false;
         try {
-          const res = await service.smsLogin({ phone, code, purpose: 'login', remember });
-          await done(res, res.created ? '注册并登录成功' : '登录成功', { value: phone, type: 'phone' });
+          const res = await service.smsLogin({ phone, code, purpose: 'login' });
+          await done(res, res.created ? '注册并登录成功，48 小时内自动登录' : '登录成功，48 小时内自动登录', { value: phone, type: 'phone' });
         } catch (e) {
           ui.toast(e.message || '登录失败', 'err');
         }
@@ -620,10 +612,9 @@ export async function renderLogin(ctx, query) {
         const phone = root.querySelector('#lg-phone').value.trim();
         const password = root.querySelector('#lg-pw-phone').value;
         if (!phone || !password) return ui.toast('请填写手机号和密码', 'err');
-        const remember = root.querySelector('#lg-remember')?.checked !== false;
         try {
-          const res = await service.phoneLogin({ phone, password, remember });
-          await done(res, remember ? '登录成功，下次可直接进入' : '登录成功', { value: phone, type: 'phone' });
+          const res = await service.phoneLogin({ phone, password });
+          await done(res, '登录成功，48 小时内自动登录', { value: phone, type: 'phone' });
         } catch (err) {
           if (err.code === 'bad_credentials') {
             await handleBadCredentials(phone, 'phone');
@@ -637,10 +628,9 @@ export async function renderLogin(ctx, query) {
         const email = root.querySelector('#lg-email').value.trim();
         const password = root.querySelector('#lg-password').value;
         if (!email || !password) return ui.toast('请填写邮箱和密码', 'err');
-        const remember = root.querySelector('#lg-remember-email')?.checked !== false;
         try {
-          const res = await service.mailLogin({ email, password, remember });
-          await done(res, remember ? '登录成功，下次可直接进入' : '登录成功', { value: email, type: 'email' });
+          const res = await service.mailLogin({ email, password });
+          await done(res, '登录成功，48 小时内自动登录', { value: email, type: 'email' });
         } catch (err) {
           if (err.code === 'bad_credentials') {
             await handleBadCredentials(email, 'email');

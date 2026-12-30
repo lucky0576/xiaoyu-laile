@@ -139,7 +139,8 @@ export const config = {
 
 
   sessionSecret: persistentSecret(),
-  sessionDays: num('SESSION_DAYS', 30),
+  // 登录态自动保存 48 小时（2 天）；「记住登录」不再延长到 365 天
+  sessionDays: num('SESSION_DAYS', 2),
 
   /* ---------------------------------------------------------------- */
   /* 视觉理解：智谱 GLM-4V-Flash（完全免费）                              */

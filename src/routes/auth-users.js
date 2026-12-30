@@ -12,7 +12,7 @@ import {
 import {
   createUser, findByPhone, findByEmail, findByWechat, findByDouyin, findByPhone as byPhone,
   hashPassword, verifyPassword, issueOtp, verifyOtp, touchLogin, selfUser, publicUser,
-  normalizePhone, ensureNicknameUnique, signToken, currentUser, closeAccount,
+  normalizePhone, ensureNicknameUnique, signToken, verifyToken, readToken, currentUser, closeAccount,
 } from '../services/auth.js';
 import { saveUploads, filePublic } from '../services/files.js';
 import contentGuard from '../services/content-guard.js';
@@ -60,10 +60,8 @@ function applyInvite(newUser, inviteId) {
 }
 
 /**
- * 发放登录态。
- *
- * remember = true 时把有效期从默认 30 天延长到 365 天 ——
- * 用户勾了「记住登录状态」，下次打开就不用再输密码。
+ * 发放登录态：自动登录统一保存 48 小时（config.sessionDays 默认 2 天），
+ * 不再提供 365 天的「记住登录」延长。
  */
 function issueLogin(res, user, extra = {}, opts = {}) {
   const fresh = touchLogin(user) || user;
@@ -71,11 +69,6 @@ function issueLogin(res, user, extra = {}, opts = {}) {
   const token = signToken({ uid: fresh.id }, days);
   setAuthCookie(res, token, days);
   return data(res, { token, user: selfUser(fresh), ...extra });
-}
-
-/** 从请求里读出「记住登录」要几天 */
-function rememberDays(req) {
-  return req.body?.remember ? 365 : undefined;
 }
 
 /* ------------------------------------------------------------------ */
@@ -437,7 +430,7 @@ export default function registerAuthUserRoutes(app) {
       return fail(res, '账号或密码不正确', 401, 'bad_credentials');
     }
     if (user.status === 'banned') return fail(res, '账号已被禁用', 403, 'banned');
-    return issueLogin(res, user, {}, { days: rememberDays(req) });
+    return issueLogin(res, user);
   });
 
   /* ================================================================ */
@@ -550,7 +543,7 @@ export default function registerAuthUserRoutes(app) {
     if (!t) return data(res, { state: 'invalid' });
     if (t.state === 'done' && t.token) {
       // 把 token 也写进 cookie，PC 刷新后仍是登录态
-      setAuthCookie(res, t.token, rememberDays({ body: { remember: true } }));
+      setAuthCookie(res, t.token);
     }
     return data(res, t);
   });
@@ -1022,8 +1015,17 @@ export default function registerAuthUserRoutes(app) {
      * 一次 me 请求同时修好"登录态"和"持久化"两件事。
      */
     const viaCookie = !String(req.headers.authorization || '').startsWith('Bearer ');
-    const freshToken = viaCookie ? signToken({ uid: user.id }) : undefined;
-    if (viaCookie) setAuthCookie(res, freshToken);
+    let freshToken;
+    if (viaCookie) {
+      // 用 cookie 恢复 localStorage 时沿用原到期时间，自动登录总时长不超过 48 小时
+      const payload = verifyToken(readToken(req));
+      const nowSec = Math.floor(Date.now() / 1000);
+      const maxSec = Math.round(config.sessionDays * 86400);
+      const exp = payload && Number(payload.exp) ? Number(payload.exp) : nowSec + maxSec;
+      const remainSec = Math.min(maxSec, Math.max(60, exp - nowSec));
+      freshToken = signToken({ uid: user.id }, remainSec / 86400);
+      setAuthCookie(res, freshToken, remainSec / 86400);
+    }
 
     return data(res, {
       user: selfUser(user),
