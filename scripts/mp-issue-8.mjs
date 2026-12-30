@@ -1729,7 +1729,23 @@ if (p.kind === 'cta') return ctaArticle(p.cta, img, p);
   ${isNews ? '资讯来自公开渠道整理，仅供参考。' : '招投标信息收录自各地公共资源交易网与政府采购网，以官方公告为准。'}</p>
 </section>`;
 
-  return { title: title.slice(0, 64), digest, html, content_source_url: sourceUrl, kind: p.kind, label: p.label, cover: img };
+  return {
+    title: title.slice(0, 64),
+    digest,
+    html,
+    content_source_url: sourceUrl,
+    kind: p.kind,
+    label: p.label,
+    cover: img,
+    /* 附带的视频信息：给「视频插入清单」用（后台手动插入时按这个找素材） */
+    video: video ? {
+      feedId: video.id,
+      videoUrl: video.videoUrl,
+      coverUrl: video.coverUrl || '',
+      durationSec: video.durationSec || null,
+      playPage: `${BASE}/#/shorts?id=${video.id}`,
+    } : null,
+  };
 }
 
 /* ---------------------------- 生成 ---------------------------- */
