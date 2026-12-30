@@ -13,6 +13,7 @@
  */
 
 import { execFile } from 'node:child_process';
+import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -31,6 +32,29 @@ const W = 720;
 const H = 1280;
 const DURATION = 20; // 秒（默认 20 秒；发布页可选 20/40/60/90）
 const FPS = 20;
+
+/**
+ * 每个视频的背景配色：按 类目 + 视频 ID 从多组配色中确定，避免所有片子一个颜色。
+ * c0/c1 是渐变两端（作为底色/叠加色），accent 用在角标等强调元素。
+ */
+const VIDEO_PALETTES = {
+  project: [['0B2A4A', '1E4E8C', '60A5FA'], ['14213D', '2B4C7E', '7DD3FC']],
+  trade: [['063B36', '0F766E', '34D399'], ['0A3A4A', '0E7490', '22D3EE']],
+  subsidy: [['4A2B0F', 'B45309', 'FBBF24'], ['3F1D0B', '9A3412', 'FB923C']],
+  tech: [['2E1065', '6D28D9', 'C4B5FD'], ['3B0764', 'A21CAF', 'F0ABFC']],
+  event: [['4C0519', 'BE123C', 'FB7185'], ['450A0A', 'B91C1C', 'FCA5A5']],
+  contest: [['052E16', '15803D', '86EFAC'], ['064E3B', '047857', '6EE7B7']],
+  invest: [['2E1065', '7E22CE', 'E9D5FF'], ['172554', '1D4ED8', '93C5FD']],
+  bidding: [['1E293B', '334155', '94A3B8'], ['0F172A', '1E3A8A', '60A5FA']],
+  other: [['0B2A4A', '1E4E8C', '60A5FA'], ['0B3B3C', '115E59', '5EEAD4']],
+};
+function pickVideoPalette(listing) {
+  const cat = String((listing && listing.category) || 'other');
+  const pool = VIDEO_PALETTES[cat] || VIDEO_PALETTES.other;
+  const h = crypto.createHash('md5').update(String((listing && listing.id) || 'xyl')).digest();
+  const row = pool[h[0] % pool.length];
+  return { c0: row[0], c1: row[1], accent: row[2] };
+}
 
 const FONT_CANDIDATES = [
   '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',
@@ -200,6 +224,116 @@ function coverImageOf(listing) {
   return chosen || null;
 }
 
+/* ------------------------------------------------------------------ */
+/* 动态背景（多底图轮播 + 慢推拉 + 交叉淡化，2026-12-31）                  */
+/* ------------------------------------------------------------------ */
+function bgSeedOf(s) {
+  let h = 0;
+  for (const ch of String(s || 'xyl')) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return h;
+}
+
+/** 用 ffmpeg gradients 生成一张与当前视频配色一致的品牌渐变底图（720x1280） */
+async function makeGradientBg(palette, outPath, variant = 0) {
+  const { c0, c1, accent } = palette || {};
+  const seq =
+    variant === 1
+      ? [c1, c0, accent, c1]
+      : variant === 2
+        ? [c0, accent, c1, c0]
+        : [c0, c1, accent, c0];
+  await execFileAsync(
+    'ffmpeg',
+    [
+      '-y', '-loglevel', 'error',
+      '-f', 'lavfi',
+      '-i', `gradients=s=${W}x${H}:c0=0x${seq[0]}:c1=0x${seq[1]}:c2=0x${seq[2]}:c3=0x${seq[3]}:x0=0:y0=0:x1=${W}:y1=${H}:nb_colors=4:duration=1:speed=0.00001`,
+      '-frames:v', '1', outPath,
+    ],
+    { timeout: 30000 },
+  );
+  return fs.existsSync(outPath) && fs.statSync(outPath).size > 2000;
+}
+
+/**
+ * 生成动态背景视频：项目图片（最多 4 张）+ 品牌渐变底图补齐到至少 3 张，
+ * 每段 5.5–10 秒、慢推拉（Ken Burns）、段间 0.8 秒交叉淡化。
+ * @returns {Promise<{path:string, cleanup:string[]}|null>} 失败返回 null（调用方回退静态底图）
+ */
+async function buildDynamicBackground({ images = [], total = 20, seed = '', palette = null } = {}) {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'mkts-bg-'));
+  try {
+    const pool = [];
+    const seen = new Set();
+    for (const p of images) {
+      if (!p || seen.has(p)) continue;
+      if (!/\.(png|jpe?g|webp|bmp)$/i.test(String(p))) continue;
+      try {
+        if (fs.existsSync(p) && fs.statSync(p).size > 2000) {
+          seen.add(p);
+          pool.push(p);
+        }
+      } catch {
+        /* ignore */
+      }
+      if (pool.length >= 4) break;
+    }
+    /* 不足 3 张时用当前视频配色的渐变底图补齐，保证整条视频背景一定会变化 */
+    let guard = 0;
+    while (pool.length < 3 && guard < 2) {
+      const g = path.join(work, `grad-${pool.length}.png`);
+      try {
+        if (await makeGradientBg(palette, g, guard % 3)) pool.push(g);
+      } catch {
+        /* ignore */
+      }
+      guard += 1;
+    }
+    if (pool.length < 2) throw new Error('可用底图不足 2 张');
+
+    const fade = 0.8;
+    const segDur = Math.min(10, Math.max(5.5, total / 5.5));
+    const nSeg = Math.max(2, Math.ceil((total - fade) / (segDur - fade)));
+    const seq = Array.from({ length: nSeg }, (_, i) => pool[i % pool.length]);
+    const args = ['-y', '-loglevel', 'error'];
+    const filters = [];
+    for (let i = 0; i < seq.length; i += 1) {
+      args.push('-loop', '1', '-t', segDur.toFixed(2), '-r', String(FPS), '-i', seq[i]);
+      filters.push(
+        `[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},` +
+          `zoompan=z='min(zoom+0.0006,1.08)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=${FPS},setsar=1,format=yuv420p[v${i}]`,
+      );
+    }
+    let last = 'v0';
+    for (let i = 1; i < seq.length; i += 1) {
+      const offset = (i * (segDur - fade)).toFixed(2);
+      filters.push(`[${last}][v${i}]xfade=transition=fade:duration=${fade}:offset=${offset}[x${i}]`);
+      last = `x${i}`;
+    }
+    const out = path.join(work, 'bg.mp4');
+    args.push(
+      '-filter_complex', filters.join(';'),
+      '-map', `[${last}]`,
+      '-t', total.toFixed(2),
+      '-r', String(FPS),
+      '-c:v', 'libx264', '-crf', '24', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-threads', '2',
+      '-an', '-movflags', '+faststart',
+      out,
+    );
+    await execFileAsync('ffmpeg', args, { timeout: 240000, maxBuffer: 8 * 1024 * 1024 });
+    if (!fs.existsSync(out) || fs.statSync(out).size < 2000) throw new Error('动态背景输出为空');
+    return { path: out, cleanup: [work] };
+  } catch (err) {
+    try {
+      fs.rmSync(work, { recursive: true, force: true });
+    } catch {
+      /* ignore */
+    }
+    console.warn('[make-short] 动态背景生成失败，回退静态底图:', err?.message || err);
+    return null;
+  }
+}
+
 /**
  * 生成视频文件并登记为附件
  * @param {object} p
@@ -222,6 +356,7 @@ export async function renderListingVideo({
   coverPathOverride = '',
   avatarProfileOverride = undefined,
   sceneOverride = '',
+  extraBgPaths = [],
 }) {
   if (!listing) return null;
   const avatarProfile = avatarProfileOverride !== undefined
@@ -245,6 +380,7 @@ export async function renderListingVideo({
    */
   const hasCover = Boolean(cover && cover.path && fs.existsSync(cover.path));
   const isBidding = listing.category === 'bidding' || Boolean(listing.bidding);
+  const palette = pickVideoPalette(listing);
 
   const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const tmpTitle = path.join(os.tmpdir(), `mkts-${stamp}.txt`);
@@ -338,16 +474,33 @@ export async function renderListingVideo({
     const target = Math.max(Number(seconds) || DURATION, voiceApplied ? Math.ceil(audioDuration) + 1 : 0);
     const total = Math.min(Math.max(target, 5), 90);
 
+    /*
+     * 动态背景（2026-12-31 用户要求「项目发布的短视频背景要变换一下」）：
+     * 项目图片 + 同配色渐变底图轮播，每段慢推拉、段间交叉淡化；
+     * 失败时回退下面的静态「封面模糊 + 渐变叠加」底图。
+     */
+    const bgVideo = await buildDynamicBackground({
+      images: [...(blurCover ? [] : [hasCover ? cover.path : '']), ...extraBgPaths],
+      total,
+      seed: listing.id || title,
+      palette,
+    });
+    if (bgVideo) extraCleanup.push(...bgVideo.cleanup);
+
+    const gradFilter = `gradients=s=${W}x${H}:r=${FPS}:d=${total}:c0=0x${palette.c0}:c1=0x${palette.c1}:x0=0:y0=0:x1=${W}:y1=${H}`;
+    const bgFilter = bgVideo
+      ? `[0:v]eq=brightness=-0.12:saturation=0.95,drawbox=x=0:y=0:w=iw:h=ih:color=black@0.22:t=fill[bg]`
+      : hasCover
+      ? `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},${blurCover ? 'gblur=sigma=28,eq=brightness=-0.2:saturation=0.85' : 'gblur=sigma=16,eq=brightness=-0.14:saturation=0.85'}[bgimg];${gradFilter}[grad];[bgimg][grad]blend=all_mode=normal:all_opacity=0.55[bg]`
+      : `${gradFilter}[bg]`;
     const filter = [
-      // 底图：铺满 + 轻微压暗；带标题的封面当底图时先重模糊，避免出现第二套字
-      blurCover
-        ? `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},gblur=sigma=28,eq=brightness=-0.2:saturation=0.9[bg]`
-        : `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},eq=brightness=-0.08:saturation=0.92[bg]`,
+      // 背景：动态轮播底图；无动态背景时退回「封面模糊 + 按类目/视频ID变化的双色渐变」
+      bgFilter,
       // 新闻播报顶栏（招投标）
       ...(isBidding
         ? [
             `[bg]drawtext=fontfile=${escPath(font)}:text='小鱼来了 · 新闻播报':fontcolor=white:fontsize=30:` +
-              `box=1:boxcolor=0xB45309@0.92:boxborderw=16:x=(w-text_w)/2:y=90[newstag]`,
+              `box=1:boxcolor=0x${palette.accent}@0.92:boxborderw=16:x=(w-text_w)/2:y=90[newstag]`,
           ]
         : []),
       // 标题（居中偏上）
@@ -360,15 +513,17 @@ export async function renderListingVideo({
       `[t2]drawtext=fontfile=${escPath(font)}:text='${isBidding ? '小鱼来了 · 浙江招投标专题' : '小鱼来了 · 免费发布产业需求'}':fontcolor=white@0.92:fontsize=28:` +
         `box=1:boxcolor=black@0.5:boxborderw=16:x=(w-text_w)/2:y=h-220,` +
         // 显式标识（视频模态）：画面左上角常驻「AI 生成」
-        `drawtext=fontfile=${escPath(font)}:text='AI 生成':fontcolor=white:fontsize=30:box=1:boxcolor=0xB45309@0.92:boxborderw=16:x=28:y=54[out]`,
-    ].join(';');
+        `drawtext=fontfile=${escPath(font)}:text='AI 生成':fontcolor=white:fontsize=30:box=1:boxcolor=0x${palette.accent}@0.92:boxborderw=16:x=28:y=54[out]`,
+    ].join(';') + ';[1:a]apad[aout]';
 
     const args = ['-y', '-loglevel', 'error'];
-    if (hasCover) {
+    if (bgVideo) {
+      args.push('-i', bgVideo.path);
+    } else if (hasCover) {
       args.push('-loop', '1', '-i', cover.path);
     } else {
       // 纯色品牌底图（720x1280），不需要任何图片素材
-      args.push('-f', 'lavfi', '-t', String(total), '-i', `color=c=0x0B2A4A:s=${W}x${H}:r=${FPS}`);
+      args.push('-f', 'lavfi', '-t', String(total), '-i', `color=c=0x${palette.c0}:s=${W}x${H}:r=${FPS}`);
     }
     if (voiceApplied && ttsFile) {
       args.push('-i', ttsFile);
@@ -377,7 +532,7 @@ export async function renderListingVideo({
     }
     args.push(
       '-filter_complex', filter,
-      '-map', '[out]', '-map', '1:a',
+      '-map', '[out]', '-map', '[aout]',
       '-t', String(total), '-r', String(FPS),
       '-c:v', 'libx264', '-crf', '27', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-threads', '2',
       '-c:a', 'aac', '-b:a', '96k', '-ar', '44100', '-ac', '2', '-shortest',
@@ -611,7 +766,7 @@ export async function makeShortForListing({ listing, user, baseUrl = '', seconds
       const bg = path.join(os.tmpdir(), `shortplain-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.png`);
       await execFileAsync(
         'ffmpeg',
-        ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=0x0B2A4A:s=${W}x${H}`, '-frames:v', '1', bg],
+        ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=0x${pickVideoPalette(listing).c0}:s=${W}x${H}`, '-frames:v', '1', bg],
         { timeout: 30000 },
       );
       if (fs.existsSync(bg) && fs.statSync(bg).size > 1000) {
@@ -661,6 +816,7 @@ export async function makeShortForListing({ listing, user, baseUrl = '', seconds
       voiceGender,
       coverPathOverride: coverPath,
       blurCover,
+      extraBgPaths: imgRecs.map((r) => r && r.path).filter(Boolean),
       avatarProfileOverride: avatarProfile,
       sceneOverride: effectiveScene,
     });

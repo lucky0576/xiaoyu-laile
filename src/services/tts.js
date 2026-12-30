@@ -1,6 +1,14 @@
 /**
  * 语音合成（TTS）— 给短视频配旁白
  *
+ * 默认音色（2026-12-31 用户要求「用电视台主持人声音，原来的太机械化」）：
+ *   第 1 优先 Microsoft Edge 神经语音（需要 VPS 能访问 speech.platform.bing.com）
+ *     · 男声 zh-CN-YunyangNeural（云扬，新闻播音）
+ *     · 女声 zh-CN-XiaoxiaoNeural（晓晓，新闻/通用）
+ *   可用 EDGE_TTS_VOICE_MALE / EDGE_TTS_VOICE_FEMALE 覆盖；
+ *   Edge 不可用（断网 / 未安装 edge-tts）时自动回退本地 Kokoro → Google。
+ *   设 TTS_EDGE=0 可强制关闭 Edge 通道。
+ *
  * 为什么还用「Google 翻译发音」这条免费通道：
  *   · 服务器实测：一次请求 16 秒中文，音色接近商用 TTS
  *   · 不需要 key、不需要余额
@@ -21,13 +29,14 @@
  *   · 文本里的 ｜ / 多余符号先清洗掉
  */
 
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import aigcLabel from './aigc-label.js';
+import { config, DATA_DIR } from '../config.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -203,34 +212,98 @@ async function makeSilence(ms, stamp) {
  * @param {string} [opts.seed]  auto 时用来决定音色的种子（一般传内容 id）
  * @returns {Promise<{path:string, duration:number, bytes:number, gender:string, engine:string}|null>}
  */
+/* ------------------------------------------------------------------ */
+/* 次选：电视台主持人音色（MiniMax Speech 2.8 / AIPING）                */
+/*   - 自然播报感，避免 Kokoro 的机械感                                  */
+/*   - key 取 data/collections/settings.json 的 ai 配置，或环境变量      */
+/*   - 实测返回的 mp3 不含 AIGC 元数据，统一经 tagTtsResult 写标识/台账  */
+/* ------------------------------------------------------------------ */
+const ANCHOR_MALE = ['male-qn-jingying'];
+const ANCHOR_FEMALE = ['female-chengshu', 'female-yujie'];
+
+function anchorConfig() {
+  const envKey = String(process.env.TTS_ANCHOR_API_KEY || process.env.AIPING_API_KEY || '').trim();
+  const envBase = String(process.env.TTS_ANCHOR_BASE_URL || process.env.AIPING_BASE_URL || '').trim();
+  if (envKey) return { apiKey: envKey, baseUrl: envBase || 'https://aiping.cn/api/v1' };
+  try {
+    const p = path.join(DATA_DIR || path.join('/opt/xiaoyu-laile', 'data'), 'collections', 'settings.json');
+    const arr = JSON.parse(fs.readFileSync(p, 'utf8'));
+    const ai = Array.isArray(arr) ? arr.find((x) => x && x.id === 'ai') : null;
+    if (ai && ai.apiKey) return { apiKey: String(ai.apiKey), baseUrl: String(ai.baseUrl || 'https://aiping.cn/api/v1') };
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+async function synthesizeAnchor(speechText, gender, seed) {
+  const cfg = anchorConfig();
+  if (!cfg) return null;
+  const pool = gender === 'male' ? ANCHOR_MALE : ANCHOR_FEMALE;
+  const h = crypto.createHash('md5').update(String(seed || speechText)).digest();
+  const voice = pool[h[0] % pool.length];
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const out = path.join(os.tmpdir(), `tts-${stamp}-anchor.mp3`);
+  try {
+    const res = await fetch(cfg.baseUrl.replace(/\/+$/, '') + '/audio/speech', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${cfg.apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: process.env.TTS_ANCHOR_MODEL || 'MiniMax-Speech-2.8-hd',
+        text: speechText.slice(0, 1800),
+        voice_setting: { voice_id: voice, speed: 0.95, vol: 1, pitch: 0 },
+        audio_setting: { sample_rate: 44100, bitrate: 128000, format: 'mp3', channel: 1 },
+        stream: false,
+      }),
+      signal: AbortSignal.timeout(60000),
+    });
+    const j = await res.json().catch(() => null);
+    if (!res.ok || !j || (j.base_resp && j.base_resp.status_code !== 0) || !j.data || !j.data.audio) {
+      console.warn('[tts] MiniMax anchor 失败:', res.status, (j && j.base_resp && j.base_resp.status_msg || '').slice(0, 80));
+      return null;
+    }
+    // AIPING/MiniMax 返回的 audio 是十六进制音频串（以 494433 = ID3 开头），不是 base64
+    const rawAudio = String(j.data.audio || '');
+    const isHex = rawAudio.length % 2 === 0 && /^[0-9a-fA-F]+$/.test(rawAudio);
+    const buf = Buffer.from(rawAudio, isHex ? 'hex' : 'base64');
+    if (buf.length < 2000) return null;
+    fs.writeFileSync(out, buf);
+    let duration = 0;
+    try {
+      const { stdout } = await execFileAsync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', out], { timeout: 15000 });
+      duration = Number(String(stdout).trim()) || 0;
+    } catch { /* ignore */ }
+    return { path: out, duration, bytes: buf.length, gender, voice, engine: 'minimax-anchor' };
+  } catch (err) {
+    console.warn('[tts] MiniMax anchor 异常:', String(err && err.message || err).slice(0, 120));
+    try { fs.unlinkSync(out); } catch { /* ignore */ }
+    return null;
+  }
+}
+
 export async function synthesize(text, { lang = 'zh-CN', gender = 'female', seed = '' } = {}) {
   const speechText = cleanForSpeech(text);
   if (!speechText) return null;
 
   const g = pickGender(gender, seed || speechText);
 
-  /*
-   * 第 1 优先：Kokoro 中文神经语音（本地 ONNX 模型，新闻播报级）
-   *   男声 zm_*（实测 ~110Hz）/ 女声 zf_*（~220Hz），按内容哈希轮换音色
-   *   模型或 python 不可用时自动落到下面的 Google 通道
-   */
-  /*
-   * CosyVoice（硅基流动）已下线，默认不再参与合成。
-   *
-   * 下线原因不只是「key 失效」，而是它取 key 的方式本身有问题：
-   * siliconflowConfig() 一直是从 effectiveVisionConfig()（视觉理解配置）里借 key。
-   * 视觉 key 一旦换掉或过期，配音就静默没了，日志里只有一行 401，
-   * 很难联想到跟「视觉」有关 —— 这次就是这么被坑的。
-   *
-   * 现在默认只走本地 Kokoro（零成本、零外网依赖）。
-   * 将来要用回云端合成：配一个独立的 SILICONFLOW_API_KEY，并显式设
-   *   TTS_COSYVOICE=1
-   * 才会启用，不再偷偷借用视觉配置。
-   */
-  if (String(process.env.TTS_COSYVOICE || '') === '1') {
+  /* 第 0 优先：Edge 神经语音（电视台新闻主播：云扬 / 晓晓） */
+  if (String(process.env.TTS_EDGE || '') !== '0') {
+    const edge = await synthesizeEdge(speechText, g);
+    if (edge) return tagTtsResult(edge);
+  }
+
+  /* 第 1 优先：MiniMax Speech 2.8 主持人音色（AIPING） */
+  const anchor = await synthesizeAnchor(speechText, g, seed || speechText);
+  if (anchor) return tagTtsResult(anchor);
+
+  /* 第 2 优先：CosyVoice2（硅基流动，gpt-4o-mini-tts 同级的播报音色）——用 settings 的备用 key */
+  if (String(process.env.TTS_COSYVOICE || '') !== '0') {
     const cosy = await synthesizeCosyVoice(speechText, g, seed || speechText);
     if (cosy) return tagTtsResult(cosy);
   }
+
+  /* 最后兜底：Kokoro（本地）→ Google（免费） */
 
   const kokoro = await synthesizeKokoro(speechText, g, seed || speechText);
   if (kokoro) return tagTtsResult(kokoro);
@@ -289,6 +362,129 @@ function kokoroAvailable() {
 }
 
 /* ------------------------------------------------------------------ */
+/* 首选：Microsoft Edge 神经语音（电视台新闻主播音色）                    */
+/* ------------------------------------------------------------------ */
+const EDGE_VOICE_MALE = String(process.env.EDGE_TTS_VOICE_MALE || 'zh-CN-YunyangNeural').trim();
+const EDGE_VOICE_FEMALE = String(process.env.EDGE_TTS_VOICE_FEMALE || 'zh-CN-XiaoxiaoNeural').trim();
+
+let edgeChecked = null;
+function edgeAvailable() {
+  if (edgeChecked !== null) return edgeChecked;
+  try {
+    const py = [process.env.EDGE_TTS_PYTHON || '', 'python3', '/usr/bin/python3']
+      .filter(Boolean)
+      .find((p) => (p.includes('/') ? fs.existsSync(p) : true));
+    const script = path.resolve(import.meta.dirname, '../../scripts/tts-edge.py');
+    if (!py || !fs.existsSync(script)) return (edgeChecked = false);
+    try {
+      execFileSync(py, ['-c', 'import edge_tts'], { timeout: 8000, stdio: 'ignore' });
+    } catch {
+      return (edgeChecked = false);
+    }
+    edgeChecked = { python: py, script };
+  } catch {
+    edgeChecked = false;
+  }
+  return edgeChecked;
+}
+
+/**
+ * 用 Edge 神经语音合成整段旁白；成功返回 44.1kHz 单声道 WAV。
+ * 长文本按标点切块（≤900 字/块）再拼接，避免单次请求过长。
+ */
+async function synthesizeEdge(speechText, gender) {
+  const ok = edgeAvailable();
+  if (!ok) return null;
+  const g = gender === 'male' ? 'male' : 'female';
+  const voice = g === 'male' ? EDGE_VOICE_MALE : EDGE_VOICE_FEMALE;
+  const chunks = splitText(speechText, 900);
+  if (!chunks.length) return null;
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const parts = [];
+  const tmp = [];
+  try {
+    for (let i = 0; i < chunks.length; i += 1) {
+      const txtFile = path.join(os.tmpdir(), `tts-${stamp}-edge-${i}.txt`);
+      const mp3 = path.join(os.tmpdir(), `tts-${stamp}-edge-${i}.mp3`);
+      const wav = path.join(os.tmpdir(), `tts-${stamp}-edge-${i}.wav`);
+      tmp.push(txtFile, mp3, wav);
+      fs.writeFileSync(txtFile, chunks[i], 'utf8');
+      const { stdout } = await execFileAsync(
+        ok.python,
+        [ok.script, '--text-file', txtFile, '--voice', voice, '--rate=-4%', '--out', mp3],
+        { timeout: 90000, maxBuffer: 2 * 1024 * 1024 },
+      );
+      const line = String(stdout || '').trim().split('\n').pop() || '{}';
+      const meta = JSON.parse(line);
+      if (!meta.ok || !fs.existsSync(mp3) || fs.statSync(mp3).size < 1000) {
+        throw new Error(meta.error || 'empty audio');
+      }
+      await execFileAsync(
+        'ffmpeg',
+        [
+          '-y', '-loglevel', 'error',
+          '-i', mp3,
+          '-af', 'aresample=44100,dynaudnorm=f=200:g=5',
+          '-ac', '1', '-ar', '44100',
+          wav,
+        ],
+        { timeout: 60000 },
+      );
+      if (!fs.existsSync(wav) || fs.statSync(wav).size < 1000) throw new Error('wav convert failed');
+      parts.push(wav);
+    }
+
+    let outPath = parts[0];
+    if (parts.length > 1) {
+      const merged = path.join(os.tmpdir(), `tts-${stamp}-edge.wav`);
+      tmp.push(merged);
+      const inputs = [];
+      parts.forEach((p) => inputs.push('-i', p));
+      const fc = parts.map((_, i) => `[${i}:a]`).join('') + `concat=n=${parts.length}:v=0:a=1[out]`;
+      await execFileAsync(
+        'ffmpeg',
+        ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', fc, '-map', '[out]', '-ar', '44100', '-ac', '1', merged],
+        { timeout: 60000 },
+      );
+      if (!fs.existsSync(merged) || fs.statSync(merged).size < 1000) throw new Error('concat failed');
+      outPath = merged;
+    }
+
+    let duration = 0;
+    try {
+      const { stdout } = await execFileAsync(
+        'ffprobe',
+        ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', outPath],
+        { timeout: 15000 },
+      );
+      duration = Number(String(stdout).trim()) || 0;
+    } catch {
+      /* ignore */
+    }
+    const bytes = fs.statSync(outPath).size;
+    for (const p of tmp) {
+      if (p === outPath) continue;
+      try {
+        if (fs.existsSync(p)) fs.unlinkSync(p);
+      } catch {
+        /* ignore */
+      }
+    }
+    return { path: outPath, duration, bytes, gender: g, voice, engine: 'edge' };
+  } catch (err) {
+    console.warn('[tts] Edge 神经语音失败，回退其它通道:', err?.message || err);
+    for (const p of tmp) {
+      try {
+        if (fs.existsSync(p)) fs.unlinkSync(p);
+      } catch {
+        /* ignore */
+      }
+    }
+    return null;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* 首选：硅基流动 CosyVoice2（中文新闻播报级，比本地小模型自然）        */
 /* ------------------------------------------------------------------ */
 const COSY_MALE = [
@@ -316,6 +512,16 @@ function siliconflowConfig() {
   try {
     const envKey = String(process.env.SILICONFLOW_API_KEY || '').trim();
     if (envKey) return { baseUrl: 'https://api.siliconflow.cn/v1', apiKey: envKey };
+  } catch {
+    /* ignore */
+  }
+  try {
+    const p = path.join(DATA_DIR || path.join('/opt/xiaoyu-laile', 'data'), 'collections', 'settings.json');
+    const arr = JSON.parse(fs.readFileSync(p, 'utf8'));
+    const ai = Array.isArray(arr) ? arr.find((x) => x && x.id === 'ai') : null;
+    if (ai && ai.backupApiKey && /siliconflow/i.test(String(ai.backupBaseUrl || ''))) {
+      return { baseUrl: String(ai.backupBaseUrl), apiKey: String(ai.backupApiKey) };
+    }
   } catch {
     /* ignore */
   }
