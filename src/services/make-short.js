@@ -23,6 +23,7 @@ import { httpError } from '../http/app.js';
 import { listFiles, looksLikeDocImage, registerStoredFile } from './files.js';
 import { ensureCoverForShort, resolveCoverPath } from './cover-auto.js';
 import shortVideoProfileSvc from './short-video-profile.js';
+import aigcLabel from './aigc-label.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -143,7 +144,8 @@ async function renderAvatarSegment({ kind, avatar, coverPath, sceneBg = '', list
       `[withav]drawtext=fontfile='${escPath(font)}':text='AI 人像播报':fontcolor=white@0.92:fontsize=28:box=1:boxcolor=0xB45309@0.92:boxborderw=14:x=(w-text_w)/2:y=110,` +
         `drawtext=fontfile='${escPath(font)}':textfile='${escPath(nameFile)}':fontcolor=white:fontsize=52:x=(w-text_w)/2:y=800,` +
         `drawtext=fontfile='${escPath(font)}':textfile='${escPath(subFile)}':fontcolor=white@0.9:fontsize=28:x=(w-text_w)/2:y=890,` +
-        `drawtext=fontfile='${escPath(font)}':text='小鱼来了 · AI 人像':fontcolor=white@0.85:fontsize=24:box=1:boxcolor=black@0.45:boxborderw=12:x=(w-text_w)/2:y=h-170[out]`,
+        `drawtext=fontfile='${escPath(font)}':text='小鱼来了 · AI 人像':fontcolor=white@0.85:fontsize=24:box=1:boxcolor=black@0.45:boxborderw=12:x=(w-text_w)/2:y=h-170,` +
+        `drawtext=fontfile='${escPath(font)}':text='AI 生成':fontcolor=white:fontsize=28:box=1:boxcolor=0xB45309@0.92:boxborderw=14:x=28:y=54[out]`,
     ].join(';');
     const af = `[2:a]aresample=44100,aformat=channel_layouts=stereo,apad,atrim=0:${dur.toFixed(3)},asetpts=N/SR/TB,afade=t=in:st=0:d=0.1,afade=t=out:st=${Math.max(0, dur - 0.2).toFixed(2)}:d=0.15[a]`;
     await execFileAsync('ffmpeg', [
@@ -315,6 +317,8 @@ export async function renderListingVideo({
             [videoTitle, metaLine, '上小鱼来了，免费发布产业需求。'].filter(Boolean).join('。'),
           ).replace(/。+/g, '。');
         }
+        /* 显式标识（音频模态）：旁白开头播报，提示内容由人工智能生成 */
+        narration = `本视频由人工智能生成。${narration}`.replace(/。+/g, '。');
         const t = await ttsMod.synthesize(narration, { gender: effectiveVoiceGender, seed: listing.id });
         if (t && t.path) {
           ttsFile = t.path;
@@ -354,7 +358,9 @@ export async function renderListingVideo({
         `x=(w-text_w)/2:y=h*0.30+h*0.20[t2]`,
       // 底部品牌条（无二维码、无联系方式）
       `[t2]drawtext=fontfile=${escPath(font)}:text='${isBidding ? '小鱼来了 · 浙江招投标专题' : '小鱼来了 · 免费发布产业需求'}':fontcolor=white@0.92:fontsize=28:` +
-        `box=1:boxcolor=black@0.5:boxborderw=16:x=(w-text_w)/2:y=h-220[out]`,
+        `box=1:boxcolor=black@0.5:boxborderw=16:x=(w-text_w)/2:y=h-220,` +
+        // 显式标识（视频模态）：画面左上角常驻「AI 生成」
+        `drawtext=fontfile=${escPath(font)}:text='AI 生成':fontcolor=white:fontsize=30:box=1:boxcolor=0xB45309@0.92:boxborderw=16:x=28:y=54[out]`,
     ].join(';');
 
     const args = ['-y', '-loglevel', 'error'];
@@ -432,12 +438,33 @@ export async function renderListingVideo({
     const st = fs.statSync(finalPath);
     if (!st.size) throw httpError(500, '视频生成失败（空文件）');
 
+    /*
+     * AIGC 隐式标识（《人工智能生成合成内容标识办法》/ GB 45438-2025）：
+     * 在最终 MP4 容器写入 AIGC 元数据（Label=1、服务提供者、内容编号等），
+     * 写入并 ffprobe 校验通过后才登记入库；入库后补记后台台账（含存储路径与 SHA-256）。
+     */
+    const aigcInfo = await aigcLabel.prepareVideoAigc(finalPath, { avatarApplied });
+
     const record = await registerStoredFile({
       srcPath: finalPath,
       name: `项目短视频-${listing.id.slice(-6)}${avatarApplied ? '-AI人像' : ''}.mp4`,
       mime: 'video/mp4',
       opts: { extract: false, ownerId: user?.id || '', listingId: listing.id },
     });
+
+    try {
+      await aigcLabel.logVideoGenerated({
+        ...aigcInfo,
+        fileId: record.id,
+        fileName: record.name,
+        filePath: record.path,
+        url: record.url,
+        listingId: listing.id,
+        userId: user?.id || listing.ownerId || '',
+      });
+    } catch (err) {
+      console.warn('[make-short] AIGC 台账写入失败:', err?.message || err);
+    }
 
     return {
       record,

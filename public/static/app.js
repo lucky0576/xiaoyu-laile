@@ -112,6 +112,7 @@ const viewsShorts = lazyView(() => import('./views-shorts.js'));
 const viewsMyVideos = lazyView(() => import('./views-my-videos.js'));
 const viewsProvider = lazyView(() => import('./views-provider.js'));
 const viewsAdminShorts = lazyView(() => import('./views-admin-shorts.js'));
+const viewsAdminAigc = lazyView(() => import('./views-admin-aigc.js'));
 const viewsAdminCovers = lazyView(() => import('./views-admin-covers.js'));
 const viewsForum = lazyView(() => import('./views-forum.js'));
 const viewsBindings = lazyView(() => import('./views-bindings.js'));
@@ -764,6 +765,8 @@ async function resolveView({ segs, query }) {
       return viewsProvider.renderProvider(ctx, { tab: p1 === 'list' ? 'list' : (query.tab || '') });
     case 'admin-shorts':
       return viewsAdminShorts.renderAdminShorts(ctx);
+    case 'admin-aigc':
+      return viewsAdminAigc.renderAdminAigc(ctx);
     case 'admin-covers':
       return viewsAdminCovers.renderAdminCovers(ctx);
     case 'admin-providers':

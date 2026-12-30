@@ -653,7 +653,8 @@ export async function optimizeVideoAsync(record) {
           '-profile:v', 'high', '-level', '4.0',
           '-vf', scale,
           '-c:a', 'aac', '-b:a', '64k', '-ac', '1',
-          '-movflags', '+faststart', '-f', 'mp4', tmp,
+          '-map_metadata', '0',
+          '-movflags', '+faststart+use_metadata_tags', '-f', 'mp4', tmp,
           '-loglevel', 'error', '-nostdin',
         ],
         timeout,
@@ -662,7 +663,8 @@ export async function optimizeVideoAsync(record) {
       // 码率够低：只重封装做 faststart
       ok = await runFfmpeg([
         '-y', '-i', record.path,
-        '-c', 'copy', '-movflags', '+faststart', '-f', 'mp4', tmp,
+        '-c', 'copy', '-map_metadata', '0',
+        '-movflags', '+faststart+use_metadata_tags', '-f', 'mp4', tmp,
         '-loglevel', 'error', '-nostdin',
       ]);
     }

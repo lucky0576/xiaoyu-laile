@@ -774,6 +774,7 @@ export const service = {
   adminFeeds: (q = {}) => api.get('/api/admin/feeds', q),
   adminFeedTakedown: (id) => api.post('/api/admin/feeds/' + id + '/takedown'),
   adminFeedRestore: (id) => api.post('/api/admin/feeds/' + id + '/restore'),
+  adminAigcLogs: (q = {}) => api.get('/api/admin/aigc-logs', q),
   adminFeedImport: (payload) => api.post('/api/admin/feeds/import', payload),
   logReferralShare: (channel) => api.post('/api/referral/share', { channel }),
   referralStats: () => api.get('/api/referral/stats'),

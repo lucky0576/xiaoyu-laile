@@ -27,6 +27,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import aigcLabel from './aigc-label.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -228,13 +229,37 @@ export async function synthesize(text, { lang = 'zh-CN', gender = 'female', seed
    */
   if (String(process.env.TTS_COSYVOICE || '') === '1') {
     const cosy = await synthesizeCosyVoice(speechText, g, seed || speechText);
-    if (cosy) return cosy;
+    if (cosy) return tagTtsResult(cosy);
   }
 
   const kokoro = await synthesizeKokoro(speechText, g, seed || speechText);
-  if (kokoro) return kokoro;
+  if (kokoro) return tagTtsResult(kokoro);
 
-  return synthesizeGoogle(speechText, { lang, g });
+  const google = await synthesizeGoogle(speechText, { lang, g });
+  return google ? tagTtsResult(google) : google;
+}
+
+/**
+ * AIGC 隐式标识（音频模态）+ 生成台账。
+ * 在合成输出文件上写入 AIGC JSON 元数据并 ffprobe 校验；失败则清理临时文件、视为本次合成失败。
+ */
+async function tagTtsResult(t) {
+  if (!t || !t.path) return t;
+  try {
+    const info = await aigcLabel.labelAudioFile(t.path, {
+      fileName: path.basename(t.path),
+      task: 'tts',
+    });
+    return { ...t, aigcContentId: info.contentId, aigcMetadata: info.metadata };
+  } catch (err) {
+    console.warn('[tts] AIGC 标识写入失败，放弃本次合成:', err?.message || err);
+    try {
+      fs.unlinkSync(t.path);
+    } catch {
+      /* ignore */
+    }
+    return null;
+  }
 }
 
 let kokoroChecked = null;

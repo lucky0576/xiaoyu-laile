@@ -13,6 +13,7 @@ import auditLogSvc from '../services/audit-log.js';
 import contentGuardSvc from '../services/content-guard.js';
 import anomalyMonitorSvc from '../services/anomaly-monitor.js';
 import regulatorSvc from '../services/regulator.js';
+import aigcLabel from '../services/aigc-label.js';
 
 const users = () => db.collection('users');
 const listings = () => db.collection('listings');
@@ -349,6 +350,20 @@ export default function registerAdminRoutes(app) {
       masked: r.masked,
       stats: contentGuardSvc.termStats(),
     });
+  });
+
+  /*
+   * AIGC 生成合成内容台账（《人工智能生成合成内容标识办法》第 12 条日志留存）。
+   * 只读；展示每条生成内容的编号、模态、文件、SHA-256、制作要素与显式标识说明。
+   */
+  app.get('/api/admin/aigc-logs', async (req, res) => {
+    requireAdmin(req);
+    const q = queryOf(req);
+    const r = await aigcLabel.listAigcLedger({
+      limit: Math.min(num(q.limit, 100), 300),
+      modality: str(q.modality, 10),
+    });
+    return data(res, r);
   });
 
   /* ================================================================ */

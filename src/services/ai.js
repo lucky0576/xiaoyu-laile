@@ -13,6 +13,8 @@ import settingsSvc, { effectiveAiConfig, effectiveAiBackup } from './settings.js
 import { config } from '../config.js';
 import { kindOf, listFiles } from './files.js';
 import { recordAiUsage } from './ai-usage.js';
+import contentGuard from './content-guard.js';
+import aigcLabel from './aigc-label.js';
 
 /**
  * 是否接上了大模型。
@@ -753,15 +755,101 @@ export async function chat(messages, opts = {}) {
   const chain = providerChain();
   if (!chain.length) return null;
 
+  /* 模型输入安全检测（本地词库 + 可选云端 TMS）：明确违法直接拦截并记违规台账 */
+  const userText = messages
+    .filter((m) => m && m.role === 'user')
+    .map((m) => String(m.content || ''))
+    .join('\n');
+  if (userText.trim()) {
+    try {
+      const inCheck = await contentGuard.checkTextDeep(userText);
+      if (inCheck.level === 'block') {
+        await contentGuard
+          .logViolation({
+            scene: 'ai_input',
+            action: 'blocked',
+            hits: inCheck.hits,
+            text: userText,
+            refId: String(opts.task || 'chat'),
+          })
+          .catch(() => {});
+        const err = new Error(`输入内容含违法有害信息（${inCheck.hits.join('、')}），已拒绝提交`);
+        err.status = 400;
+        err.code = 'content_blocked';
+        err.hits = inCheck.hits;
+        throw err;
+      }
+      if (inCheck.level === 'review') {
+        await contentGuard
+          .logViolation({
+            scene: 'ai_input',
+            action: 'flagged',
+            hits: inCheck.hits,
+            text: userText,
+            refId: String(opts.task || 'chat'),
+          })
+          .catch(() => {});
+      }
+    } catch (err) {
+      if (err && err.code === 'content_blocked') throw err;
+      console.warn('[ai] 输入内容安全检测异常（后续审核兜底）:', err?.message || err);
+    }
+  }
+
   const errors = [];
   for (const provider of chain) {
     if (provider.id === 'primary' && chain.length > 1 && Date.now() < primaryDownUntil) continue;
     try {
       const text = await callProvider(provider, messages, opts);
       if (text) {
+        /* 模型输出安全检测：命中违法词不返回给用户，尝试下一个供应商；疑似词记台账转人工 */
+        try {
+          const outCheck = await contentGuard.checkTextDeep(text);
+          if (outCheck.level === 'block') {
+            await contentGuard
+              .logViolation({
+                scene: 'ai_output',
+                action: 'blocked',
+                hits: outCheck.hits,
+                text,
+                refId: String(opts.task || 'chat'),
+              })
+              .catch(() => {});
+            errors.push({
+              id: provider.id,
+              name: provider.name,
+              code: 'content_blocked',
+              message: '模型输出命中违法有害信息，已拦截',
+            });
+            continue;
+          }
+          if (outCheck.level === 'review') {
+            await contentGuard
+              .logViolation({
+                scene: 'ai_output',
+                action: 'flagged',
+                hits: outCheck.hits,
+                text,
+                refId: String(opts.task || 'chat'),
+              })
+              .catch(() => {});
+          }
+        } catch (err) {
+          console.warn('[ai] 输出内容安全检测异常:', err?.message || err);
+        }
         if (provider.id === 'primary') primaryDownUntil = 0;
         if (provider.id !== 'primary') {
           console.warn(`[ai] 主接口不可用，已用「${provider.name}」完成本次生成`);
+        }
+        /* 文本类输出不涉及隐式标识，但记录 AIGC 生成台账（内容编号、任务、长度、SHA-256） */
+        try {
+          await aigcLabel.recordTextGeneration({
+            task: String(opts.task || 'chat'),
+            text,
+            model: provider.model || '',
+          });
+        } catch (err) {
+          console.warn('[ai] AIGC 文本台账写入失败:', err?.message || err);
         }
         return text;
       }

@@ -3098,6 +3098,14 @@ export async function renderAdmin(ctx) {
   const s = overview.stats || {};
 
   const html = `<div class="page">
+      <a class="card card-pad mb12" href="#/admin-aigc" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit">
+        <div style="font-size:26px">🛡</div>
+        <div style="flex:1">
+          <div class="strong">AIGC 标识与生成台账</div>
+          <div class="tiny dim">视频 / 音频隐式标识元数据、内容编号、SHA-256 与生成日志留存（后台只读）</div>
+        </div>
+        <span class="dim">›</span>
+      </a>
       <a class="card card-pad mb12" href="#/admin-providers" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit">
         <div style="font-size:26px">🤝</div>
         <div style="flex:1">
