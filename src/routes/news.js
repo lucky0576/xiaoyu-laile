@@ -12,9 +12,10 @@
 
 import newsSvc from '../services/news.js';
 import ai from '../services/ai.js';
+import contentGuard from '../services/content-guard.js';
 import { httpError } from '../http/app.js';
 import { NEWS_BRIEF } from '../config.js';
-import { data, fail, str, num, authUser, queryOf, mustAuth, clientIp, rateLimit } from './_util.js';
+import { data, fail, str, num, authUser, queryOf, mustAuth, clientIp, rateLimit, guardRate } from './_util.js';
 
 import { config } from '../config.js';
 /** 管理端校验 */
@@ -73,6 +74,82 @@ export default function registerNewsRoutes(app) {
       attachments: Array.isArray(req.body?.attachments) ? req.body.attachments : [],
     });
     return data(res, { id: row.id, title: row.title });
+  });
+
+  /**
+   * 批量发布资讯：POST /api/news/batch
+   *
+   * 发布页「批量导入链接」使用：一次最多 10 条，每条按与单条发布相同的规则校验、
+   * 过内容安全检测后独立入库；单条失败不影响其他条目，返回与入参顺序一一对应的结果。
+   *
+   * 限流按登录用户计：单条 /api/news 的「每 IP 10 分钟 5 条」挡不住一次 10 条的批量。
+   */
+  app.post('/api/news/batch', async (req, res) => {
+    const user = mustAuth(req);
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+    if (!rawItems.length) return fail(res, '请提供要发布的资讯列表', 400, 'empty_items');
+    if (rawItems.length > 10) return fail(res, '一次最多发布 10 条资讯', 400, 'too_many_items');
+    guardRate(`news-batch:${user.id}`, 6, 3600_000, '批量发布过于频繁，请稍后再试');
+
+    const results = [];
+    for (const raw of rawItems) {
+      const it = raw && typeof raw === 'object' ? raw : {};
+      const title = String(it.title || '').trim();
+      const text = String(it.text || '').trim();
+      try {
+        if (title.length < 4) throw httpError(400, '标题至少 4 个字', 'short_title');
+        if (title.length > 200) throw httpError(400, '标题太长了（上限 200 字）', 'long_title');
+        if (text.length < 20) throw httpError(400, '正文至少 20 个字', 'short_text');
+        if (text.length > 200000) throw httpError(400, '正文太长了（上限 20 万字）', 'long_text');
+
+        /* 内容安全：标题 / 摘要 / 正文逐项检测；明确违法直接拒绝该条，疑似打标转人工 */
+        const fields = { 标题: title, 摘要: String(it.summary || ''), 正文: text };
+        for (const [k, v] of Object.entries(fields)) {
+          if (!v.trim()) continue;
+          const r = await contentGuard.assertCleanDeep(v, k);
+          if (r.level === 'review') {
+            await contentGuard
+              .logViolation({
+                scene: 'news',
+                action: 'flagged',
+                hits: r.hits,
+                text: `${title} ${text}`.slice(0, 200),
+                actor: user,
+                ip: '',
+              })
+              .catch(() => {});
+          }
+        }
+
+        const row = newsSvc.createNews({
+          user,
+          title,
+          summary: it.summary,
+          text,
+          tags: Array.isArray(it.tags) ? it.tags : [],
+          coverUrl: it.coverUrl,
+          sourceName: it.sourceName,
+          link: it.link,
+          attachments: Array.isArray(it.attachments) ? it.attachments : [],
+        });
+        results.push({ ok: true, id: row.id, title: row.title });
+      } catch (err) {
+        if (err && err.code === 'content_blocked') {
+          await contentGuard
+            .logViolation({
+              scene: 'news',
+              action: 'blocked',
+              hits: err.hits || [],
+              text: `${title} ${text}`.slice(0, 200),
+              actor: user,
+              ip: '',
+            })
+            .catch(() => {});
+        }
+        results.push({ ok: false, error: err?.message || '发布失败' });
+      }
+    }
+    return data(res, { results });
   });
 
   /**

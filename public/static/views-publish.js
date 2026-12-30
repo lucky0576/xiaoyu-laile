@@ -7,6 +7,7 @@ import { api, service, isLoggedIn } from './api.js';
 import * as ui from './ui.js';
 import { aiCardHtml, fileCardHtml } from './components.js';
 import { applyAutoCover } from './cover.js';
+import { mountPublishBatch } from './publish-batch.js';
 
 const ACCEPT = '.png,.jpg,.jpeg,.gif,.webp,.bmp,.svg,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.md,.dwg,.dxf,.zip,.rar,.7z,.tar,.gz,.mp4,.mov,.avi,.mkv,.webm,.mp3,.wav,.m4a';
 
@@ -964,6 +965,26 @@ async function renderPublishNews(ctx) {
         <div class="tiny dim mt6" id="news-url-tip">抓取后可再手动改</div>
       </div>
 
+      <!-- 批量导入链接 -->
+      <div class="url-import mb12" id="news-batch-card">
+        <div class="row between mb6">
+          <div class="strong" style="font-size:13px">📚 批量导入链接 <span class="tiny dim">（每行一个，最多 10 条）</span></div>
+          <button class="btn btn-sm" data-batch-toggle type="button">展开</button>
+        </div>
+        <div class="tiny dim">一次粘贴多条新闻链接，逐条抓取为独立草稿（标题 / 正文 / 配图），可逐条编辑后再批量发布。</div>
+        <div data-batch-body class="hide mt8">
+          <textarea class="textarea" id="news-batch-urls" style="min-height:88px" placeholder="每行粘贴一个新闻链接，例如：&#10;https://example.com/news/1.html&#10;https://example.com/news/2.html"></textarea>
+          <div class="row gap8 mt8" style="flex-wrap:wrap">
+            <button class="btn btn-sm btn-primary" data-batch-fetch type="button">批量抓取并生成草稿</button>
+            <button class="btn btn-sm" data-batch-publish type="button" disabled>批量发布草稿</button>
+            <button class="btn btn-sm" data-batch-clear type="button">清空</button>
+          </div>
+          <div class="tiny dim mt6" data-batch-tip></div>
+          <div class="mt8" data-batch-list></div>
+          <div class="tiny dim mt6">抓取为「原样导入」，不调用 AI 改写；草稿仅保存在本机浏览器，发布后才会公开。</div>
+        </div>
+      </div>
+
       <!-- 拖入 -->
       <div class="news-drop" id="news-drop">
         <div class="nd-ico">📥</div>
@@ -1550,6 +1571,8 @@ async function renderPublishNews(ctx) {
           btn.textContent = old;
         }
       });
+
+      mountPublishBatch({ root, kind: 'news', userId: ctx.state.user?.id || '' });
     },
   };
 }
@@ -1596,6 +1619,25 @@ export async function renderPublish(ctx, params) {
         </a>`).join('')}
       </div>
     </div>
+
+    ${editing ? '' : `<div class="card card-pad mt12" id="pub-batch-card">
+      <div class="row between mb6">
+        <div class="strong" style="font-size:13.5px">📚 批量导入链接 <span class="tiny dim">（每行一个，最多 10 条）</span></div>
+        <button class="btn btn-sm" data-batch-toggle type="button">展开</button>
+      </div>
+      <div class="tiny dim">一次粘贴多条链接，逐条抓取为独立草稿（标题 / 正文 / 配图 / 原文链接），可逐条编辑后再批量发布。当前板块：${ui.esc(cat?.name || category)}。</div>
+      <div data-batch-body class="hide mt8">
+        <textarea class="textarea" id="pub-batch-urls" style="min-height:88px" placeholder="每行粘贴一个链接，例如：&#10;https://example.com/news/1.html&#10;https://example.com/news/2.html"></textarea>
+        <div class="row gap8 mt8" style="flex-wrap:wrap">
+          <button class="btn btn-sm btn-primary" data-batch-fetch type="button">批量抓取并生成草稿</button>
+          <button class="btn btn-sm" data-batch-publish type="button" disabled>批量发布草稿</button>
+          <button class="btn btn-sm" data-batch-clear type="button">清空</button>
+        </div>
+        <div class="tiny dim mt6" data-batch-tip></div>
+        <div class="mt8" data-batch-list></div>
+        <div class="tiny dim mt6">抓取为「原样导入」，不调用 AI 改写；分类专属字段（如活动开始时间）沿用页面表单当前填写值。草稿仅保存在本机浏览器，发布后才会公开。</div>
+      </div>
+    </div>`}
 
     <div class="card card-pad mt12">
       <div class="strong mb8">2. 输入内容 或 导入文件</div>
@@ -5292,6 +5334,16 @@ const removedFileIds = new Set();
 
       $('#pub-submit').addEventListener('click', () => submit(true));
       $('#pub-draft').addEventListener('click', () => submit(false));
+
+      /* ---------------- 批量导入链接 ---------------- */
+      mountPublishBatch({
+        root,
+        kind: 'listing',
+        category,
+        userId: ctx.state.user?.id || '',
+        getExtraFields: () => collectCategoryFields(),
+        getDurationDays: () => durationDays,
+      });
 
       /* ---------------- 编辑态回填 ---------------- */
       renderFiles();

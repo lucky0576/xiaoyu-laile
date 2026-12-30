@@ -769,6 +769,7 @@ export const service = {
   listingsAiSearch: (body) => api.post('/api/listings/ai-search', body),
   newsList: (query) => api.get('/api/news', query),
   newsCreate: (body) => api.post('/api/news', body),
+  newsBatchCreate: (items) => api.post('/api/news/batch', { items }),
   newsWrite: (body) => api.post('/api/ai/news-write', body),
   referralMe: () => api.get('/api/referral/me'),
   adminFeeds: (q = {}) => api.get('/api/admin/feeds', q),
