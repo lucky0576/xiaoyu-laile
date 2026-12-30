@@ -406,6 +406,26 @@ async function fetchDetail(id) {
 }
 
 /**
+ * 一次性拉最近的短视频，建「条目 → 视频」映射（2026-12-30 用户要求：
+ * 发布时如果这条信息配了视频，也要放进去）。
+ *
+ * 微信的限制：图文正文**不能内嵌可播放视频**（素材上传只返回 media_id，
+ * 没有可播放地址/vid，编辑器的"插入视频"是后台行为）。
+ * 所以落地方式是：正文放视频封面 + 明确入口，「阅读原文」直接指向播放页。
+ */
+async function fetchVideoMap() {
+  const map = new Map();
+  try {
+    const j = await getJson('/api/feeds?limit=500');
+    for (const f of ((j && j.data && j.data.items) || [])) {
+      if (!f || !f.listingId || !f.videoUrl) continue;
+      if (!map.has(f.listingId)) map.set(f.listingId, f);
+    }
+  } catch { /* 没取到就当没有视频 */ }
+  return map;
+}
+
+/**
  * 直接抓原文页面（比平台收录的更全：完整项目编号、联系方式等）。
  *
  * 为什么要抓：平台入库时把「联系方式」脱敏成了「【联系方式已隐藏】」，
@@ -1639,6 +1659,9 @@ if (p.kind === 'cta') return ctaArticle(p.cta, img, p);
     : isScene
       ? (x.link || `${BASE}/#/hangzhou`)
       : `${BASE}/#/detail/${x.id}`;
+  /* 这条配了视频 → 「阅读原文」直达播放页（微信正文放不了可播视频，这是唯一能看的地方） */
+  const video = p.video || null;
+  const sourceUrl = video ? `${BASE}/#/shorts?id=${video.id}` : detail;
   /*
    * 标题前缀（用户 2026-12-20）：
    *   每一篇都要带「对应类型」的前缀，不依赖原文标题里本来有没有。
@@ -1679,6 +1702,10 @@ if (p.kind === 'cta') return ctaArticle(p.cta, img, p);
   const html = `<section style="${S.wrap}">
   <p style="${S.followBar}">👆 关注小鱼来了，获取更多信息</p>
   ${img ? `<img src="${esc(img)}" style="${S.img}" alt="${esc(title)}">` : ''}
+  ${video ? `<section style="margin:0 0 14px;padding:12px 14px;background:#fff8f0;border:1px solid #ffe0c2;border-radius:10px;">
+    <p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#c2410c;">▶ 本条配有短视频${video.durationSec ? `（${Math.round(video.durationSec)} 秒）` : ''}</p>
+    <p style="margin:0;font-size:13.5px;color:#8a5a00;line-height:1.8;">微信图文不能内嵌播放，点左下角「<b>阅读原文</b>」直接看视频；或复制链接到浏览器打开。</p>
+  </section>` : ''}
   ${p.left != null ? `<section style="${S.urg}">
     <p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#c2410c;">⏰ 距投标截止 ${Math.max(1, Math.ceil(p.left))} 天</p>
     <p style="margin:0;font-size:13.5px;color:#8a5a00;">截止 ${esc(x.bidding?.bidDeadline || '')}，要投的抓紧准备材料</p>
@@ -1702,12 +1729,23 @@ if (p.kind === 'cta') return ctaArticle(p.cta, img, p);
   ${isNews ? '资讯来自公开渠道整理，仅供参考。' : '招投标信息收录自各地公共资源交易网与政府采购网，以官方公告为准。'}</p>
 </section>`;
 
-  return { title: title.slice(0, 64), digest, html, content_source_url: detail, kind: p.kind, label: p.label, cover: img };
+  return { title: title.slice(0, 64), digest, html, content_source_url: sourceUrl, kind: p.kind, label: p.label, cover: img };
 }
 
 /* ---------------------------- 生成 ---------------------------- */
+/* 先建「条目 → 视频」映射：这一期哪些篇目配了短视频 */
+const videoMap = await fetchVideoMap();
+let videoHits = 0;
+
 const articles = [];
 for (let i = 0; i < picks.length; i += 1) {
+  /* 给这一篇挂上视频（如果有）：正文放封面+入口，阅读原文指向播放页 */
+  const firstItem = picks[i].item || (picks[i].members || [])[0];
+  const vid = firstItem ? videoMap.get(firstItem.id) : null;
+  if (vid) {
+    picks[i].video = vid;
+    videoHits += 1;
+  }
   // 汇总篇：逐条拉详情，每一条都要有具体内容可写
   if (picks[i].kind === 'group') {
     const details = [];
@@ -1778,6 +1816,7 @@ if (DRY) {
   process.exit(0);
 }
 
+console.log(`  本期配视频：${videoHits} 篇`);
 await fs.mkdir(outDir, { recursive: true });
 const payload = {
   date,
