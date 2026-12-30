@@ -20,7 +20,7 @@
 
 import fs from 'node:fs';
 
-const PREFIX = /^(招投标|政策|项目|招商|供需|活动|科技|赛事|资讯|主理人|服务商|代理业务|关于小鱼来了|场景|大厂入驻)｜/;
+const PREFIX = /^(招投标|政策|项目|招商|供需|活动|科技|赛事|资讯|主理人|服务商|代理业务|关于小鱼来了|场景|大厂入驻|大厂与园区项目)｜/;
 const account = process.argv[2] === 'service' ? 'service' : 'sub';
 const date = process.argv[3] || new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 

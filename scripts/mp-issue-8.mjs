@@ -953,8 +953,34 @@ if (PROFILE === 'service') {
    * （"浙江省商务厅电商选品中心…" 里的"中心"就中招），
    * 结果该位置冒出一条招投标公告，读者会莫名其妙。
    */
-  picks.push({ kind: 'cta', cta: 'bigco', label: '大厂入驻咨询', section: 'bigCo', at: 0, rank: 0 });
-  console.log('  [bigCo] 固定咨询篇（大厂入驻说明）');
+  /*
+   * 大厂/园区项目·按行业讲入驻（2026-12-30 用户要求）：
+   * 「一个一个介绍如何入驻，或者按行业分类」——所以不再是一段通用说明，
+   * 而是从项目/招商池里挑 4~6 条，按行业分组，逐条写「谁、在哪、谁能入驻、怎么入驻」。
+   * 池子空了才退回通用咨询篇（保证这一格永远有内容）。
+   */
+  const bigPool = all
+    .filter((x) => ['invest', 'project'].includes(x.category) && !takenIds.has(x.id) && !badTitle(x.title))
+    /*
+     * 只取「两天前及更早」的项目：最近两天的要留给「昨日新发」和「代理项目」，
+     * 否则这一篇一次吃掉 6 条新数据，别的格子就断供了（踩过：昨日新发变成 fill）。
+     */
+    .filter((x) => {
+      const d = String(x.publishedAt || '').slice(0, 10);
+      if (!d) return true;
+      const cutoff = new Date(Date.parse(`${date}T00:00:00+08:00`) - 1 * 86400000).toISOString().slice(0, 10);
+      return d < cutoff;
+    })
+    .sort((a, b) => (b.text || '').length - (a.text || '').length)
+    .slice(0, 6);
+  if (bigPool.length) {
+    bigPool.forEach((x) => takenIds.add(x.id));
+    picks.push({ kind: 'cta', cta: 'bigco', bigcoItems: bigPool, label: '大厂入驻', section: 'bigCo', at: 0, rank: 0 });
+    console.log(`  [bigCo] 按行业讲入驻：${bigPool.length} 个项目`);
+  } else {
+    picks.push({ kind: 'cta', cta: 'bigco', label: '大厂入驻', section: 'bigCo', at: 0, rank: 0 });
+    console.log('  [bigCo] 无可用项目，退回通用咨询篇');
+  }
 
   /* ⑤ 昨日新发（项目或新闻）：先找昨日发布的项目类，没有再找昨日新闻 */
   const yDate = new Date(Date.parse(`${date}T00:00:00+08:00`) - 86400000).toISOString().slice(0, 10);
@@ -1236,7 +1262,7 @@ function factsOf(p) {
  * 服务号的两篇固定招募篇（用户 2026-12-23：服务号板块含「主理人」「服务商」）。
  * 这两篇不是流水信息，是「招人进来」的落地页，所以内容写死、不依赖当天数据。
  */
-function ctaArticle(kind, img) {
+function ctaArticle(kind, img, p = {}) {
   const host = BASE.replace(/^https?:\/\//, '');
   const wrap = (inner) => `<section style="${S.wrap}">
   <p style="${S.followBar}">👆 关注小鱼来了，获取更多信息</p>
@@ -1248,6 +1274,56 @@ function ctaArticle(kind, img) {
 
   /* 大厂入驻咨询（2026-12-30 用户要求，订阅号固定一篇，要详细） */
   if (kind === 'bigco') {
+    /* 有具体项目 → 按行业分组、一条一条讲怎么入驻（用户 2026-12-30 的要求） */
+    const items = Array.isArray(p.bigcoItems) ? p.bigcoItems.filter(Boolean) : [];
+    if (items.length) {
+      const industryOf = (x) => {
+        const n = (x.industries || []).map((i) => i.name).filter(Boolean)[0];
+        return n || '其他';
+      };
+      const whoCanEnter = (x) => {
+        const t = `${x.title || ''} ${x.summary || ''}`;
+        if (/招募|入围|入围后|合作商/.test(t)) return '能承接该业务、有对应资质与团队的服务商（入围后签协议）';
+        if (/招商|招引|园区|经开区|高新区/.test(t)) return '符合该园区主导产业方向、有意落地设厂/设点/设研发中心的企业';
+        if (/需求|寻|征集|采购/.test(t)) return '有对应产能、案例与资质的团队，可直接报名对接';
+        return '从事该行业、能提供对应产品/服务的企业';
+      };
+      const groups = new Map();
+      for (const x of items) {
+        const k = industryOf(x);
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(x);
+      }
+      const body = [...groups.entries()].slice(0, 4).map(([ind, list]) => `
+    <p style="${S.h2}">${esc(ind)} · ${list.length} 个项目</p>
+    ${list.slice(0, 3).map((x, i) => {
+    const city = cityOf(x);
+    const link = x.link || `${BASE}/#/detail/${x.id}`;
+    return `<section style="margin:0 0 14px;padding:14px 16px;border:1px solid #e9eef5;border-radius:12px;background:#fbfcfe;">
+      <p style="margin:0 0 8px;font-size:15.5px;font-weight:700;line-height:1.6;color:#111;">${i + 1}. ${esc(shortTitle(x.title, 46))}</p>
+      <p style="margin:0 0 6px;font-size:13px;color:#5a6573;line-height:1.8;">${city ? `📍 ${esc(city)}　` : ''}${x.typeName && /[\u4e00-\u9fa5]/.test(String(x.typeName)) ? `🏷 ${esc(String(x.typeName).slice(0, 12))}　` : ''}${x.publishedAt ? `🗓 ${esc(String(x.publishedAt).slice(0, 10))}` : ''}</p>
+      ${x.summary ? `<p style="margin:0 0 8px;font-size:14px;color:#3d3d3d;line-height:1.8;">${esc(clip(String(x.summary).replace(/\s+/g, ' '), 130))}</p>` : ''}
+      <p style="margin:0 0 4px;font-size:13.5px;color:#333;line-height:1.7;"><b>谁能入驻</b>：${esc(whoCanEnter(x))}</p>
+      <p style="margin:0 0 4px;font-size:13.5px;color:#333;line-height:1.7;"><b>怎么入驻</b>：先在平台看详情（含联系人/附件），报名或把资料发到 service@xiaoyulaile.icu，我们按项目转给对应方</p>
+      <p style="margin:0;font-size:12.5px;color:#8a97a8;line-height:1.7;word-break:break-all;">详情：${esc(link)}</p>
+    </section>`;
+  }).join('\n    ')}`).join('\n  ');
+
+      const title = `大厂与园区项目｜按行业看谁能入驻、怎么入驻（${items.length} 个）`.slice(0, 64);
+      const digest = clip(`按行业整理 ${items.length} 个正在招募/招商的大厂与园区项目：谁在做、在哪、谁能入驻、怎么对接。`, 120);
+      const html = wrap(`
+  <p style="${S.p}">这一篇按行业分类，把平台在跟的<b>大厂与园区项目</b>一个一个列出来：
+  项目方是谁、在哪个城市、什么样的企业能进去、具体怎么对接。
+  不是泛泛讲「怎么找机会」，是可以直接照着报名的。</p>
+  ${body}
+  <p style="${S.h2}">通用入驻流程（三步）</p>
+  <p style="${S.p}">1. 看详情：项目页里有联系人、资质要求、截止时间与附件<br>
+  2. 备资料：营业执照、相关资质、近三年同类案例（3 个即可）<br>
+  3. 对接：平台把资料转给项目方，或按项目页说明直接报名</p>
+  <p style="${S.p}">资料不齐也能先来问：service@xiaoyulaile.icu（注明「项目入驻 + 公司名」）。</p>`);
+      return { title, digest, html, content_source_url: `${BASE}/#/invest`, kind: 'cta', label: '大厂入驻', cover: img };
+    }
+
     const title = '大厂入驻｜龙头企业入驻平台，发布需求与对接供应商'.slice(0, 64);
     const digest = clip('面向大型企业与龙头企业的入驻咨询：平台能提供什么、入驻要什么材料、多久能上线、后续怎么对接。', 120);
     const html = wrap(`
@@ -1530,7 +1606,7 @@ function groupArticle(p, img) {
 
 function articleFor(p, idx, img) {
 if (p.kind === 'group') return groupArticle(p, img);
-if (p.kind === 'cta') return ctaArticle(p.cta, img);
+if (p.kind === 'cta') return ctaArticle(p.cta, img, p);
   const x = p.item;
   const isNews = p.kind === 'news';
   const isScene = p.kind === 'scene' || x.category === 'scene';
