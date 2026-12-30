@@ -1,0 +1,3240 @@
+小鱼来了AI信息发布平台 V1.0					第 1 页 / 共 60 页
+------------------------------------------------------------------------------
+/* ===== server.js ===== */
+import os from 'node:os';
+import path from 'node:path';
+import dns from 'node:dns';
+import { createApp } from './src/http/app.js';
+import { config, PUBLIC_DIR } from './src/config.js';
+import { registerStatic } from './src/http/static.js';
+import db from './src/store/db.js';
+import registerRoutes from './src/routes/index.js';
+import registerSharePageRoutes from './src/routes/share-page.js';
+import newsSvc from './src/services/news.js';
+import notifySvc from './src/services/notify.js';
+import { sweepOtps } from './src/services/auth.js';
+import chunksSvc from './src/services/chunks.js';
+import fileCleanupSvc from './src/services/file-cleanup.js';
+import backupSvc from './src/services/backup.js';
+import auditLogSvc from './src/services/audit-log.js';
+import anomalyMonitorSvc from './src/services/anomaly-monitor.js';
+import bidReminders from './src/services/bid-reminders.js';
+import biddingZj from './src/services/bidding-zj.js';
+import hzCrawl from './src/services/hz-crawl.js';
+import zjtech from './src/services/zjtech.js';
+import baiduScenesSvc from './src/services/baidu-scenes-store.js';
+import wechatIssue from './src/services/wechat-issue.js';
+import { seedIfEmpty } from './scripts/seed.js';
+let processErrorCount = 0;
+function logProcessError(kind, error) {
+  processErrorCount += 1;
+  const detail = error instanceof Error ? `${error.stack || error.message}` : String(error);
+  console.error(`[fatal-guard] ${kind} #${processErrorCount} at ${new Date().toISOString()}\n${d
+}
+process.on('unhandledRejection', (reason) => {
+  try { logProcessError('unhandledRejection', reason); } catch { /* 兜底里再抛就只能认了 */ }
+});
+process.on('uncaughtException', (error) => {
+  try { logProcessError('uncaughtException', error); } catch { /* 同上 */ }
+});
+try {
+  dns.setDefaultResultOrder('ipv4first');
+} catch {
+}
+const argv = process.argv.slice(2);
+const argOf = (name) => {
+  const i = argv.findIndex((a) => a === `--${name}`);
+  return i >= 0 ? argv[i + 1] : undefined;
+};
+const PORT = Number(argOf('port') || process.env.PORT || config.port);
+const HOST = argOf('host') || config.host;
+const NO_SEED = argv.includes('--no-seed') || process.env.NO_SEED === '1';
+const app = createApp();
+
+
+小鱼来了AI信息发布平台 V1.0					第 2 页 / 共 60 页
+------------------------------------------------------------------------------
+registerSharePageRoutes(app);
+registerStatic(app, PUBLIC_DIR);
+registerRoutes(app);
+let timers = [];
+function startJobs() {
+  const run = (name, fn, everyMs) => {
+    const t = setInterval(() => {
+      try {
+        const r = fn();
+        if (r && (r.expired || r.reminded || r.removed || r.digestSent)) console.log(`[job:${nam
+      } catch (err) {
+        console.warn(`[job:${name}] 失败:`, err.message);
+      }
+    }, everyMs);
+    if (t.unref) t.unref();
+    timers.push(t);
+  };
+  run('expire', () => ({ expired: notifySvc.expireListings() }), 5 * 60_000);
+  run('remind', () => ({ reminded: notifySvc.remindExpiring() }), 30 * 60_000);
+  run('otp-sweep', () => ({ swept: sweepOtps() }), 60 * 60_000);
+  const pruneOnce = () => {
+    try {
+      const r = notifySvc.pruneNotifications({ keepDays: 30, perUser: 200 });
+      if (r.removed) console.log('[job:prune-notify]', r);
+      return r;
+    } catch (err) {
+      console.warn('[job:prune-notify] 失败:', err.message);
+      return {};
+    }
+  };
+  setTimeout(pruneOnce, 5 * 60_000).unref?.();
+  run('prune-notify', pruneOnce, 6 * 60 * 60_000);
+  run('listing-digest', () => {
+    try {
+      const sent = notifySvc.pushListingDigest({ days: 1, topN: 8, minGapHours: 20 });
+      return { digestSent: sent };
+    } catch (err) {
+      console.warn('[job:listing-digest] 失败:', err.message);
+      return {};
+    }
+  }, 2 * 60 * 60_000);
+  setTimeout(() => {
+    import('./src/services/kfq-news.js')
+      .then((m) => m.default.crawlAll())
+      .then((r) => console.log('[job:kfq-news] 新增', r.added, '更新', r.updated, '总数', r.tota
+      .catch((err) => console.warn('[job:kfq-news] 首次抓取失败:', err.message));
+  }, 40_000);
+  run('kfq-news', () => {
+    import('./src/services/kfq-news.js')
+      .then((m) => m.default.crawlAll())
+
+
+小鱼来了AI信息发布平台 V1.0					第 3 页 / 共 60 页
+------------------------------------------------------------------------------
+      .then((r) => {
+        if (r.added || r.updated) {
+          console.log('[job:kfq-news] 新增', r.added, '更新', r.updated, '总数', r.total);
+        }
+      })
+      .catch((err) => console.warn('[job:kfq-news] 失败:', err.message));
+    return {};
+  }, 6 * 60 * 60_000);
+  run('bid-reminder', () => {
+    bidReminders
+      .sendDueBidReminders()
+      .then((r) => {
+        if (r.sent || r.failed) console.log('[job:bid-reminder]', r);
+      })
+      .catch((err) => console.warn('[job:bid-reminder] 失败:', err.message));
+    return {};
+  }, 10 * 60_000);
+  const biddingZjTick = () => {
+    if (!biddingZj.isDue()) return {};
+    biddingZj
+      .collect({ limit: 8 })
+      .then((r) => console.log('[job:bidding-zj]', { scanned: r.scanned, created: r.created, ski
+      .catch((err) => console.warn('[job:bidding-zj] 失败:', err.message));
+    return {};
+  };
+  setTimeout(biddingZjTick, 90_000);
+  run('bidding-zj', biddingZjTick, 30 * 60_000);
+  run('wechat-issue-remind', () => {
+    let r;
+    try {
+      r = wechatIssue.remindDueIssues();
+    } catch (err) {
+      console.warn('[job:wechat-issue-remind] 检查失败:', err.message);
+      return {};
+    }
+    const due = [...(r.service || []), ...(r.subscription || [])];
+    if (!due.length) return {};
+    const admins = db.collection('users').all().filter((u) => u && u.isAdmin && !u.banned);
+    for (const item of due) {
+      for (const a of admins) {
+        notifySvc.notify({
+          userId: a.id,
+          type: 'system',
+          title: item.title,
+          body: item.body,
+          link: '#/admin-wechat-issue',
+          meta: { channel: 'wechat-issue', key: item.key },
+        });
+      }
+    }
+
+
+小鱼来了AI信息发布平台 V1.0					第 4 页 / 共 60 页
+------------------------------------------------------------------------------
+    return { reminded: due.length, admins: admins.length };
+  }, 6 * 60 * 60_000);
+  run('hz-crawl', () => {
+    if (!hzCrawl.isDue(20)) return {};
+    hzCrawl
+      .crawlAndSave({ keepDays: 180 })
+      .then((r) => {
+        try {
+          hzCrawl.markRun({ okCount: r.okCount, failCount: r.failCount, added: r.added });
+        } catch { /* ignore */ }
+        console.log('[job:hz-crawl]', { ok: r.okCount, fail: r.failCount, added: r.added });
+      })
+      .catch((err) => console.warn('[job:hz-crawl] 失败:', err.message));
+    return {};
+  }, 2 * 60 * 60_000);
+  const zjtechTick = () => {
+    if (!zjtech.isDue(12)) return {};
+    zjtech.crawlAll()
+      .then((r) => console.log('[job:zjtech]', { counts: r.counts, added: r.added, changed: r.ch
+      .catch((err) => console.warn('[job:zjtech] 失败:', err.message));
+    return {};
+  };
+  setTimeout(zjtechTick, 70_000).unref?.();
+  run('zjtech', zjtechTick, 2 * 60 * 60_000);
+  const baiduScenesTick = () => {
+    try {
+      const r = baiduScenesSvc.checkAndRemind();
+      if (r && r.reminded) console.log('[job:baidu-scenes-remind]', r);
+    } catch (err) {
+      console.warn('[job:baidu-scenes-remind] 失败:', err.message);
+    }
+    return {};
+  };
+  setTimeout(baiduScenesTick, 100_000).unref?.();
+  run('baidu-scenes-remind', baiduScenesTick, 6 * 60 * 60_000);
+  run('chunk-sweep', () => {
+    chunksSvc
+      .sweepStale()
+      .then((n) => {
+        if (n) console.log('[job:chunk-sweep] swept', n);
+      })
+      .catch((err) => console.warn('[job:chunk-sweep] 失败:', err.message));
+    return {};
+  }, 60 * 60_000);
+  try {
+    notifySvc.expireListings();
+  } catch {
+  }
+  setTimeout(() => {
+    bidReminders
+
+
+小鱼来了AI信息发布平台 V1.0					第 5 页 / 共 60 页
+------------------------------------------------------------------------------
+      .sendDueBidReminders()
+      .then((r) => {
+        if (r.sent || r.failed) console.log('[job:bid-reminder] 首轮', r);
+      })
+      .catch((err) => console.warn('[job:bid-reminder] 首轮失败:', err.message));
+  }, 60_000).unref?.();
+  setTimeout(() => {
+    try {
+      const r = fileCleanupSvc.cleanupOrphanFiles({ minAgeHours: 24 });
+      if (r.removedFiles || r.removedRecords) {
+        console.log(
+          `[job:file-cleanup] 删除记录 ${r.removedRecords} 条、文件 ${r.removedFiles} 个，释放 $
+        );
+      }
+    } catch (err) {
+      console.warn('[job:file-cleanup] 首轮失败:', err.message);
+    }
+  }, 180_000).unref?.();
+  const snapOnce = () => {
+    const r = backupSvc.snapshot();
+    if (r.ok && r.copied) {
+      console.log(`[job:backup] 快照 ${r.copied} 个集合，${r.mb} MB`);
+    }
+    return r;
+  };
+  setTimeout(snapOnce, 120_000).unref?.();
+  run('backup', () => snapOnce(), 6 * 60 * 60_000);
+  run('file-cleanup', () => {
+    const r = fileCleanupSvc.cleanupOrphanFiles({ minAgeHours: 24 });
+    return r.removedFiles ? { removed: r.removedFiles, mb: r.mb } : {};
+  }, 6 * 60 * 60_000);
+  run('audit-prune', () => {
+    const n = auditLogSvc.pruneLogs();
+    return n ? { removed: n, keepDays: auditLogSvc.KEEP_DAYS } : {};
+  }, 24 * 60 * 60_000);
+  run('anomaly-sweep', () => {
+    const n = anomalyMonitorSvc.sweep();
+    return n ? { swept: n } : {};
+  }, 30 * 60_000);
+}
+function lanAddresses() {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const ni of list || []) {
+      if (ni.family === 'IPv4' && !ni.internal) out.push(ni.address);
+    }
+  }
+  return out;
+}
+function banner(port, host) {
+
+
+小鱼来了AI信息发布平台 V1.0					第 6 页 / 共 60 页
+------------------------------------------------------------------------------
+  const lan = lanAddresses();
+  const base = config.publicBaseUrl || '';
+  const lines = [
+    '',
+    '  ┌──────────────────────────────────────────────────────────────┐',
+    `  │  ${config.appName}${' '.repeat(Math.max(0, 44 - config.appName.length * 2))}│`,
+    `  │  ${config.appSlogan}${' '.repeat(Math.max(0, 40 - config.appSlogan.length * 2))}│`,
+    '  └──────────────────────────────────────────────────────────────┘',
+    '',
+    `  本机访问     http://127.0.0.1:${port}`,
+  ];
+  for (const ip of lan) {
+    lines.push(`  局域网/手机  http://${ip}:${port}`);
+  }
+  lines.push(
+    `  对外访问     ${base || '（未设置 PUBLIC_BASE_URL，分享链接将按访问者浏览器地址生成）'}`,
+    '',
+    `  AI 引擎      ${config.ai.apiKey ? `${config.ai.model} @ ${config.ai.baseUrl}` : '内置本地
+    `  微信         ${config.wechat.appId ? '已配置公众号' : '演示模式（可一键微信演示登录）'}`,
+    `  邮件         ${config.smtp.host ? `SMTP ${config.smtp.host}` : '演示模式（写入 data/outbo
+    `  存储         ${path.relative(process.cwd(), config.publicBaseUrl ? '' : '')}${''}data/ (J
+    '',
+    '  外网访问：把路由器 8787 端口映射到本机，或执行',
+    '    cloudflared tunnel --url http://127.0.0.1:' + port,
+    '    ngrok http ' + port,
+    '  然后把生成的公网地址写入 .env 的 PUBLIC_BASE_URL，分享二维码即可被外网访问。',
+    '',
+    '  按 Ctrl+C 停止服务',
+    '',
+  );
+  console.log(lines.join('\n'));
+}
+async function main() {
+  db.installShutdownHook();
+  if (!NO_SEED) {
+    try {
+      const seeded = await seedIfEmpty();
+      if (seeded.created) {
+        console.log(`[seed] 已写入演示数据：${seeded.users} 位用户 / ${seeded.listings} 条信息 /
+      }
+    } catch (err) {
+      console.warn('[seed] 演示数据写入失败（不影响启动）:', err.message);
+    }
+  }
+  const server = await app.listen(PORT, HOST);
+  startJobs();
+  banner(server.address().port, HOST);
+  const shutdown = async () => {
+    console.log('\n正在关闭…');
+    for (const t of timers) clearInterval(t);
+
+
+小鱼来了AI信息发布平台 V1.0					第 7 页 / 共 60 页
+------------------------------------------------------------------------------
+    db.flush();
+    await app.close();
+    process.exit(0);
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+main().catch((err) => {
+  console.error('启动失败：', err);
+  process.exit(1);
+});
+/* ===== src/config.js ===== */
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+function loadDotEnv() {
+  const file = path.join(ROOT, '.env');
+  if (!fs.existsSync(file)) return;
+  let raw = '';
+  try {
+    raw = fs.readFileSync(file, 'utf8');
+  } catch {
+    return;
+  }
+  for (const line of raw.split(/\r?\n/)) {
+    const s = line.trim();
+    if (!s || s.startsWith('#')) continue;
+    const eq = s.indexOf('=');
+    if (eq < 1) continue;
+    const key = s.slice(0, eq).trim();
+    let val = s.slice(eq + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    if (process.env[key] === undefined) process.env[key] = val;
+  }
+}
+loadDotEnv();
+const env = (k, d = '') => (process.env[k] === undefined || process.env[k] === '' ? d : process.
+const num = (k, d) => {
+  const v = Number(process.env[k]);
+  return Number.isFinite(v) ? v : d;
+};
+const bool = (k, d = false) => {
+  const v = process.env[k];
+
+
+小鱼来了AI信息发布平台 V1.0					第 8 页 / 共 60 页
+------------------------------------------------------------------------------
+  if (v === undefined || v === '') return d;
+  return /^(1|true|yes|on)$/i.test(v);
+};
+const SECRET_FILE = path.join(ROOT, 'data', '.secret');
+function persistentSecret() {
+  const fromEnv = env('SESSION_SECRET');
+  if (fromEnv) return fromEnv;
+  try {
+    if (fs.existsSync(SECRET_FILE)) {
+      const s = fs.readFileSync(SECRET_FILE, 'utf8').trim();
+      if (s.length >= 32) return s;
+    }
+  } catch {
+  }
+  const s = crypto.randomBytes(48).toString('hex');
+  try {
+    fs.mkdirSync(path.dirname(SECRET_FILE), { recursive: true });
+    fs.writeFileSync(SECRET_FILE, s, { mode: 0o600 });
+  } catch {
+  }
+  return s;
+}
+export const DATA_DIR = path.resolve(ROOT, env('DATA_DIR', 'data'));
+export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+export const TMP_DIR = path.join(DATA_DIR, 'tmp');
+export const PUBLIC_DIR = path.join(ROOT, 'public');
+export const AMAP_KEY = env('AMAP_KEY', '');
+for (const d of [DATA_DIR, UPLOAD_DIR, TMP_DIR]) {
+  fs.mkdirSync(d, { recursive: true });
+}
+export const config = {
+  appName: env('APP_NAME', '小鱼来了'),
+  icpNumber: env('ICP_NUMBER', '浙ICP备2026106644号-1 · 浙ICP备2026116570号'),
+  appSlogan: env('APP_SLOGAN', '小鱼来了 · AI 驱动的产业互联网 B2B B2G平台｜让每一条好项目，都被
+  icpNotice: (() => {
+    const raw = process.env.ICP_NOTICE;
+    if (raw === undefined) return '';
+    const t = String(raw).trim();
+    if (!t || ['off', '0', 'false', 'none', 'no'].includes(t.toLowerCase())) return '';
+    return t;
+  })(),
+  host: env('HOST', '0.0.0.0'),
+  port: num('PORT', 8787),
+  publicBaseUrl: env('PUBLIC_BASE_URL', '').replace(/\/+$/, ''),
+  siteDomain: env('SITE_DOMAIN', 'www.xiaoyulaile.icu').replace(/^https?:\/\//, '').replace(/\/+
+  sessionSecret: persistentSecret(),
+  sessionDays: num('SESSION_DAYS', 2),
+  render: {
+    serviceUrl: env('RENDER_SERVICE_URL', '').replace(/\/+$/, ''),
+    token: env('RENDER_TOKEN', ''),
+
+
+小鱼来了AI信息发布平台 V1.0					第 9 页 / 共 60 页
+------------------------------------------------------------------------------
+    timeoutMs: num('RENDER_TIMEOUT_MS', 45000),
+  },
+  vision: {
+    baseUrl: env('VISION_BASE_URL', 'https://open.bigmodel.cn/api/paas/v4').replace(/\/+$/, ''),
+    apiKey: env('ZHIPU_API_KEY', ''),
+    model: env('VISION_MODEL', 'Qwen/Qwen3-VL-30B-A3B-Instruct'),
+    timeoutMs: num('VISION_TIMEOUT_MS', 60000),
+    fallbackModels: env(
+      'VISION_FALLBACK_MODELS',
+      'Qwen/Qwen3-VL-30B-A3B-Instruct,Qwen/Qwen3-VL-32B-Instruct',
+    )
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  },
+  asr: {
+    baseUrl: env('ASR_BASE_URL', 'https://api.siliconflow.cn/v1').replace(/\/+$/, ''),
+    apiKey: env('SILICONFLOW_API_KEY', ''),
+    model: env('ASR_MODEL', 'FunAudioLLM/SenseVoiceSmall'),
+    timeoutMs: num('ASR_TIMEOUT_MS', 90000),
+  },
+  maxUploadBytes: num('MAX_UPLOAD_BYTES', 512 * 1024 * 1024), // 512MB，支持视频
+  maxJsonBytes: num('MAX_JSON_BYTES', 8 * 1024 * 1024),
+  ai: {
+    baseUrl: env('AI_BASE_URL', 'https://api.deepseek.com/v1').replace(/\/+$/, ''),
+    apiKey: env('AI_API_KEY', ''),
+    model: env('AI_MODEL', 'deepseek-chat'),
+    timeoutMs: num('AI_TIMEOUT_MS', 60000),
+    enabled: bool('AI_ENABLED', true),
+  },
+  invest: {
+    bankName: env('INVEST_BANK_NAME', ''),
+    bankCard: env('INVEST_BANK_CARD', ''),
+    bankBranch: env('INVEST_BANK_BRANCH', ''),
+  },
+  douyin: {
+    clientKey: env('DOUYIN_CLIENT_KEY', ''),
+    clientSecret: env('DOUYIN_CLIENT_SECRET', ''),
+    redirectUri: env('DOUYIN_REDIRECT_URI', ''),
+    demoMode: bool('DOUYIN_DEMO_MODE', true),
+  },
+  search: {
+    provider: env('SEARCH_PROVIDER', '').toLowerCase(),
+    apiKey: env('SEARCH_API_KEY', ''),
+    timeoutMs: num('SEARCH_TIMEOUT_MS', 12000),
+  },
+  wechat: {
+    appId: env('WECHAT_APP_ID', ''),
+    appSecret: env('WECHAT_APP_SECRET', ''),
+    subAppId: env('WECHAT_SUB_APP_ID', ''),
+
+
+小鱼来了AI信息发布平台 V1.0					第 10 页 / 共 60 页
+------------------------------------------------------------------------------
+    subAppSecret: env('WECHAT_SUB_APP_SECRET', ''),
+    subToken: env('WECHAT_SUB_TOKEN', ''),
+    openAppId: env('WECHAT_OPEN_APP_ID', ''),
+    openAppSecret: env('WECHAT_OPEN_APP_SECRET', ''),
+    token: env('WECHAT_TOKEN', ''),
+    demoMode: bool('WECHAT_DEMO_MODE', true),
+  },
+  smtp: {
+    host: env('SMTP_HOST', ''),
+    port: num('SMTP_PORT', 465),
+    secure: bool('SMTP_SECURE', true),
+    user: env('SMTP_USER', ''),
+    pass: env('SMTP_PASS', ''),
+    from: env('SMTP_FROM', ''),
+  },
+  sms: {
+    provider: env('SMS_PROVIDER', 'demo'),
+    demoReturnCode: bool('SMS_DEMO_RETURN_CODE', true),
+  },
+  payments: {
+    provider: env('PAYMENT_PROVIDER', 'offline'),
+    platformFeeRate: num('PLATFORM_FEE_RATE', 0.03),
+  },
+  meeting: {
+    provider: env('MEETING_PROVIDER', 'builtin'),
+    externalUrlTemplate: env('MEETING_URL_TEMPLATE', ''),
+  },
+};
+export const aiConfigured = () => Boolean(config.ai.apiKey && config.ai.enabled);
+export const wechatConfigured = () =>
+  Boolean(config.wechat.appId && config.wechat.appSecret);
+export default config;
+export const NEWS_BRIEF = String(process.env.NEWS_BRIEF ?? '0') !== '0';
+/* ===== src/data/baidu-scenes.js ===== */
+export const BAIDU_SCENES_CAPTURED_AT = '2026-12-28 11:55';
+export const BAIDU_SCENES_SOURCE_URL = 'https://test.baidu.com/collection/channel/square';
+export const BAIDU_SCENES_SOURCE_NAME = '采集渠道项目广场';
+export const BAIDU_SCENES = [
+ {
+  "id": "1466",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "德国/法国/波兰采集需求",
+  "titleEn": "Data collection requirements for Germany/France/Poland",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1466",
+  "expectBegin": "2027-01-01 00:00:00",
+  "expectEnd": "2028-01-01 00:00:00",
+  "deadline": "2026-12-31 11:47:05",
+  "publishBegin": "2026-12-28 11:47:05",
+  "status": "询价中",
+
+
+小鱼来了AI信息发布平台 V1.0					第 11 页 / 共 60 页
+------------------------------------------------------------------------------
+  "summary": "1、采集国家以及量级：德国16000km，法国14000km，波兰6000km；\n2、需供应商负责内容：
+  "detail": "1、采集国家以及量级：德国16000km，法国14000km，波兰6000km；\n2、需供应商负责内容：①
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "欧洲数据采集项目(德国、法国、波兰).docx",
+    "url": "/files/f_my6r8pxwx6p74w/collection_2026-12-28_1798429363_%E6%AC%A7%E6%B4%B2%E6%95%B0
+    "fileId": "f_my6r8pxwx6p74w"
+   },
+   {
+    "name": "海外数据采集-德国_法国_波兰-疑问文档&报价表.xlsx",
+    "url": "/files/f_my6r8qh3c9niuu/collection_2026-12-28_1798429366_%E6%B5%B7%E5%A4%96%E6%95%B0
+    "fileId": "f_my6r8qh3c9niuu"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "整包",
+    "quantity": "36000",
+    "unit": "km",
+    "deviceReq": "1",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 11:47:05",
+  "raw": {
+   "clue_id": "3692",
+   "type": "0",
+   "expect_begin_time": "2027-01-01 00:00:00",
+   "expect_end_time": "2028-01-01 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 11:47:05",
+   "publish_end_time": "2026-12-31 11:47:05",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_hanxiayu",
+   "create_time": "2026-12-28 11:45:13",
+   "update_time": "2026-12-28 11:47:05",
+   "is_running": 1,
+   "apply_channel_list": []
+  }
+ },
+ {
+  "id": "1465",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "场景数据采集",
+  "titleEn": "",
+
+
+小鱼来了AI信息发布平台 V1.0					第 12 页 / 共 60 页
+------------------------------------------------------------------------------
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1465",
+  "expectBegin": "2026-12-28 00:00:00",
+  "expectEnd": "2027-02-28 00:00:00",
+  "deadline": "2026-12-29 11:16:52",
+  "publishBegin": "2026-12-28 11:16:52",
+  "status": "询价中",
+  "summary": "项目名称：场景数据采集项目\n1.需求总量：10万\n2.价格：见图片“阶梯价格”\n3.结算周期
+  "detail": "项目名称：场景数据采集项目\n1.需求总量：10万\n2.价格：见图片“阶梯价格”\n3.结算周期
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "07-3D场景采集_数据回传说明-1109更新(1).pdf",
+    "url": "/files/f_my6r8lwdp2264r/collection_2026-12-28_1798427706_07-3D%E5%9C%BA%E6%99%AF%E9%
+    "fileId": "f_my6r8lwdp2264r"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "场景",
+    "quantity": "100000",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 11:16:52",
+  "raw": {
+   "clue_id": "3686",
+   "type": "0",
+   "expect_begin_time": "2026-12-28 00:00:00",
+   "expect_end_time": "2027-02-28 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 11:16:52",
+   "publish_end_time": "2026-12-29 11:16:52",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_sunxin06",
+   "create_time": "2026-12-28 11:15:56",
+   "update_time": "2026-12-28 11:16:52",
+   "is_running": 1,
+   "apply_channel_list": []
+  }
+ },
+ {
+  "id": "1464",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "现实场景建模和网页设计开发数据",
+
+
+小鱼来了AI信息发布平台 V1.0					第 13 页 / 共 60 页
+------------------------------------------------------------------------------
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1464",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2027-01-31 00:00:00",
+  "deadline": "2026-12-28 18:37:34",
+  "publishBegin": "2026-12-25 18:37:34",
+  "status": "询价中",
+  "summary": "用 threejs、webgpu、webgl 技术对物理、现实场景建模，如家具、机械结构或室内场景，关
+  "detail": "用 threejs、webgpu、webgl 技术对物理、现实场景建模，如家具、机械结构或室内场景，关
+  "needSample": true,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "现实场景建模",
+    "quantity": "500",
+    "unit": "套",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "网页设计开发",
+    "quantity": "500",
+    "unit": "套",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-25 18:37:34",
+  "raw": {
+   "clue_id": "3691",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2027-01-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-25 18:37:34",
+   "publish_end_time": "2026-12-28 18:37:34",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_hefa",
+   "create_time": "2026-12-25 18:08:45",
+   "update_time": "2026-12-25 18:37:34",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "长**华",
+     "create_time": "2026-12-25 18:43:19",
+     "status_name": "待审核",
+     "dimension": "网页设计开发",
+
+
+小鱼来了AI信息发布平台 V1.0					第 14 页 / 共 60 页
+------------------------------------------------------------------------------
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "长**华",
+     "create_time": "2026-12-25 18:43:19",
+     "status_name": "待审核",
+     "dimension": "现实场景建模",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1463",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "中文视频与音视频数据采购项目",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1463",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2027-01-31 00:00:00",
+  "deadline": "2026-12-28 17:57:02",
+  "publishBegin": "2026-12-25 17:57:02",
+  "status": "询价中",
+  "summary": "项目详情：\n1.需求描述\n采购一批覆盖多场景的中文视频数据与中文音视频数据，并配套完
+  "detail": "项目详情：\n1.需求描述\n采购一批覆盖多场景的中文视频数据与中文音视频数据，并配套完
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "中文视频数据最终SOW.docx",
+    "url": "/files/f_my6r8lq03gp818/collection_2026-12-25_1798192383_%E4%B8%AD%E6%96%87%E8%A7%86
+    "fileId": "f_my6r8lq03gp818"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "视频",
+    "quantity": "46",
+    "unit": "小时",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "音视频",
+    "quantity": "46",
+    "unit": "小时",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+
+
+小鱼来了AI信息发布平台 V1.0					第 15 页 / 共 60 页
+------------------------------------------------------------------------------
+  ],
+  "updateTime": "2026-12-25 17:57:02",
+  "raw": {
+   "clue_id": "3683",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2027-01-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-25 17:57:02",
+   "publish_end_time": "2026-12-28 17:57:02",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_wuman03",
+   "create_time": "2026-12-25 17:55:49",
+   "update_time": "2026-12-25 17:57:02",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "湖**司",
+     "create_time": "2026-12-25 22:24:23",
+     "status_name": "待审核",
+     "dimension": "音视频",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "湖**司",
+     "create_time": "2026-12-25 22:24:23",
+     "status_name": "待审核",
+     "dimension": "视频",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1462",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "剪辑及返修视频数据",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1462",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2026-12-31 00:00:00",
+  "deadline": "2026-12-28 17:57:11",
+  "publishBegin": "2026-12-25 17:57:11",
+  "status": "询价中",
+  "summary": "需求：\n1.单条剪辑数据：最终成片＋全部原始长素材（含未使用的素材）＋真实剪辑需求。
+  "detail": "需求：\n1.单条剪辑数据：最终成片＋全部原始长素材（含未使用的素材）＋真实剪辑需求。\
+  "needSample": true,
+
+
+小鱼来了AI信息发布平台 V1.0					第 16 页 / 共 60 页
+------------------------------------------------------------------------------
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "单条剪辑数据",
+    "quantity": "100000",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "多轮返修数据",
+    "quantity": "100000",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-25 17:57:11",
+  "raw": {
+   "clue_id": "3690",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2026-12-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-25 17:57:11",
+   "publish_end_time": "2026-12-28 17:57:11",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_wenjiajing",
+   "create_time": "2026-12-25 17:52:36",
+   "update_time": "2026-12-25 17:57:11",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "曼**创",
+     "create_time": "2026-12-26 15:10:43",
+     "status_name": "待审核",
+     "dimension": "多轮返修数据",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "曼**创",
+     "create_time": "2026-12-26 15:10:43",
+     "status_name": "待审核",
+     "dimension": "单条剪辑数据",
+     "dimension_en": ""
+    },
+    {
+
+
+小鱼来了AI信息发布平台 V1.0					第 17 页 / 共 60 页
+------------------------------------------------------------------------------
+     "channel_name": "湖**司",
+     "create_time": "2026-12-25 22:18:25",
+     "status_name": "待审核",
+     "dimension": "多轮返修数据",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "湖**司",
+     "create_time": "2026-12-25 22:18:25",
+     "status_name": "待审核",
+     "dimension": "单条剪辑数据",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1461",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "CAD图纸征集",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1461",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2026-12-31 00:00:00",
+  "deadline": "2026-12-29 10:19:12",
+  "publishBegin": "2026-12-28 10:19:12",
+  "status": "询价中",
+  "summary": "一、项目简介优先考虑能体现设计思路和优化过程的图纸。\n以二维图纸为主\n必须是可编辑
+  "detail": "一、项目简介优先考虑能体现设计思路和优化过程的图纸。\n以二维图纸为主\n必须是可编辑
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "CAD 原始图纸征集指南.pdf",
+    "url": "/files/f_my6r8lhd2iexq3/collection_2026-12-25_1798189839_CAD%20%E5%8E%9F%E5%A7%8B%E5
+    "fileId": "f_my6r8lhd2iexq3"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "CAD图纸征集",
+    "quantity": "10000",
+    "unit": "份",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 10:19:12",
+  "raw": {
+
+
+小鱼来了AI信息发布平台 V1.0					第 18 页 / 共 60 页
+------------------------------------------------------------------------------
+   "clue_id": "3689",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2026-12-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 10:19:12",
+   "publish_end_time": "2026-12-29 10:19:12",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_wenjiajing",
+   "create_time": "2026-12-25 17:14:43",
+   "update_time": "2026-12-28 10:19:12",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "桐**网",
+     "create_time": "2026-12-26 18:35:30",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "万**息",
+     "create_time": "2026-12-26 17:32:11",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "山**司",
+     "create_time": "2026-12-26 12:16:46",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "威**技",
+     "create_time": "2026-12-26 09:45:37",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "桂**标",
+     "create_time": "2026-12-26 00:30:19",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    },
+
+
+小鱼来了AI信息发布平台 V1.0					第 19 页 / 共 60 页
+------------------------------------------------------------------------------
+    {
+     "channel_name": "小**豆",
+     "create_time": "2026-12-25 19:40:16",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "亲**业",
+     "create_time": "2026-12-25 18:47:36",
+     "status_name": "待审核",
+     "dimension": "CAD图纸征集",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1460",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "屏幕理解数据采集项目",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1460",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2027-01-31 00:00:00",
+  "deadline": "2026-12-28 17:21:06",
+  "publishBegin": "2026-12-25 17:21:06",
+  "status": "询价中",
+  "summary": "项目详情：\n手机屏幕GUI数据OCR数据\n1.针对手机屏幕 APP 截图场景制定。\na.采集对象
+  "detail": "项目详情：\n手机屏幕GUI数据OCR数据\n1.针对手机屏幕 APP 截图场景制定。\na.采集对象为
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "屏幕理解最终SOW_额度统一版.docx",
+    "url": "/files/f_my6r8ljj8vz17e/collection_2026-12-25_1798189900_%E5%B1%8F%E5%B9%95%E7%90%86
+    "fileId": "f_my6r8ljj8vz17e"
+   },
+   {
+    "name": "手机屏幕GUI数据OCR标注需求与示例v4_额度统一.xlsx",
+    "url": "/files/f_my6r8lnawj1wgq/collection_2026-12-25_1798189914_%E6%89%8B%E6%9C%BA%E5%B1%8F
+    "fileId": "f_my6r8lnawj1wgq"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "图片",
+    "quantity": "230000",
+    "unit": "组",
+
+
+小鱼来了AI信息发布平台 V1.0					第 20 页 / 共 60 页
+------------------------------------------------------------------------------
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-25 17:21:06",
+  "raw": {
+   "clue_id": "3682",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2027-01-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-25 17:21:06",
+   "publish_end_time": "2026-12-28 17:21:06",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_wuman03",
+   "create_time": "2026-12-25 17:13:10",
+   "update_time": "2026-12-25 17:21:06",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "南**技",
+     "create_time": "2026-12-25 19:03:55",
+     "status_name": "待审核",
+     "dimension": "图片",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "天**司",
+     "create_time": "2026-12-25 18:32:09",
+     "status_name": "待审核",
+     "dimension": "图片",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1459",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "芯片代码库数据采集",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1459",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2027-02-28 00:00:00",
+  "deadline": "2026-12-28 20:36:58",
+  "publishBegin": "2026-12-28 10:36:58",
+  "status": "询价中",
+
+
+小鱼来了AI信息发布平台 V1.0					第 21 页 / 共 60 页
+------------------------------------------------------------------------------
+  "summary": "chip code采买标准1. 完整功能仓库未出现在开源代码托管站点，且与市面上任一代码仓库的
+  "detail": "chip code采买标准1. 完整功能仓库未出现在开源代码托管站点，且与市面上任一代码仓库的
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "芯片代码库征集指南（修订版）.pdf",
+    "url": "/files/f_my6r8lbzuvlonq/collection_2026-12-25_1798189077_%E8%8A%AF%E7%89%87%E4%BB%A3
+    "fileId": "f_my6r8lbzuvlonq"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "芯片代码库套数",
+    "quantity": "1000",
+    "unit": "套",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 10:36:58",
+  "raw": {
+   "clue_id": "3687",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2027-02-28 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 10:36:58",
+   "publish_end_time": "2026-12-28 20:36:58",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_hefa",
+   "create_time": "2026-12-25 17:04:34",
+   "update_time": "2026-12-28 10:36:58",
+   "is_running": 1,
+   "apply_channel_list": []
+  }
+ },
+ {
+  "id": "1457",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "轨迹数据采集",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1457",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2027-01-31 00:00:00",
+  "deadline": "2026-12-30 16:49:22",
+  "publishBegin": "2026-12-25 16:49:22",
+
+
+小鱼来了AI信息发布平台 V1.0					第 22 页 / 共 60 页
+------------------------------------------------------------------------------
+  "status": "询价中",
+  "summary": "真实原始轨迹样例，先提供20～50条，具体要求如下：\n1. 真实用户产生的工具使用轨迹，
+  "detail": "真实原始轨迹样例，先提供20～50条，具体要求如下：\n1. 真实用户产生的工具使用轨迹，排
+  "needSample": true,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "轨迹数据",
+    "quantity": "1000000",
+    "unit": "条",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-25 16:49:22",
+  "raw": {
+   "clue_id": "3688",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2027-01-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-25 16:49:22",
+   "publish_end_time": "2026-12-30 16:49:22",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_jiangshan03",
+   "create_time": "2026-12-25 16:21:58",
+   "update_time": "2026-12-25 16:49:22",
+   "is_running": 1,
+   "apply_channel_list": []
+  }
+ },
+ {
+  "id": "1456",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "芯片IC设计数据",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1456",
+  "expectBegin": "2026-12-25 00:00:00",
+  "expectEnd": "2026-12-31 00:00:00",
+  "deadline": "2026-12-29 10:19:58",
+  "publishBegin": "2026-12-28 10:19:58",
+  "status": "询价中",
+  "summary": "芯片IC设计数据可复现的原始工程案例征集需求\n一、征集范围采买单位应是一个真实工程对
+  "detail": "芯片IC设计数据可复现的原始工程案例征集需求\n一、征集范围采买单位应是一个真实工程对
+  "needSample": true,
+  "needMessage": true,
+
+
+小鱼来了AI信息发布平台 V1.0					第 23 页 / 共 60 页
+------------------------------------------------------------------------------
+  "files": [],
+  "subs": [
+   {
+    "dimension": "芯片IC设计数据",
+    "quantity": "10000",
+    "unit": "份",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 10:19:58",
+  "raw": {
+   "clue_id": "3684",
+   "type": "0",
+   "expect_begin_time": "2026-12-25 00:00:00",
+   "expect_end_time": "2026-12-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 10:19:58",
+   "publish_end_time": "2026-12-29 10:19:58",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_wenjiajing",
+   "create_time": "2026-12-25 11:03:56",
+   "update_time": "2026-12-28 10:19:58",
+   "is_running": 1,
+   "apply_channel_list": []
+  }
+ },
+ {
+  "id": "1455",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "运动轨迹数据采集",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1455",
+  "expectBegin": "2026-12-28 00:00:00",
+  "expectEnd": "2027-01-16 00:00:00",
+  "deadline": "2026-12-29 18:29:47",
+  "publishBegin": "2026-12-26 18:29:47",
+  "status": "询价中",
+  "summary": "跑步轨迹里程数据采集项目\n一、需求量级本项目为跑步轨迹里程数据采集，共9个场景、18
+  "detail": "跑步轨迹里程数据采集项目\n一、需求量级本项目为跑步轨迹里程数据采集，共9个场景、18个
+  "needSample": true,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "轨迹数据采集",
+    "quantity": "360",
+
+
+小鱼来了AI信息发布平台 V1.0					第 24 页 / 共 60 页
+------------------------------------------------------------------------------
+    "unit": "组",
+    "deviceReq": "1",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-26 18:29:47",
+  "raw": {
+   "clue_id": "3680",
+   "type": "0",
+   "expect_begin_time": "2026-12-28 00:00:00",
+   "expect_end_time": "2027-01-16 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-26 18:29:47",
+   "publish_end_time": "2026-12-29 18:29:47",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "liaorongrong",
+   "create_time": "2026-12-24 22:25:26",
+   "update_time": "2026-12-26 18:29:47",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "广**司",
+     "create_time": "2026-12-25 20:00:01",
+     "status_name": "不合格",
+     "dimension": "轨迹数据采集",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "德**司",
+     "create_time": "2026-12-25 13:42:13",
+     "status_name": "不合格",
+     "dimension": "轨迹数据采集",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1453",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "CNC加工零件数据采集",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1453",
+  "expectBegin": "2026-12-24 00:00:00",
+  "expectEnd": "2027-01-31 00:00:00",
+  "deadline": "2026-12-29 17:44:39",
+  "publishBegin": "2026-12-28 10:44:39",
+
+
+小鱼来了AI信息发布平台 V1.0					第 25 页 / 共 60 页
+------------------------------------------------------------------------------
+  "status": "询价中",
+  "summary": "CNC 加工数据（3+1 轴/3+2 轴/4 轴/5 轴/多个零件组合）\n3+1 轴指假4 轴，3+2 指假5 轴
+  "detail": "CNC 加工数据（3+1 轴/3+2 轴/4 轴/5 轴/多个零件组合）\n3+1 轴指假4 轴，3+2 指假5 轴\
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "CNC加工数据 - 要求 v10 (1).pdf",
+    "url": "/files/f_my6r8l3vodjpbh/collection_2026-12-24_1798095214_CNC%E5%8A%A0%E5%B7%A5%E6%95
+    "fileId": "f_my6r8l3vodjpbh"
+   }
+  ],
+  "subs": [
+   {
+    "dimension": "3+1（第四轴分度）",
+    "quantity": "100",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "3+2（五轴分度）",
+    "quantity": "100",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "铣削，四轴联动",
+    "quantity": "100",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "铣削，五轴联动",
+    "quantity": "100",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   },
+   {
+    "dimension": "多零件组合",
+    "quantity": "100",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 10:44:39",
+
+
+小鱼来了AI信息发布平台 V1.0					第 26 页 / 共 60 页
+------------------------------------------------------------------------------
+  "raw": {
+   "clue_id": "3639",
+   "type": "0",
+   "expect_begin_time": "2026-12-24 00:00:00",
+   "expect_end_time": "2027-01-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 10:44:39",
+   "publish_end_time": "2026-12-29 17:44:39",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_hefa",
+   "create_time": "2026-12-24 14:55:36",
+   "update_time": "2026-12-28 10:44:39",
+   "is_running": 1,
+   "apply_channel_list": []
+  }
+ },
+ {
+  "id": "1452",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "科研智能体软件成品采购",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1452",
+  "expectBegin": "2026-12-24 00:00:00",
+  "expectEnd": "2027-01-24 00:00:00",
+  "deadline": "2027-01-01 18:42:01",
+  "publishBegin": "2026-12-24 10:42:01",
+  "status": "询价中",
+  "summary": "一、项目名称： 科研智能体软件成品采购（生物医学与分子领域知识检索与专业问答系统，
+  "detail": "一、项目名称： 科研智能体软件成品采购（生物医学与分子领域知识检索与专业问答系统，基
+  "needSample": false,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "软件成品采购",
+    "quantity": "1000",
+    "unit": "个",
+    "deviceReq": "0",
+    "needSample": "0"
+   }
+  ],
+  "updateTime": "2026-12-24 10:42:01",
+  "raw": {
+   "clue_id": "3679",
+   "type": "0",
+   "expect_begin_time": "2026-12-24 00:00:00",
+   "expect_end_time": "2027-01-24 00:00:00",
+
+
+小鱼来了AI信息发布平台 V1.0					第 27 页 / 共 60 页
+------------------------------------------------------------------------------
+   "need_sample": "0",
+   "publish_begin_time": "2026-12-24 10:42:01",
+   "publish_end_time": "2027-01-01 18:42:01",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_mayujie04",
+   "create_time": "2026-12-24 10:33:31",
+   "update_time": "2026-12-24 10:42:01",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "云**司",
+     "create_time": "2026-12-26 14:00:54",
+     "status_name": "待审核",
+     "dimension": "软件成品采购",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1450",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "高质量训练数据集综合采购（语音、文本、图像、视频四大类，300+ 数据集方向",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1450",
+  "expectBegin": "2026-12-24 00:00:00",
+  "expectEnd": "2027-12-23 00:00:00",
+  "deadline": "2027-01-01 02:53:03",
+  "publishBegin": "2026-12-23 18:53:03",
+  "status": "询价中",
+  "summary": "1、项目简述本项目为多类型训练数据成品数据集综合采购，覆盖语音、文本、图像、视频四
+  "detail": "1、项目简述本项目为多类型训练数据成品数据集综合采购，覆盖语音、文本、图像、视频四大
+  "needSample": false,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "300多个子维度",
+    "quantity": "0",
+    "unit": "xx",
+    "deviceReq": "0",
+    "needSample": "0"
+   }
+  ],
+  "updateTime": "2026-12-23 18:53:03",
+  "raw": {
+   "clue_id": "3677",
+
+
+小鱼来了AI信息发布平台 V1.0					第 28 页 / 共 60 页
+------------------------------------------------------------------------------
+   "type": "0",
+   "expect_begin_time": "2026-12-24 00:00:00",
+   "expect_end_time": "2027-12-23 00:00:00",
+   "need_sample": "0",
+   "publish_begin_time": "2026-12-23 18:53:03",
+   "publish_end_time": "2027-01-01 02:53:03",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_mayujie04",
+   "create_time": "2026-12-23 18:44:19",
+   "update_time": "2026-12-23 18:53:03",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "陕**司",
+     "create_time": "2026-12-28 11:08:41",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "广**技",
+     "create_time": "2026-12-26 23:50:58",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "长**华",
+     "create_time": "2026-12-25 15:34:00",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "上**司",
+     "create_time": "2026-12-25 13:16:50",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "东**司",
+     "create_time": "2026-12-24 15:35:33",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+
+
+小鱼来了AI信息发布平台 V1.0					第 29 页 / 共 60 页
+------------------------------------------------------------------------------
+     "channel_name": "营**司",
+     "create_time": "2026-12-24 14:13:30",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "中**联",
+     "create_time": "2026-12-24 11:33:45",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    },
+    {
+     "channel_name": "德**司",
+     "create_time": "2026-12-24 09:04:16",
+     "status_name": "待审核",
+     "dimension": "300多个子维度",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1448",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "真实硬件高速快门拍摄素材需求",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1448",
+  "expectBegin": "2026-12-23 00:00:00",
+  "expectEnd": "2026-12-31 00:00:00",
+  "deadline": "2026-12-29 10:17:29",
+  "publishBegin": "2026-12-28 10:17:29",
+  "status": "询价中",
+  "summary": "一、项目需求\n真实硬件高速快门拍摄、单帧高速肢体清晰无拖影的写实高运动视频5000组，
+  "detail": "一、项目需求\n真实硬件高速快门拍摄、单帧高速肢体清晰无拖影的写实高运动视频5000组，
+  "needSample": true,
+  "needMessage": true,
+  "files": [],
+  "subs": [
+   {
+    "dimension": "真实硬件高速快门拍摄素材需求",
+    "quantity": "5000",
+    "unit": "组",
+    "deviceReq": "0",
+    "needSample": "1"
+   }
+  ],
+  "updateTime": "2026-12-28 10:17:29",
+
+
+小鱼来了AI信息发布平台 V1.0					第 30 页 / 共 60 页
+------------------------------------------------------------------------------
+  "raw": {
+   "clue_id": "3676",
+   "type": "0",
+   "expect_begin_time": "2026-12-23 00:00:00",
+   "expect_end_time": "2026-12-31 00:00:00",
+   "need_sample": "1",
+   "publish_begin_time": "2026-12-28 10:17:29",
+   "publish_end_time": "2026-12-29 10:17:29",
+   "need_message": "1",
+   "status": "1",
+   "approve_status": "2",
+   "creator": "v_wenjiajing",
+   "create_time": "2026-12-23 16:51:35",
+   "update_time": "2026-12-28 10:17:29",
+   "is_running": 1,
+   "apply_channel_list": [
+    {
+     "channel_name": "天**多",
+     "create_time": "2026-12-26 11:48:44",
+     "status_name": "待审核",
+     "dimension": "真实硬件高速快门拍摄素材需求",
+     "dimension_en": ""
+    }
+   ]
+  }
+ },
+ {
+  "id": "1445",
+  "kind": "inquiry",
+  "kindName": "询价任务",
+  "title": "音视频数据",
+  "titleEn": "",
+  "url": "https://test.baidu.com/collection/channelInquiry/detail/iId/1445",
+  "expectBegin": "2026-12-23 00:00:00",
+  "expectEnd": "2026-12-31 00:00:00",
+  "deadline": "2026-12-29 10:19:31",
+  "publishBegin": "2026-12-28 10:19:31",
+  "status": "询价中",
+  "summary": "一、高优需求-视频全双工数据：\n需求：\n1.视频双工数据 中英日韩 5秒以上 20fps 720p 
+  "detail": "一、高优需求-视频全双工数据：\n需求：\n1.视频双工数据 中英日韩 5秒以上 20fps 720p 
+  "needSample": true,
+  "needMessage": true,
+  "files": [
+   {
+    "name": "高质量数据集-签约数据集.xlsx",
+    "url": "/files/f_my6r8kxyfw8yi9/collection_2026-12-23_1798002200_%E9%AB%98%E8%B4%A8%E9%87%8F
+    "fileId": "f_my6r8kxyfw8yi9"
+   }
+  ],
+  "subs": [
+
+
+小鱼来了AI信息发布平台 V1.0					第 31 页 / 共 60 页
+------------------------------------------------------------------------------
+                <span>${ui.fmtRelative(a.createdAt)}</span>
+              </div>
+              ${a.note ? `<div class="zjadm-app-note">${ui.esc(a.note)}</div>` : ''}
+            </div>`,
+          )
+          .join('');
+      };
+      renderApps(apps);
+      const refreshPolicies = async () => {
+        const r = await service.adminZhejiangPolicies().catch(() => ({ items: [] }));
+        renderPolicies(r.items || []);
+      };
+      listEl.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-act]');
+        if (!btn) return;
+        const { act, id } = btn.dataset;
+        if (act === 'edit') {
+          const r = await service.adminZhejiangPolicy(id).catch(() => null);
+          if (!r?.policy) return ui.toast('读取失败', 'err');
+          openPolicyForm(r.policy, async () => {
+            await refreshPolicies();
+            ui.toast('已保存', 'ok');
+          });
+          return;
+        }
+        if (act === 'toggle') {
+          const want = btn.dataset.enabled !== '1';
+          try {
+            await service.adminZhejiangToggle(id, want);
+            await refreshPolicies();
+            ui.toast(want ? '已上架' : '已下架', 'ok');
+          } catch (err) {
+            ui.toast(err.message || '操作失败', 'err');
+          }
+          return;
+        }
+        if (act === 'del') {
+          const ok = await ui.confirmDialog({
+            title: '确认删除',
+            message: '删除后前台立即不可见。如果是误删，可以用「恢复出厂数据」找回初始 40 条（但
+            okText: '删除',
+            cancelText: '取消',
+          });
+          if (!ok) return;
+          try {
+            await service.adminZhejiangDelete(id);
+            await refreshPolicies();
+            ui.toast('已删除', 'ok');
+          } catch (err) {
+            ui.toast(err.message || '删除失败', 'err');
+
+
+小鱼来了AI信息发布平台 V1.0					第 32 页 / 共 60 页
+------------------------------------------------------------------------------
+          }
+        }
+      });
+      root.querySelector('#zjadm-new')?.addEventListener('click', () => {
+        openPolicyForm(null, async () => {
+          await refreshPolicies();
+          ui.toast('已创建', 'ok');
+        });
+      });
+      root.querySelector('#zjadm-reset')?.addEventListener('click', async () => {
+        const ok = await ui.confirmDialog({
+          title: '恢复出厂数据',
+          message: '会删除所有后台新增/修改的政策，恢复为代码里的初始 40 条。确定吗？',
+          okText: '确定恢复',
+          cancelText: '取消',
+        });
+        if (!ok) return;
+        try {
+          const r = await service.adminZhejiangReset();
+          await refreshPolicies();
+          ui.toast(`已恢复 ${r.restored} 条`, 'ok');
+        } catch (err) {
+          ui.toast(err.message || '恢复失败', 'err');
+        }
+      });
+    },
+  };
+}
+function openPolicyForm(policy, onSaved) {
+  const isNew = !policy;
+  const p = policy || {
+    name: '',
+    dept: '',
+    cycle: '',
+    category: 'qualify',
+    level: 'province',
+    amount: '',
+    policy: '',
+    materials: '',
+    portalUrl: 'https://www.zjzwfw.gov.cn',
+    portalName: '浙江政务服务网',
+    noticeUrl: '',
+    seq: '',
+  };
+  const content = `
+    <div class="zjadm-form">
+      <div class="field"><label>政策名称 <span class="req">*</span></label>
+        <input class="input" id="f-name" value="${ui.esc(p.name)}" placeholder="如：浙江省科技型
+      <div class="field zjadm-2col">
+        <div><label>主管部门</label><input class="input" id="f-dept" value="${ui.esc(p.dept || '
+
+
+小鱼来了AI信息发布平台 V1.0					第 33 页 / 共 60 页
+------------------------------------------------------------------------------
+        <div><label>序号</label><input class="input" id="f-seq" type="number" value="${p.seq || 
+      </div>
+      <div class="field zjadm-2col">
+        <div><label>分类</label>
+          <select class="input" id="f-category">
+            ${['talent','qualify','rnd','project','tech','smart','ip','certify','carrier','other
+              .map((c) => `<option value="${c}" ${p.category === c ? 'selected' : ''}>${c}</opti
+              .join('')}
+          </select></div>
+        <div><label>层级</label>
+          <select class="input" id="f-level">
+            ${['national','province','city','district']
+              .map((l) => `<option value="${l}" ${p.level === l ? 'selected' : ''}>${LEVEL_NAME[
+              .join('')}
+          </select></div>
+      </div>
+      <div class="field"><label>申报周期</label>
+        <input class="input" id="f-cycle" value="${ui.esc(p.cycle || '')}" placeholder="如：每年
+      <div class="field"><label>官方申报入口</label>
+        <input class="input" id="f-portalName" value="${ui.esc(p.portalName || '')}" placeholder
+        <input class="input mt6" id="f-portalUrl" value="${ui.esc(p.portalUrl || '')}" placehold
+      <div class="field"><label>本年申报通知链接（可选）</label>
+        <input class="input" id="f-noticeUrl" value="${ui.esc(p.noticeUrl || '')}" placeholder="
+      <div class="field"><label>预估补贴金额</label>
+        <textarea class="textarea" id="f-amount" rows="4">${ui.esc(p.amount || '')}</textarea></
+      <div class="field"><label>申报条件 / 政策文件</label>
+        <textarea class="textarea" id="f-policy" rows="8">${ui.esc(p.policy || '')}</textarea></
+      <div class="field"><label>申报材料</label>
+        <textarea class="textarea" id="f-materials" rows="5">${ui.esc(p.materials || '')}</texta
+      <button class="btn btn-primary btn-block" id="f-save">${isNew ? '创建政策' : '保存修改'}</
+    </div>`;
+  ui.openSheet({
+    title: isNew ? '新建政策' : '编辑政策',
+    content,
+    className: 'sheet-lg',
+    onMount(sheet, close) {
+      sheet.querySelector('#f-save')?.addEventListener('click', async (ev) => {
+        const pick = (sel) => (sheet.querySelector(sel)?.value || '').trim();
+        const body = {
+          name: pick('#f-name'),
+          dept: pick('#f-dept'),
+          cycle: pick('#f-cycle'),
+          category: pick('#f-category'),
+          level: pick('#f-level'),
+          amount: pick('#f-amount'),
+          policy: pick('#f-policy'),
+          materials: pick('#f-materials'),
+          portalName: pick('#f-portalName'),
+          portalUrl: pick('#f-portalUrl'),
+          noticeUrl: pick('#f-noticeUrl'),
+
+
+小鱼来了AI信息发布平台 V1.0					第 34 页 / 共 60 页
+------------------------------------------------------------------------------
+        };
+        const seqRaw = pick('#f-seq');
+        if (seqRaw) body.seq = Number(seqRaw);
+        if (!body.name) return ui.toast('请填写政策名称', 'err');
+        const btn = ev.currentTarget;
+        btn.disabled = true;
+        btn.textContent = '保存中…';
+        try {
+          if (isNew) await service.adminZhejiangCreate(body);
+          else await service.adminZhejiangUpdate(policy.id, body);
+          close();
+          onSaved?.();
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = isNew ? '创建政策' : '保存修改';
+          ui.toast(err.message || '保存失败', 'err');
+        }
+      });
+    },
+  });
+}
+export default { renderAdminZhejiang };
+/* ===== public/static/views-zhejiang.js ===== */
+import { service, isLoggedIn, store } from './api.js';
+import * as ui from './ui.js';
+const CAT_TONE = {
+  talent: '#7c5cff',
+  qualify: '#1a6dff',
+  rnd: '#0ea5a4',
+  tech: '#f59e0b',
+  smart: '#e04545',
+  ip: '#8b5cf6',
+  carrier: '#22a06b',
+  subsidy: '#d97706',
+  other: '#607089',
+};
+const LEVEL_NAME = {
+  national: '国家级',
+  province: '省级',
+  city: '市级',
+  district: '区县级',
+};
+const LEVEL_CLASS = {
+  national: 'lv-national',
+  province: 'lv-province',
+  city: 'lv-city',
+  district: 'lv-district',
+};
+export async function renderZhejiang(ctx, params) {
+  const [metaRes, listRes] = await Promise.all([
+
+
+小鱼来了AI信息发布平台 V1.0					第 35 页 / 共 60 页
+------------------------------------------------------------------------------
+    service.zhejiangMeta().catch(() => null),
+    service.zhejiangPolicies().catch(() => ({ items: [], total: 0 })),
+  ]);
+  const meta = metaRes || { categories: [], levels: [], stats: { total: 0, byCategory: {}, byLev
+  const items = listRes?.items || [];
+  let activeCat = String(params?.cat || '').trim();
+  let activeLevel = String(params?.level || '').trim();
+  let keyword = '';
+  let current = items;
+  const cats = meta.categories || [];
+  const levels = meta.levels || [];
+  const stats = meta.stats || { total: 0, byLevel: {} };
+  const catChips = [
+    `<a class="zj-chip ${!activeCat ? 'active' : ''}" data-cat="">全部 ${stats.total || items.le
+    ...cats.map((c) => {
+      const n = (stats.byCategory || {})[c.id] || 0;
+      return `<a class="zj-chip ${activeCat === c.id ? 'active' : ''}" data-cat="${ui.esc(c.id)}
+    }),
+  ].join('');
+  const levelChips = [
+    `<a class="zj-chip zj-chip-sm ${!activeLevel ? 'active' : ''}" data-level="">不限层级</a>`,
+    ...levels.map((l) => {
+      const n = (stats.byLevel || {})[l.id] || 0;
+      return `<a class="zj-chip zj-chip-sm ${activeLevel === l.id ? 'active' : ''}" data-level="
+    }),
+  ].join('');
+  const html = `
+  <div class="page zj-page">
+    <div class="zj-hero">
+      <div class="zj-hero-t">浙江省政策项目申报</div>
+      <div class="zj-hero-s">
+        覆盖人才、资质、研发、技改、智能制造、知识产权等 ${stats.total || items.length} 个政策项
+        按条件匹配后提交申报意向，由平台协助对接主管部门。
+      </div>
+      <div class="zj-hero-stats">
+        <div><b>${stats.total || items.length}</b><span>政策项目</span></div>
+        <div><b>${(stats.byLevel || {}).province || 0}</b><span>省级</span></div>
+        <div><b>${(stats.byLevel || {}).city || 0}</b><span>市级</span></div>
+        <div><b>${(stats.byLevel || {}).district || 0}</b><span>区县级</span></div>
+      </div>
+    </div>
+    <div class="zj-filters">
+      <div class="zj-search-row">
+        <input class="input zj-search" id="zj-q" placeholder="搜政策名称 / 主管部门 / 关键词" au
+        <button class="zj-match-btn" id="zj-match-btn">🎯 资格自测</button>
+      </div>
+      <div class="zj-chips" id="zj-cats">${catChips}</div>
+      <div class="zj-chips" id="zj-levels">${levelChips}</div>
+    </div>
+    <div class="zj-count" id="zj-count"></div>
+
+
+小鱼来了AI信息发布平台 V1.0					第 36 页 / 共 60 页
+------------------------------------------------------------------------------
+    <div id="zj-list" class="zj-list"></div>
+    <div class="zj-mine card card-pad mt12 hide" id="zj-mine"></div>
+    <div class="zj-foot">
+      政策信息来自公开渠道整理，最终以主管部门发布的正式通知为准。
+    </div>
+  </div>`;
+  return {
+    title: '浙江省政策项目申报',
+    content: html,
+    showBack: true,
+    async mount(root) {
+      const listEl = root.querySelector('#zj-list');
+      const countEl = root.querySelector('#zj-count');
+      const renderList = () => {
+        const kw = keyword.trim().toLowerCase();
+        const filtered = current.filter((p) => {
+          if (activeCat && p.category !== activeCat) return false;
+          if (activeLevel && p.level !== activeLevel) return false;
+          if (kw) {
+            const hay = `${p.name} ${p.dept}`.toLowerCase();
+            if (!hay.includes(kw)) return false;
+          }
+          return true;
+        });
+        countEl.textContent = `共 ${filtered.length} 个项目`;
+        if (!filtered.length) {
+          listEl.innerHTML = ui.emptyState('🔍', '没有匹配的政策项目', '换个关键词或清除筛选试试
+          return;
+        }
+        listEl.innerHTML = filtered
+          .map((p) => {
+            const tone = CAT_TONE[p.category] || CAT_TONE.other;
+            const lvName = LEVEL_NAME[p.level] || '';
+            const lvCls = LEVEL_CLASS[p.level] || '';
+            const amount = (p.amount || '').split('\n')[0].slice(0, 46);
+            return `<a class="zj-card" href="#/zhejiang/${ui.esc(p.id)}">
+              <div class="zj-card-top">
+                <span class="zj-lv ${lvCls}">${ui.esc(lvName)}</span>
+                <span class="zj-dept">${ui.esc(p.dept || '')}</span>
+              </div>
+              <div class="zj-card-name">
+                <span class="zj-seq" style="background:${tone}">${p.seq}</span>
+                ${ui.esc(p.name)}
+              </div>
+              <div class="zj-card-meta">
+                <span class="zj-cycle">🗓 ${ui.esc((p.cycle || '').replace(/\n/g, ' / '))}</span
+                <span class="zj-amount">💰 ${ui.esc(amount || '以正式通知为准')}</span>
+                <span class="zj-portal-mini">🏛 ${ui.esc(p.portalName || '')}</span>
+              </div>
+            </a>`;
+
+
+小鱼来了AI信息发布平台 V1.0					第 37 页 / 共 60 页
+------------------------------------------------------------------------------
+          })
+          .join('');
+      };
+      root.querySelector('#zj-cats').addEventListener('click', (e) => {
+        const a = e.target.closest('[data-cat]');
+        if (!a) return;
+        activeCat = a.dataset.cat || '';
+        [...root.querySelectorAll('#zj-cats .zj-chip')].forEach((el) => el.classList.toggle('act
+        renderList();
+      });
+      root.querySelector('#zj-levels').addEventListener('click', (e) => {
+        const a = e.target.closest('[data-level]');
+        if (!a) return;
+        activeLevel = a.dataset.level || '';
+        [...root.querySelectorAll('#zj-levels .zj-chip')].forEach((el) => el.classList.toggle('a
+        renderList();
+      });
+      const onSearch = ui.debounce(() => {
+        keyword = root.querySelector('#zj-q').value || '';
+        renderList();
+      }, 200);
+      root.querySelector('#zj-q').addEventListener('input', onSearch);
+      renderList();
+      let matchResult = null;
+      const renderMatch = (res) => {
+        matchResult = res;
+        countEl.textContent = `匹配到 ${res.total} 个项目，其中高匹配 ${res.high} 个`;
+        if (!res.items.length) {
+          listEl.innerHTML = ui.emptyState('🎯', '暂时没有匹配的项目', '试试放宽成立年限，或直接
+          return;
+        }
+        listEl.innerHTML = res.items
+          .map((p) => {
+            const tone = CAT_TONE[p.category] || CAT_TONE.other;
+            const lvName = LEVEL_NAME[p.level] || '';
+            const lvCls = LEVEL_CLASS[p.level] || '';
+            const badge =
+              p.matchLevel === 'high'
+                ? '<span class="zj-match-badge high">高匹配</span>'
+                : p.matchLevel === 'medium'
+                  ? '<span class="zj-match-badge medium">较匹配</span>'
+                  : '<span class="zj-match-badge low">可关注</span>';
+            const reasons = (p.reasons || []).length
+              ? `<div class="zj-reasons">${p.reasons.map((r) => `<span>✓ ${ui.esc(r)}</span>`).j
+              : '';
+            const warns = (p.warnings || []).length
+              ? `<div class="zj-warns">${p.warnings.map((w) => `<span>! ${ui.esc(w)}</span>`).jo
+              : '';
+            return `<a class="zj-card zj-card-match" href="#/zhejiang/${ui.esc(p.id)}">
+              <div class="zj-card-top">
+
+
+小鱼来了AI信息发布平台 V1.0					第 38 页 / 共 60 页
+------------------------------------------------------------------------------
+                <span class="zj-lv ${lvCls}">${ui.esc(lvName)}</span>
+                <span class="zj-dept">${ui.esc(p.dept || '')}</span>
+                ${badge}
+              </div>
+              <div class="zj-card-name">
+                <span class="zj-seq" style="background:${tone}">${p.seq}</span>
+                ${ui.esc(p.name)}
+              </div>
+              <div class="zj-card-meta">
+                <span class="zj-cycle">🗓 ${ui.esc((p.cycle || '').replace(/\n/g, ' / '))}</span
+                <span class="zj-amount">💰 ${ui.esc((p.amount || '').split('\n')[0].slice(0, 40)
+              </div>
+              ${reasons}
+              ${warns}
+            </a>`;
+          })
+          .join('');
+      };
+      root.querySelector('#zj-match-btn')?.addEventListener('click', () => {
+        openMatchSheet((profile) => {
+          const btn = root.querySelector('#zj-match-btn');
+          btn.textContent = '匹配中…';
+          service
+            .zhejiangMatch(profile)
+            .then((res) => {
+              renderMatch(res);
+              btn.textContent = '🎯 重新自测';
+            })
+            .catch((err) => {
+              btn.textContent = '🎯 资格自测';
+              ui.toast(err.message || '匹配失败', 'err');
+            });
+        });
+      });
+      if (isLoggedIn()) {
+        const mineEl = root.querySelector('#zj-mine');
+        try {
+          const res = await service.zhejiangMyApplications();
+          const apps = res?.items || [];
+          if (apps.length) {
+            mineEl.classList.remove('hide');
+            mineEl.innerHTML = `
+              <div class="strong mb8">我的申报 <span class="dim">(${apps.length})</span></div>
+              ${apps
+                .map(
+                  (a) => `<div class="zj-mine-row">
+                    <div class="zj-mine-name">${ui.esc(a.policyName)}</div>
+                    <div class="zj-mine-meta">
+                      <span class="zj-mine-status">${ui.esc(a.statusName)}</span>
+                      <span class="dim">${ui.fmtRelative(a.createdAt)}</span>
+
+
+小鱼来了AI信息发布平台 V1.0					第 39 页 / 共 60 页
+------------------------------------------------------------------------------
+                    </div>
+                  </div>`,
+                )
+                .join('')}`;
+          }
+        } catch {
+        }
+      }
+    },
+  };
+}
+export async function renderZhejiangDetail(ctx, params) {
+  const id = params?.id || '';
+  let policy = null;
+  try {
+    const res = await service.zhejiangPolicy(id);
+    policy = res?.policy || null;
+  } catch {
+    policy = null;
+  }
+  if (!policy) {
+    return {
+      title: '政策详情',
+      content: `<div class="page">${ui.emptyState('📋', '政策项目不存在', '可能已下线')}</div>`,
+      showBack: true,
+    };
+  }
+  const renderBlocks = (text) =>
+    String(text || '')
+      .split('\n')
+      .map((line) => {
+        const t = line.trim();
+        if (!t) return '';
+        if (/^(\d+\.|（\d+）|\(|一、|二、|三、|四、|五、|六、)/.test(t)) {
+          return `<div class="zj-line zj-line-strong">${ui.esc(t)}</div>`;
+        }
+        return `<div class="zj-line">${ui.esc(t)}</div>`;
+      })
+      .join('');
+  const lvName = LEVEL_NAME[policy.level] || '';
+  const lvCls = LEVEL_CLASS[policy.level] || '';
+  const tone = CAT_TONE[policy.category] || CAT_TONE.other;
+  const html = `
+  <div class="page zj-detail">
+    <div class="zj-detail-head">
+      <div class="zj-detail-badges">
+        <span class="zj-lv ${lvCls}">${ui.esc(lvName)}</span>
+        <span class="zj-seq" style="background:${tone}">No.${policy.seq}</span>
+      </div>
+      <h1 class="zj-detail-title">${ui.esc(policy.name)}</h1>
+
+
+小鱼来了AI信息发布平台 V1.0					第 40 页 / 共 60 页
+------------------------------------------------------------------------------
+      <div class="zj-detail-meta">
+        <div><span>主管部门</span><b>${ui.esc(policy.dept || '—')}</b></div>
+        <div><span>申报周期</span><b>${ui.esc((policy.cycle || '—').replace(/\n/g, ' / '))}</b><
+        <div><span>预估补贴</span><b>${ui.esc((policy.amount || '以正式通知为准').split('\n')[0]
+      </div>
+    </div>
+    <div class="card card-pad mt12">
+      <div class="strong mb8">💰 扶持力度</div>
+      <div class="zj-pre">${renderBlocks(policy.amount) || '<div class="zj-line dim">以主管部门
+    </div>
+    <div class="card card-pad mt12">
+      <div class="strong mb8">📋 申报条件 / 政策文件</div>
+      <div class="zj-pre">${renderBlocks(policy.policy) || '<div class="zj-line dim">暂无</div>'
+    </div>
+    <div class="card card-pad mt12">
+      <div class="strong mb8">📎 申报材料</div>
+      <div class="zj-pre">${renderBlocks(policy.materials) || '<div class="zj-line dim">暂无</di
+    </div>
+    <div class="card card-pad mt12 zj-portal">
+      <div class="strong mb8">🔗 官方申报入口</div>
+      <div class="zj-portal-note">
+        正式申报须在主管部门系统完成。下面是该政策对应的官方门户，可先查看当年的申报通知。
+      </div>
+      ${policy.noticeUrl ? `<a class="zj-portal-item zj-portal-notice-item" href="${ui.esc(polic
+          <span class="zj-portal-name">📢 查看本年申报通知</span>
+          <span class="zj-portal-arrow">↗</span>
+        </a>` : ''}
+      <div class="zj-portal-list">
+        <a class="zj-portal-item" href="${ui.esc(policy.portalUrl)}" target="_blank" rel="noopen
+          <span class="zj-portal-name">${ui.esc(policy.portalName || '主管部门官网')}</span>
+          <span class="zj-portal-arrow">↗</span>
+        </a>
+        <a class="zj-portal-item" href="https://www.zjzwfw.gov.cn" target="_blank" rel="noopener
+          <span class="zj-portal-name">浙江政务服务网（统一办事入口）</span>
+          <span class="zj-portal-arrow">↗</span>
+        </a>
+      </div>
+      <div class="zj-portal-tip">
+        提示：在官方平台搜索「${ui.esc(policy.name)}」可找到最新申报通知。
+      </div>
+    </div>
+    <div class="zj-apply-bar">
+      <button class="btn btn-primary btn-block" id="zj-apply-btn">立即申报 · ${ui.esc(policy.nam
+      <div class="zj-apply-hint">
+        提交后平台会核对你的条件，并指导你到主管部门系统完成正式申报。
+      </div>
+    </div>
+  </div>`;
+  return {
+    title: policy.name,
+
+
+小鱼来了AI信息发布平台 V1.0					第 41 页 / 共 60 页
+------------------------------------------------------------------------------
+    content: html,
+    showBack: true,
+    async mount(root) {
+      root.querySelector('#zj-apply-btn')?.addEventListener('click', () => openApplySheet(policy
+    },
+  };
+}
+function openApplySheet(policy) {
+  if (!isLoggedIn()) {
+    ui.toast('请先登录后再申报', 'err');
+    ctxNav('#/login');
+    return;
+  }
+  const me = store.user || {};
+  const content = `
+    <div class="zj-apply-form">
+      <div class="zj-apply-target">${ui.esc(policy.name)}</div>
+      <div class="zj-apply-dept">${ui.esc(policy.dept || '')} · ${ui.esc(LEVEL_NAME[policy.level
+      <div class="field mt12">
+        <label>企业 / 申报主体名称 <span style="color:var(--danger)">*</span></label>
+        <input class="input" id="zj-f-company" value="${ui.esc(me.company || '')}" placeholder="
+      </div>
+      <div class="field">
+        <label>联系人 <span style="color:var(--danger)">*</span></label>
+        <input class="input" id="zj-f-name" value="${ui.esc(me.nickname || '')}" placeholder="姓
+      </div>
+      <div class="field">
+        <label>联系电话 <span style="color:var(--danger)">*</span></label>
+        <input class="input" id="zj-f-phone" value="${ui.esc(me.phone || '')}" placeholder="手机
+      </div>
+      <div class="field">
+        <label>所属行业</label>
+        <input class="input" id="zj-f-industry" value="${ui.esc(me.industry || '')}" placeholder
+      </div>
+      <div class="field">
+        <label>所在城市（区县）</label>
+        <input class="input" id="zj-f-city" value="${ui.esc(me.city || '')}" placeholder="如：杭
+      </div>
+      <div class="field">
+        <label>补充说明</label>
+        <textarea class="textarea" id="zj-f-note" rows="3" maxlength="1000" placeholder="简述企
+      </div>
+      <button class="btn btn-primary btn-block" id="zj-f-submit">提交申报意向</button>
+      <div class="tiny dim center mt8">
+        提交后可在「我的申报」查看进度。平台不收取代办费。
+      </div>
+    </div>`;
+  ui.openSheet({
+    title: '申报意向',
+    content,
+
+
+小鱼来了AI信息发布平台 V1.0					第 42 页 / 共 60 页
+------------------------------------------------------------------------------
+    async onMount(sheet, close) {
+      const btn = sheet.querySelector('#zj-f-submit');
+      btn?.addEventListener('click', async () => {
+        const pick = (sel) => (sheet.querySelector(sel)?.value || '').trim();
+        const body = {
+          policyId: policy.id,
+          companyName: pick('#zj-f-company'),
+          contactName: pick('#zj-f-name'),
+          contactPhone: pick('#zj-f-phone'),
+          industry: pick('#zj-f-industry'),
+          city: pick('#zj-f-city'),
+          note: pick('#zj-f-note'),
+        };
+        if (!body.companyName) return ui.toast('请填写企业名称', 'err');
+        if (!body.contactName) return ui.toast('请填写联系人', 'err');
+        if (!/^1\d{10}$|^\+?\d{7,15}$/.test(body.contactPhone.replace(/\s/g, ''))) {
+          return ui.toast('请填写正确的联系电话', 'err');
+        }
+        btn.disabled = true;
+        btn.textContent = '提交中…';
+        try {
+          await service.zhejiangApply(body);
+          close();
+          ui.toast('已提交，平台会尽快联系你', 'ok');
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = '提交申报意向';
+          ui.toast(err.message || '提交失败', 'err');
+        }
+      });
+    },
+  });
+}
+function openMatchSheet(onSubmit) {
+  const content = `
+    <div class="zj-match-form">
+      <div class="zj-match-intro">
+        填写企业基本情况，系统按各政策的硬条件匹配出你能申报的项目。
+        匹配结果会说明推荐理由，条件不够的也会提示还差什么。
+      </div>
+      <div class="field mt12">
+        <label>企业成立年限</label>
+        <div class="zj-match-years">
+          <input class="input" id="zj-m-age" type="number" min="0" max="30" placeholder="如：2" 
+          <span class="zj-unit">年</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>是否高层次人才 / 人才项目负责人</label>
+        <div class="zj-switch-row" id="zj-m-talent">
+
+
+小鱼来了AI信息发布平台 V1.0					第 43 页 / 共 60 页
+------------------------------------------------------------------------------
+          <button class="zj-opt" data-v="0">不是</button>
+          <button class="zj-opt active" data-v="1">是</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>是否已有专利 / 软著 / 知识产权</label>
+        <div class="zj-switch-row" id="zj-m-ip">
+          <button class="zj-opt active" data-v="0">没有</button>
+          <button class="zj-opt" data-v="1">已有</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>所属行业</label>
+        <input class="input" id="zj-m-industry" placeholder="如：人工智能、新能源、新材料">
+      </div>
+      <div class="field">
+        <label>所在城市 / 区县</label>
+        <input class="input" id="zj-m-city" placeholder="如：杭州市余杭区">
+      </div>
+      <button class="btn btn-primary btn-block" id="zj-m-go">开始匹配</button>
+      <div class="tiny dim center mt8">只做条件匹配，不代表最终审核结论</div>
+    </div>`;
+  ui.openSheet({
+    title: '资格自测',
+    content,
+    onMount(sheet, close) {
+      const state = { isTalent: true, hasIp: false };
+      const bindSwitch = (id, key) => {
+        const wrap = sheet.querySelector(id);
+        wrap?.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-v]');
+          if (!b) return;
+          state[key] = b.dataset.v === '1';
+          [...wrap.querySelectorAll('.zj-opt')].forEach((el) => el.classList.toggle('active', el
+        });
+      };
+      bindSwitch('#zj-m-talent', 'isTalent');
+      bindSwitch('#zj-m-ip', 'hasIp');
+      sheet.querySelector('#zj-m-go')?.addEventListener('click', () => {
+        const ageRaw = sheet.querySelector('#zj-m-age')?.value || '';
+        const age = ageRaw === '' ? NaN : Number(ageRaw);
+        if (Number.isNaN(age) || age < 0) {
+          return ui.toast('请填写企业成立年限', 'err');
+        }
+        close();
+        onSubmit({
+          companyAge: age,
+          isTalent: state.isTalent,
+          hasIp: state.hasIp,
+          industry: (sheet.querySelector('#zj-m-industry')?.value || '').trim(),
+
+
+小鱼来了AI信息发布平台 V1.0					第 44 页 / 共 60 页
+------------------------------------------------------------------------------
+          city: (sheet.querySelector('#zj-m-city')?.value || '').trim(),
+        });
+      });
+    },
+  });
+}
+function ctxNav(hash) {
+  if (typeof location !== 'undefined') location.hash = hash;
+}
+/* ===== public/static/views-zhongjia.js ===== */
+import * as ui from './ui.js';
+const STATS = [
+  { n: '20000㎡', l: '教学科研总部' },
+  { n: '1000+', l: '联动高校资源' },
+  { n: '1000+', l: '就业合作单位' },
+  { n: '12 所', l: '校企合作院校' },
+];
+const TRACKS = [
+  {
+    icon: '🎬',
+    name: 'AIGC 影视创作',
+    sub: '内容创作 · 接单就业方向',
+    tools: '编剧 / 导演 / 文生图 / 图生视频 / 商业片交付 / 达芬奇调色',
+    plans: [
+      { name: 'AIGC 短剧创作专攻班', meta: '45 天 · 5 阶段 · 120+ 模块 · 15+ 实战项目', price: '
+      { name: 'AIGC 全能创作旗舰班', meta: '90 天 · 7 阶段 · 260+ 模块 · 25+ 实战项目', price: '
+    ],
+    link: 'https://www.zhongjiaai.com/courses.html#aigc-std',
+  },
+  {
+    icon: '🧠',
+    name: 'AI 大模型开发',
+    sub: '技术开发 · 高薪就业方向',
+    tools: 'RAG 检索增强 / Agent 智能体 / LangGraph / MCP / 微调量化部署',
+    plans: [
+      { name: 'AI 大模型应用研发班', meta: '3 个月 · 2 大阶段 · 200+ 技术模块 · 200+ 企业级项目'
+      { name: '全栈 + 算法工程师旗舰班', meta: '4.5 个月 · 3 大阶段 · 260+ 技术模块', price: '咨
+    ],
+    link: 'https://www.zhongjiaai.com/courses.html#llm-std',
+  },
+];
+const COOPS = [
+  {
+    icon: '🤝',
+    no: '01',
+    title: '人才输送',
+    desc: '中甲结业的 AIGC / 大模型学员，直通小鱼来了的合作企业与短剧基地。',
+    points: [
+      '按企业岗位画像定向推荐，不是海投简历',
+      '学员作品集随简历一起给（AI 短剧、广告片、RAG 项目）',
+
+
+小鱼来了AI信息发布平台 V1.0					第 45 页 / 共 60 页
+------------------------------------------------------------------------------
+      '入职后跟踪 3 个月，不合适可补推',
+    ],
+    from: '中甲出人才',
+    to: '小鱼来了出岗位',
+  },
+  {
+    icon: '🎯',
+    no: '02',
+    title: '真实项目实训',
+    desc: '把产业里的真活交给学员练手——真需求、真交付、真结算。',
+    points: [
+      '丽水招商宣传内容、城市招商片、企业形象片',
+      '企业 AI 客服 / 知识库 / 智能体搭建（大模型方向）',
+      '项目由小鱼来了对接，中甲组织学员承接，验收后结算',
+    ],
+    from: '小鱼来了出项目',
+    to: '中甲出产能',
+  },
+  {
+    icon: '🏗️',
+    no: '03',
+    title: '共建实训基地',
+    desc: '在丽水 AI 短剧基地设「中甲实训点」，把课堂搬到产业现场。',
+    points: [
+      '学员进驻基地实训，直接参与在产项目',
+      '中甲师资 + 基地算力与场景，边学边产',
+      '优秀学员可留基地或推荐至合作影视机构',
+    ],
+    from: '基地出场景',
+    to: '中甲出课程',
+  },
+  {
+    icon: '📣',
+    no: '04',
+    title: '联合招生',
+    desc: '小鱼来了的区域渠道（含 200 名招商主理人）为中甲导流生源。',
+    points: [
+      '城市主理人 / 商协会渠道推荐学员，按报名结算',
+      '小鱼来了站内开设 AI 学习专区，内容由中甲提供',
+      '试听课、公开课联合举办',
+    ],
+    from: '小鱼来了出渠道',
+    to: '中甲出课程',
+  },
+  {
+    icon: '🏢',
+    no: '05',
+    title: '企业内训',
+    desc: '中甲的师资给小鱼来了的企业客户做 AI 能力升级培训。',
+    points: [
+
+
+小鱼来了AI信息发布平台 V1.0					第 46 页 / 共 60 页
+------------------------------------------------------------------------------
+      'AIGC 内容生产：市场部 / 品牌部 / 电商团队',
+      '大模型应用：技术团队的 RAG、Agent、私有化部署',
+      '按企业场景定制大纲，可上门授课',
+    ],
+    from: '小鱼来了出客户',
+    to: '中甲出师资',
+  },
+];
+const VIDEOS = [
+  { src: '/zhongjia/v3.mp4', tag: '就业', cap: '学员就业风采墙：入行企业、薪资提升对比' },
+  { src: '/zhongjia/v1.mp4', tag: '校区', cap: '校区实景 · 老师讲专业方向' },
+  { src: '/zhongjia/v2.mp4', tag: '校区', cap: '校区实景 · 用一个例子说清 AIGC' },
+  { src: '/zhongjia/v4.mp4', tag: '就业', cap: '招聘网站实拍：AI 岗位在招什么、给多少钱' },
+];
+const TEACHERS = [
+  { name: '刘六鹏', role: 'AIGC 全流程实战讲师', desc: '精通 Nano Banana2 / 即梦 / 可灵 / 海螺全
+  { name: '路一鸣', role: 'AIGC 导演 · 漫剧讲师', desc: '参与《星游记》《罗小黑战记》等头部国漫
+  { name: '潘波', role: '影视动漫导演 · 漫剧讲师', desc: '动漫专业中级职称，原浙江中南卡通三维动
+  { name: 'summer', role: 'AI 大模型高级讲师', desc: '十年全栈架构，覆盖军工 / 金融 / 电商 / 区
+];
+const JOBS = [
+  { track: 'AIGC 影视创作', roles: 'AIGC 导演 / 视觉内容生成师 / 短剧策划 / 数字人设计师', range
+  { track: 'AI 大模型开发', roles: 'RAG 开发 / AI Agent 工程师 / 全栈工程师 / 大模型应用', range
+];
+export function renderZhongjia(ctx) {
+  const html = `<div class="page zj-page">
+    <!-- Hero -->
+    <div class="zj-hero">
+      <div class="zj-hero-badge">产教合作 · 中甲AI × 小鱼来了</div>
+      <h1 class="zj-hero-t">把课堂，<br>接进产业里。</h1>
+      <div class="zj-hero-d">
+        中甲AI 培养会做 AI 的人，小鱼来了 提供要做 AI 的事。<br>
+        <b>让学会的人有活干，让要人的企业有人用。</b>
+      </div>
+      <div class="zj-hero-tags">
+        <span>AIGC 影视创作</span><span>AI 大模型开发</span><span>真实项目实训</span>
+      </div>
+    </div>
+    <!-- 数据 -->
+    <div class="zj-stats">
+      ${STATS.map((s) => `<div class="zj-stat"><div class="zj-stat-n">${ui.esc(s.n)}</div><div c
+    </div>
+    <!-- 中甲是谁 -->
+    <div class="card card-pad mt16">
+      <div class="zj-sec-t">🏫 中甲AI 是谁</div>
+      <div class="zj-sec-d">
+        中甲教育科技有限公司（品牌「中甲AI」）成立于 2025 年，总部位于杭州市钱塘区，
+        专注 AI 职业技能培训、项目实战与就业孵化。深耕职业教育二十余年积淀，All in AI 职业技能赛
+      </div>
+      <div class="zj-facts">
+
+
+小鱼来了AI信息发布平台 V1.0					第 47 页 / 共 60 页
+------------------------------------------------------------------------------
+        <div><span>总部</span><b>杭州钱塘区 · 20000㎡ 教学科研总部</b></div>
+        <div><span>地址</span><b>浙江省杭州市钱塘区白杨街道学林街 280 号 21 幢产教融合大楼 A 区<
+        <div><span>模式</span><b>省属高校校内办学 · 线下全日制面授 · 四位一体督学</b></div>
+        <div><span>备案</span><b>浙ICP备2026079887号-1</b></div>
+      </div>
+    </div>
+    <!-- 两条赛道 -->
+    <div class="zj-sec-t mt20">🎓 两大实训学科</div>
+    <div class="zj-sec-d">内容创作与技术开发两条主线，覆盖从兴趣入门到高薪就业的完整成长路径。</
+    <div class="zj-tracks">
+      ${TRACKS.map(
+        (t) => `<div class="zj-track">
+          <div class="zj-track-head">
+            <span class="zj-track-ico">${t.icon}</span>
+            <div>
+              <div class="zj-track-name">${ui.esc(t.name)}</div>
+              <div class="zj-track-sub">${ui.esc(t.sub)}</div>
+            </div>
+          </div>
+          <div class="zj-track-tools">${ui.esc(t.tools)}</div>
+          ${t.plans
+            .map(
+              (p) => `<div class="zj-plan">
+                <div class="zj-plan-name">${ui.esc(p.name)}</div>
+                <div class="zj-plan-meta">${ui.esc(p.meta)}</div>
+                <div class="zj-plan-price">${ui.esc(p.price)}${p.price === '咨询' ? '' : ' 元'}<
+              </div>`,
+            )
+            .join('')}
+          <a class="zj-track-link" href="${ui.esc(t.link)}" target="_blank" rel="noopener">查看
+        </div>`,
+      ).join('')}
+    </div>
+    <!-- 五大合作方向 -->
+    <div class="zj-sec-t mt24">🤝 我们怎么合作：五个方向</div>
+    <div class="zj-sec-d">
+      中甲出人才、课程与师资，小鱼来了出产业信息、真实项目与区域渠道。
+      五个方向可以单独启动，也可以打包推进。
+    </div>
+    <div class="zj-coops">
+      ${COOPS.map(
+        (c) => `<div class="zj-coop">
+          <div class="zj-coop-top">
+            <span class="zj-coop-no">${ui.esc(c.no)}</span>
+            <span class="zj-coop-ico">${c.icon}</span>
+            <span class="zj-coop-title">${ui.esc(c.title)}</span>
+          </div>
+          <div class="zj-coop-desc">${ui.esc(c.desc)}</div>
+          <div class="zj-coop-list">
+            ${c.points.map((p) => `<div class="zj-coop-li">· ${ui.esc(p)}</div>`).join('')}
+
+
+小鱼来了AI信息发布平台 V1.0					第 48 页 / 共 60 页
+------------------------------------------------------------------------------
+          </div>
+          <div class="zj-coop-flow">
+            <span>${ui.esc(c.from)}</span><i>→</i><span>${ui.esc(c.to)}</span>
+          </div>
+        </div>`,
+      ).join('')}
+    </div>
+    <!-- 视频 -->
+    <div class="zj-sec-t mt24">🎥 看看中甲的课堂与作品</div>
+    <div class="zj-sec-d">以下是中甲AI 的教学与作品实拍。点击播放，全屏观看效果更好。</div>
+    <div class="zj-videos">
+      ${VIDEOS.map(
+        (v) => `<div class="zj-video">
+          <video controls preload="metadata" playsinline src="${ui.esc(v.src)}"></video>
+          <div class="zj-video-cap"><span class="zj-video-tag">${ui.esc(v.tag)}</span>${ui.esc(v
+        </div>`,
+      ).join('')}
+    </div>
+    <!-- 师资 -->
+    <div class="zj-sec-t mt24">👨‍🏫 师资（节选）</div>
+    <div class="zj-sec-d">大模型方向讲师来自科大讯飞、吉利、追觅等企业一线；AIGC 方向由影视导演
+    <div class="zj-teachers">
+      ${TEACHERS.map(
+        (t) => `<div class="zj-teacher">
+          <div class="zj-teacher-name">${ui.esc(t.name)}</div>
+          <div class="zj-teacher-role">${ui.esc(t.role)}</div>
+          <div class="zj-teacher-desc">${ui.esc(t.desc)}</div>
+        </div>`,
+      ).join('')}
+    </div>
+    <!-- 就业 -->
+    <div class="zj-sec-t mt24">💼 结业去向与薪资区间</div>
+    <div class="zj-sec-d">以下为中甲公开的结业学员去向区间（姓名与公司已脱敏，数据以其官方为准）
+    <div class="zj-jobs">
+      ${JOBS.map(
+        (j) => `<div class="zj-job">
+          <div class="zj-job-track">${ui.esc(j.track)}</div>
+          <div class="zj-job-roles">${ui.esc(j.roles)}</div>
+          <div class="zj-job-range">${ui.esc(j.range)}</div>
+        </div>`,
+      ).join('')}
+    </div>
+    <!-- 就业合作单位（节选） -->
+    <div class="card card-pad mt20">
+      <div class="zj-sec-t" style="margin-top:0">🏢 中甲的合作单位（节选）</div>
+      <div class="zj-sec-d">AIGC 方向对接影视内容机构，大模型方向对接科技与产业企业。</div>
+      <div class="zj-partners">
+        <div class="zj-partner-line"><b>AIGC</b><span>中影集团 · 长影集团 · 横店影视 · 华策影视 
+        <div class="zj-partner-line"><b>大模型</b><span>海康威视 · 浪潮 · 蚂蚁集团 · 菜鸟集团 · 
+      </div>
+
+
+小鱼来了AI信息发布平台 V1.0					第 49 页 / 共 60 页
+------------------------------------------------------------------------------
+    </div>
+    <!-- 边界说明 -->
+    <div class="zj-note">
+      ⚠️ 说明：本页课程价格、师资、就业数据、合作单位均引自中甲AI 官方公开信息，以中甲官方发布
+      合作方向为双方正在推进的框架，具体条款一事一议。
+    </div>
+    <!-- CTA -->
+    <div class="zj-cta">
+      <div class="zj-cta-t">想聊合作？</div>
+      <div class="zj-cta-d">
+        无论你是企业想招 AI 人才、院校想共建实训、还是机构想联合招生，都可以直接联系我们。
+      </div>
+      <a class="btn btn-primary btn-block mt12" href="#/contact-us?topic=agency&about=${encodeUR
+        咨询产教合作
+      </a>
+      <div class="zj-cta-sub">
+        也可以直接看中甲官网：
+        <a href="https://www.zhongjiaai.com" target="_blank" rel="noopener">www.zhongjiaai.com ↗
+      </div>
+    </div>
+  </div>`;
+  return { title: '中甲AI · 产教合作', content: html, showBack: true };
+}
+/* ===== public/static/wechat-cover.js ===== */
+import { COMPANY } from './company.js';
+const PALETTE = {
+  project: { bg1: '#0b2a5b', bg2: '#1a4fa0', accent: '#4d9aff' },
+  bidding: { bg1: '#06303a', bg2: '#0f6070', accent: '#22d3ee' },
+  trade: { bg1: '#3d1f05', bg2: '#8a4a0c', accent: '#fbbf24' },
+  event: { bg1: '#2a1454', bg2: '#5b32a8', accent: '#a78bfa' },
+  tech: { bg1: '#04301c', bg2: '#0a6b3c', accent: '#4ade80' },
+  subsidy: { bg1: '#4a0f2c', bg2: '#a01e5a', accent: '#f472b6' },
+  bounty: { bg1: '#3d2a05', bg2: '#8a620c', accent: '#fbbf24' },
+};
+const CAT_LABEL = {
+  project: '项目', bidding: '招投标', trade: '贸易', event: '活动',
+  tech: '科技成果', subsidy: '政策补贴', bounty: '悬赏',
+};
+const FONT_STACK =
+  '"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Source Han Sans SC",sans-serif';
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+const NO_LINE_START = '，。、；：？！）】》」』’”%％+＋-－—…·°′″/';
+
+
+小鱼来了AI信息发布平台 V1.0					第 50 页 / 共 60 页
+------------------------------------------------------------------------------
+const NO_LINE_END = '（【《「『‘“';
+function wrapText(ctx, text, maxWidth, maxLines) {
+  const chars = Array.from(String(text || ''));
+  const lines = [];
+  let cur = '';
+  for (const ch of chars) {
+    const test = cur + ch;
+    if (ctx.measureText(test).width > maxWidth && cur) {
+      if (NO_LINE_START.includes(ch) && lines.length < maxLines - 1) {
+        cur = test;
+        continue;
+      }
+      if (NO_LINE_END.includes(cur.slice(-1))) {
+        const tail = cur.slice(-1);
+        lines.push(cur.slice(0, -1));
+        cur = tail + ch;
+      } else {
+        lines.push(cur);
+        cur = ch;
+      }
+      if (lines.length === maxLines) {
+        cur = '';
+        break;
+      }
+    } else {
+      cur = test;
+    }
+  }
+  if (lines.length < maxLines && cur) lines.push(cur);
+  if (lines.length === maxLines) {
+    const used = lines.join('').length;
+    if (used < chars.length) {
+      let last = lines[maxLines - 1];
+      while (last.length > 1 && ctx.measureText(last + '…').width > maxWidth) {
+        last = last.slice(0, -1);
+      }
+      lines[maxLines - 1] = last + '…';
+    }
+  }
+  return lines;
+}
+const WORD_STARTS = [
+  '项目', '融资', '采购', '招标', '投标', '供应', '需求', '合作', '转让',
+  '申报', '补贴', '政策', '成果', '活动', '赛事', '征集', '公示', '公告',
+  '平台', '服务', '建设', '方案', '设备', '技术', '产业', '园区', '中心',
+];
+const SOFT_BREAK_AFTER = '｜|·、，。；：！？ /）】」』';
+function balancedTwoLine(ctx, text, maxWidth) {
+  const chars = Array.from(text);
+  const n = chars.length;
+
+
+小鱼来了AI信息发布平台 V1.0					第 51 页 / 共 60 页
+------------------------------------------------------------------------------
+  if (n < 6) return null;
+  let best = null;
+  for (let i = 2; i < n - 1; i++) {
+    const a = chars.slice(0, i).join('');
+    const b = chars.slice(i).join('');
+    if (NO_LINE_START.includes(b[0])) continue;
+    if (NO_LINE_END.includes(a[a.length - 1])) continue;
+    const wa = ctx.measureText(a).width;
+    const wb = ctx.measureText(b).width;
+    if (wa > maxWidth || wb > maxWidth) continue;
+    let bonus = 0;
+    const prev = a[a.length - 1];
+    if (SOFT_BREAK_AFTER.includes(prev)) bonus += 2.0;
+    if (b.startsWith(' ')) bonus += 1.5;
+    for (const w of WORD_STARTS) {
+      if (b.startsWith(w)) { bonus += 1.2; break; }
+    }
+    const balance = 1 - Math.abs(wa - wb) / Math.max(wa, wb, 1);
+    const score = bonus * 2 + balance * 3;
+    if (!best || score > best.score) best = { lines: [a, b], score, bonus, balance };
+  }
+  return best;
+}
+function fitTitle(ctx, text, maxWidth, opts = {}) {
+  const sizes = opts.sizes || [46, 42, 38, 34, 30];
+  const maxLines = opts.maxLines || 3;
+  const src = String(text || '');
+  for (const size of sizes) {
+    ctx.font = `700 ${size}px ${FONT_STACK}`;
+    const two = balancedTwoLine(ctx, src, maxWidth);
+    if (!two) continue;
+    if (two.bonus >= 1.0 || two.balance >= 0.5) {
+      return { size, lines: two.lines };
+    }
+  }
+  for (const size of sizes) {
+    ctx.font = `700 ${size}px ${FONT_STACK}`;
+    const lines = wrapText(ctx, src, maxWidth, maxLines);
+    if (lines.join('').length >= src.length) return { size, lines };
+  }
+  ctx.font = `700 ${sizes[sizes.length - 1]}px ${FONT_STACK}`;
+  return { size: sizes[sizes.length - 1], lines: wrapText(ctx, src, maxWidth, maxLines) };
+}
+function hexToRgb(hex) {
+  const h = hex.replace('#', '');
+  return {
+    r: parseInt(h.slice(0, 2), 16),
+    g: parseInt(h.slice(2, 4), 16),
+    b: parseInt(h.slice(4, 6), 16),
+  };
+
+
+小鱼来了AI信息发布平台 V1.0					第 52 页 / 共 60 页
+------------------------------------------------------------------------------
+}
+export function drawHeadlineCover(canvas, article) {
+  const W = 900;
+  const H = 383;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const p = PALETTE[article.category] || PALETTE.project;
+  const cat = article.categoryName || CAT_LABEL[article.category] || '信息';
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, p.bg1);
+  g.addColorStop(1, p.bg2);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.globalAlpha = 0.13;
+  ctx.fillStyle = p.accent;
+  ctx.beginPath();
+  ctx.arc(W - 60, -70, 260, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 0.08;
+  ctx.beginPath();
+  ctx.arc(90, H + 60, 190, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(0, 0, 7, H);
+  const badgeX = 62;
+  const badgeY = 58;
+  ctx.font = `600 22px ${FONT_STACK}`;
+  const badgeText = cat;
+  const badgeW = ctx.measureText(badgeText).width + 34;
+  ctx.fillStyle = p.accent;
+  roundRect(ctx, badgeX, badgeY, badgeW, 40, 8);
+  ctx.fill();
+  ctx.fillStyle = p.bg1;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(badgeText, badgeX + 17, badgeY + 21);
+  const title = String(article.title || '')
+    .replace(/^[^｜|]*[｜|]/, '') // 去掉「融资｜」这类前缀，标题更干净
+    .trim() || article.title;
+  ctx.fillStyle = '#ffffff';
+  ctx.textBaseline = 'top';
+  const maxW = W - 124;
+  const fitted = fitTitle(ctx, title, maxW, { sizes: [46, 42, 38, 34, 30], maxLines: 3 });
+  const lines = fitted.lines;
+  const fontSize = fitted.size;
+  ctx.font = `700 ${fontSize}px ${FONT_STACK}`;
+  const lineH = Math.round(fontSize * 1.42);
+  const titleTop = badgeY + 40 + 34;
+
+
+小鱼来了AI信息发布平台 V1.0					第 53 页 / 共 60 页
+------------------------------------------------------------------------------
+  lines.forEach((ln, i) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(ln, 62, titleTop + i * lineH);
+  });
+  const footY = H - 62;
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.fillRect(62, footY - 1, W - 124, 1);
+  ctx.font = `500 20px ${FONT_STACK}`;
+  ctx.fillStyle = 'rgba(255,255,255,0.82)';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('小鱼来了 · AI 产业信息与场景对接平台', 62, footY + 24);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = `400 18px ${FONT_STACK}`;
+  ctx.fillText(COMPANY.domain, W - 62, footY + 24);
+  ctx.textAlign = 'left';
+  return canvas;
+}
+export function drawThumbCover(canvas, article) {
+  const S = 200;
+  canvas.width = S;
+  canvas.height = S;
+  const ctx = canvas.getContext('2d');
+  const p = PALETTE[article.category] || PALETTE.project;
+  const cat = article.categoryName || CAT_LABEL[article.category] || '信息';
+  const g = ctx.createLinearGradient(0, 0, S, S);
+  g.addColorStop(0, p.bg1);
+  g.addColorStop(1, p.bg2);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  ctx.save();
+  ctx.globalAlpha = 0.15;
+  ctx.fillStyle = p.accent;
+  ctx.beginPath();
+  ctx.arc(S - 10, 10, 90, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.font = `600 15px ${FONT_STACK}`;
+  const badgeW = ctx.measureText(cat).width + 20;
+  ctx.fillStyle = p.accent;
+  roundRect(ctx, 16, 16, badgeW, 26, 6);
+  ctx.fill();
+  ctx.fillStyle = p.bg1;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(cat, 26, 30);
+  const title = String(article.title || '')
+    .replace(/^[^｜|]*[｜|]/, '')
+    .trim() || article.title;
+  ctx.fillStyle = '#fff';
+  ctx.textBaseline = 'top';
+
+
+小鱼来了AI信息发布平台 V1.0					第 54 页 / 共 60 页
+------------------------------------------------------------------------------
+  const fitted = fitTitle(ctx, title, S - 32, { sizes: [22, 20, 18, 16], maxLines: 3 });
+  const lines = fitted.lines;
+  const fontSize = fitted.size;
+  ctx.font = `700 ${fontSize}px ${FONT_STACK}`;
+  const lineH = Math.round(fontSize * 1.4);
+  const top = 62;
+  lines.forEach((ln, i) => {
+    ctx.fillStyle = '#fff';
+    ctx.fillText(ln, 16, top + i * lineH);
+  });
+  ctx.font = `500 12px ${FONT_STACK}`;
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText('小鱼来了', 16, S - 14);
+  return canvas;
+}
+export function downloadCanvas(canvas, filename) {
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'cover.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }, 'image/png');
+}
+export function coverFilename(article, kind = 'headline') {
+  const t = String(article.title || 'cover')
+    .replace(/[\\/:*?"<>|]/g, '')
+    .replace(/\s+/g, '')
+    .slice(0, 24);
+  return `${kind === 'headline' ? '头条' : '次条'}_${t}.png`;
+}
+export default { drawHeadlineCover, drawThumbCover, downloadCanvas, coverFilename };
+/* ===== public/static/vendor/three.module.js ===== */
+const t="160",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN:1,DOLLY_PAN:2,D
+/* ===== public/index.html ===== */
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-sca
+<meta name="theme-color" content="#0b74ff" />
+<title>小鱼来了 · AI 信息发布平台</title>
+<meta name="description" content="小鱼来了 —— AI 信息发布平台。发布项目、活动、贸易信息，AI 自动
+<meta name="keywords" content="项目对接,投融资,EPC,EMC,光伏,储能,算力,机器人,无人机,招投标,采购
+<link rel="manifest" href="/static/manifest.webmanifest" />
+
+
+小鱼来了AI信息发布平台 V1.0					第 55 页 / 共 60 页
+------------------------------------------------------------------------------
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="/static/icon-512.png" />
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" sizes="180x180" href="/static/icon-180.png" />
+<link rel="apple-touch-icon" sizes="192x192" href="/static/icon-192.png" />
+<link rel="apple-touch-icon" href="/static/icon-180.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="小鱼来了" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="application-name" content="小鱼来了" />
+<link rel="preconnect" href="https://www.xiaoyulaile.icu" crossorigin />
+<link rel="dns-prefetch" href="//www.xiaoyulaile.icu" />
+<link rel="stylesheet" href="/static/bundle.css" /> <!-- 8 个 CSS 合并，少 7 次往返 -->
+</head>
+<body>
+<div id="app"><div class="boot"><div class="boot-logo"><img src="/static/logo-fish.png" alt="" w
+<div id="toast-host" class="toast-host"></div>
+<div id="modal-host"></div>
+<div id="sheet-host"></div>
+<!-- 微信内置浏览器提示：微信不支持「添加到主屏幕」，引导用户转到外部浏览器 -->
+<div id="wx-tip" style="display:none;position:fixed;left:10px;right:10px;bottom:18px;z-index:999
+  <div style="font-weight:700;margin-bottom:2px;">想要添加到手机桌面？</div>
+  <div style="opacity:.92;">点右上角「···」→ 选择「在浏览器打开」，再添加到主屏幕</div>
+  <div id="wx-tip-close" style="position:absolute;right:8px;top:8px;width:28px;height:28px;line-
+</div>
+<script>
+(function () {
+  try {
+    if (!/MicroMessenger/i.test(navigator.userAgent)) return;
+    var tip = document.getElementById('wx-tip');
+    if (!tip) return;
+    tip.style.display = 'block';
+    var close = document.getElementById('wx-tip-close');
+    if (close) {
+      close.addEventListener('click', function () { tip.style.display = 'none'; });
+    }
+    setTimeout(function () { if (tip) tip.style.display = 'none'; }, 15000);
+  } catch (e) {}
+})();
+</script>
+<!-- 添加到桌面引导：装到桌面后，下次点图标直接全屏打开，不再经浏览器中转 -->
+<div id="install-bar" style="display:none;position:fixed;left:10px;right:10px;bottom:78px;z-inde
+  <div style="font-weight:800;margin-bottom:2px;">安装到桌面，打开更方便</div>
+  <div style="color:#6b7c95;font-size:12px;">装好后点图标即开，不再出现浏览器提示</div>
+  <div id="install-go" style="margin-top:10px;display:inline-block;background:#0b74ff;color:#fff
+  <div id="install-close" style="position:absolute;right:6px;top:6px;width:30px;height:30px;line
+</div>
+<script>
+(function () {
+
+
+小鱼来了AI信息发布平台 V1.0					第 56 页 / 共 60 页
+------------------------------------------------------------------------------
+  try {
+    var isWeChat = /MicroMessenger/i.test(navigator.userAgent);
+    var bar = document.getElementById('install-bar');
+    var KEY = 'xyll_install_dismissed';
+    if (!bar || isWeChat) return;                       // 微信内不支持安装，不打扰
+  if ((location.hash || '').indexOf('#/welcome') === 0) return;
+    if (localStorage.getItem(KEY)) return;              // 用户已经关过
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return; //
+    var deferred = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferred = e;
+      bar.style.display = 'block';
+    });
+    var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (isIOS && !navigator.standalone) {
+      setTimeout(function () { bar.style.display = 'block'; }, 2500);
+      var go = document.getElementById('install-go');
+      if (go) {
+        go.textContent = '查看安装方法';
+        go.addEventListener('click', function () {
+          alert('点底部「分享」按钮 → 选择「添加到主屏幕」');
+        });
+      }
+    }
+    document.getElementById('install-close').addEventListener('click', function () {
+      bar.style.display = 'none';
+      localStorage.setItem(KEY, '1');
+    });
+    var btn = document.getElementById('install-go');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        if (!deferred) return;
+        deferred.prompt();
+        deferred.userChoice.finally(function () {
+          deferred = null;
+          bar.style.display = 'none';
+          localStorage.setItem(KEY, '1');
+        });
+      });
+    }
+    window.addEventListener('appinstalled', function () {
+      bar.style.display = 'none';
+      localStorage.setItem(KEY, '1');
+    });
+  } catch (e) {}
+})();
+</script>
+<script type="module" src="/static/app.js"></script>
+<script>
+
+
+小鱼来了AI信息发布平台 V1.0					第 57 页 / 共 60 页
+------------------------------------------------------------------------------
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var RELOAD_KEY = 'xyll_sw_reloaded';
+  var reloading = false;
+  function reloadOnce(reason) {
+    if (reloading) return;
+    if (sessionStorage.getItem(RELOAD_KEY) === '1') return;
+    reloading = true;
+    sessionStorage.setItem(RELOAD_KEY, '1');
+    try { console.log('[sw] 检测到前端更新（' + reason + '），正在刷新…'); } catch (e) {}
+    location.reload();
+  }
+  navigator.serviceWorker.addEventListener('message', function (e) {
+    if (e && e.data && e.data.type === 'build-changed') reloadOnce('build-changed');
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    reloadOnce('controllerchange');
+  });
+  window.addEventListener('load', function () {
+    navigator.serviceWorker
+      .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+      .then(function (reg) {
+        try { reg.update(); } catch (e) {}
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') {
+            try { reg.update(); } catch (e) {}
+          }
+        });
+      })
+      .catch(function () {});
+    setTimeout(function () {
+      try { sessionStorage.removeItem(RELOAD_KEY); } catch (e) {}
+    }, 15000);
+  });
+})();
+</script>
+</body>
+</html>
+/* ===== public/sw.js ===== */
+const VERSION = 'xyll-v281';
+const STATIC_CACHE = VERSION + '-static';
+const META_CACHE = 'xyll-meta';
+const BUILD_KEY = '/__xyll_build';
+const CACHE_PREFIX = 'xyll-';
+const NET_TIMEOUT = 4500;
+const PRECACHE = [
+  '/static/manifest.webmanifest',
+  '/static/icon-192.png',
+  '/static/icon-512.png',
+  '/static/icon-180.png',
+
+
+小鱼来了AI信息发布平台 V1.0					第 58 页 / 共 60 页
+------------------------------------------------------------------------------
+];
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(STATIC_CACHE)
+      .then((cache) => cache.addAll(PRECACHE).catch(() => {}))
+      .then(() => self.skipWaiting()),
+  );
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((k) => k.startsWith(CACHE_PREFIX) && k !== STATIC_CACHE && k !== META_CACHE)
+          .map((k) => caches.delete(k)),
+      );
+      await self.clients.claim();
+    })(),
+  );
+});
+let checking = null;
+async function ensureFresh() {
+  if (checking) return checking;
+  checking = (async () => {
+    try {
+      const res = await fetch('/api/version', { cache: 'no-store' });
+      if (!res.ok) return;
+      const json = await res.json();
+      const build = (json && json.data && json.data.build) || '';
+      if (!build) return;
+      const meta = await caches.open(META_CACHE);
+      const old = await meta.match(BUILD_KEY);
+      const oldBuild = old ? await old.text() : '';
+      if (!oldBuild) {
+        await meta.put(BUILD_KEY, new Response(build));
+        return;
+      }
+      if (oldBuild === build) return;
+      const keys = await caches.keys();
+      await Promise.all(
+        keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== META_CACHE).map((k) => caches.del
+      );
+      const meta2 = await caches.open(META_CACHE);
+      await meta2.put(BUILD_KEY, new Response(build));
+      clientsList.forEach((c) => {
+        try {
+          c.postMessage({ type: 'build-changed', build });
+        } catch (e) {
+
+
+小鱼来了AI信息发布平台 V1.0					第 59 页 / 共 60 页
+------------------------------------------------------------------------------
+        }
+      });
+    } catch (e) {
+    } finally {
+      checking = null;
+    }
+  })();
+  return checking;
+}
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms)),
+  ]);
+}
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch (e) {
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/files/') ||
+    url.pathname === '/sw.js'
+  ) {
+    return;
+  }
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      (async () => {
+        try {
+          const fresh = await withTimeout(fetch(req), NET_TIMEOUT);
+          return fresh;
+        } catch (e) {
+          const cached = await caches.match('/');
+          return cached || Response.error();
+        }
+      })(),
+    );
+    event.waitUntil(ensureFresh());
+    return;
+  }
+  if (url.pathname.startsWith('/static/')) {
+    event.respondWith(
+      (async () => {
+
+
+小鱼来了AI信息发布平台 V1.0					第 60 页 / 共 60 页
+------------------------------------------------------------------------------
+        try {
+          const fresh = await fetch(req);
+          if (fresh && fresh.status === 200 && fresh.type === 'basic') {
+            const copy = fresh.clone();
+            caches.open(STATIC_CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return fresh;
+        } catch (e) {
+          const cached = await caches.match(req);
+          if (cached) return cached;
+          return new Response('', { status: 504, statusText: 'offline' });
+        }
+      })(),
+    );
+  }
+});
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type === 'skip-waiting') self.skipWaiting();
+});
+/* ===== package.json ===== */
+{
+  "name": "xiaoyu-laile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "小鱼来了 — AI 信息发布平台（项目 / 活动 / 贸易）+ 群聊会议 + AI 解析",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node scripts/seed.js",
+    "test": "node tests/run-all.mjs",
+    "mp:daily": "node scripts/mp-daily-run.mjs",
+    "mp:push-remote": "node scripts/mp-daily-run.mjs --remote"
+  },
+  "keywords": [
+    "ai",
+    "信息发布",
+    "项目对接",
+    "新能源",
+    "投融资"
+  ],
+  "license": "UNLICENSED",
+  "dependencies": {},
+  "devDependencies": {}
+}
+
+
