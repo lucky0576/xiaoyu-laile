@@ -35,6 +35,7 @@ export const NOTIFY_TYPES = {
   system: '系统消息',
   news: '新闻资讯',
   feedback: '留言',
+  scene_new: '新场景上线（场景广场）',
 
 };
 
@@ -543,6 +544,45 @@ export function pushListingDigest({ days = 1, topN = 8, minGapHours = 20 } = {})
   return targets.length;
 }
 
+/**
+ * 场景广场「新项目上线」通知（2026-12-31 用户要求：场景新项目上线也要推送到邮箱）。
+ *
+ * 场景来源：百度场景（新快照里新增的任务）、杭州场景需求 / 能力供给（后台新建或批量导入）。
+ * 一次更新可能新增多个项目 → 合并成一封「场景上新」通知（站内 + 邮件），不逐条轰炸。
+ * 收件人：全体正常会员（与「新项目上线」共用开关：资料设置 → 新项目上线通知 / 邮件通知）。
+ *
+ * @param {Array<{id:string,title:string,sub?:string,link?:string}>} items
+ * @returns {number} 发送人数
+ */
+export function fanOutSceneNew(items, { excludeUserId = '' } = {}) {
+  const list = (Array.isArray(items) ? items : [])
+    .filter((x) => x && x.id && x.title)
+    .slice(0, 12)
+    .map((x) => ({ id: String(x.id), title: String(x.title).slice(0, 80), sub: String(x.sub || '').slice(0, 60), link: x.link || '#/hangzhou' }));
+  if (!list.length) return 0;
+  const targets = users()
+    .all()
+    .filter((u) => u && !u.disabled && !u.banned && u.id !== excludeUserId && wantsNewProjectNotice(u))
+    .map((u) => u.id);
+  if (!targets.length) return 0;
+  const n = list.length;
+  const first = String(list[0].title || '新场景').slice(0, 30);
+  const title = n === 1 ? `新场景上线：${first}` : `场景广场新上线 ${n} 个项目：${first} 等`;
+  const lines = list
+    .map((it, i) => `${i + 1}. ${it.title}${it.sub ? '（' + it.sub + '）' : ''}`)
+    .join('\n');
+  notifyMany(targets, {
+    type: 'scene_new',
+    title,
+    body:
+      `${lines}\n\n点开查看详情，可直接报价 / 提交对接意向。\n` +
+      `不想收这类邮件？到「资料与设置」关闭「新项目上线通知」或「邮件通知」。`,
+    link: list[0].link,
+    meta: { scene: true, total: n, ids: list.map((x) => x.id) },
+  });
+  return targets.length;
+}
+
 export default {
   follow,
   unfollow,
@@ -562,6 +602,7 @@ export default {
   markRead,
   pruneNotifications,
   pushListingDigest,
+  fanOutSceneNew,
   remindExpiring,
   expireListings,
   notificationStats,

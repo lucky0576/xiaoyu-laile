@@ -30,6 +30,7 @@ import hzSvc, {
 } from '../services/hangzhou.js';
 import db from '../store/db.js';
 import baiduScenesSvc from '../services/baidu-scenes-store.js';
+import notifySvc from '../services/notify.js';
 import {
   BAIDU_SCENES,
   BAIDU_SCENES_CAPTURED_AT,
@@ -48,6 +49,34 @@ function bizFail(res, err, fallback) {
 }
 
 export default function registerHangzhouRoutes(app) {
+  /* 场景「新项目上线」通知：合并成一批（站内 + 邮件），失败不影响主流程 */
+  const sceneNotify = (items, actor) => {
+    try {
+      const list = (items || []).filter(Boolean);
+      if (list.length) notifySvc.fanOutSceneNew(list, { excludeUserId: actor?.id || '' });
+    } catch (e) {
+      console.warn('[hangzhou] 场景上新通知失败:', e.message || e);
+    }
+  };
+  const hzNeedItem = (n) => ({
+    id: n.id,
+    title: n.scene || '场景需求',
+    sub: `杭州场景 · 场景需求${n.org ? ' · ' + n.org : ''}`,
+    link: '#/hangzhou?tab=hangzhou&hzsub=needs&open=' + encodeURIComponent(n.id),
+  });
+  const hzCapItem = (c) => ({
+    id: c.id,
+    title: `${c.company || ''}${c.project ? ' · ' + c.project : ''}`.trim() || '企业能力',
+    sub: `杭州场景 · 能力供给${c.categoryName ? ' · ' + c.categoryName : ''}`,
+    link: '#/hangzhou?tab=hangzhou&hzsub=caps&open=' + encodeURIComponent(c.id),
+  });
+  const bdSceneItem = (b) => ({
+    id: b.id,
+    title: b.title || '百度场景任务',
+    sub: `百度场景 · ${b.kindName || (b.kind === 'recruit' ? '招募任务' : '询价任务')}${b.status ? ' · ' + b.status : ''}`,
+    link: '#/hangzhou?tab=baidu&open=' + encodeURIComponent(b.id),
+  });
+
   /* ---------------- 元信息 ---------------- */
   app.get('/api/hangzhou/meta', (req, res) => {
     return data(res, {
@@ -125,15 +154,24 @@ export default function registerHangzhouRoutes(app) {
   /* 管理端：保存百度场景新快照（items 数组；capturedAt 可选，默认当前时间） */
   app.post('/api/admin/hangzhou/baidu-scenes', (req, res) => {
     try {
-      mustAdmin(req);
+      const admin = mustAdmin(req);
       const body = req.body || {};
       const items = Array.isArray(body) ? body : (Array.isArray(body.items) ? body.items : null);
       if (!items) return fail(res, '请提交 {"items":[...]} 或 JSON 数组', 400, 'bad_request');
+      /* 记录旧快照 id，保存后把「新出现的任务」推给会员（站内 + 邮件） */
+      let oldIds = new Set();
+      try {
+        oldIds = new Set((baiduScenesSvc.getBaiduScenes().items || []).map((x) => String(x.id)));
+      } catch {
+        /* ignore */
+      }
       const out = baiduScenesSvc.saveBaiduScenes({
         items,
         capturedAt: body.capturedAt,
         by: req.user?.nickname || req.user?.id || '',
       });
+      const fresh = (out.items || []).filter((x) => x && x.id && !oldIds.has(String(x.id))).map(bdSceneItem);
+      sceneNotify(fresh, admin);
       return data(res, out);
     } catch (err) {
       return bizFail(res, err, '保存失败');
@@ -228,9 +266,11 @@ export default function registerHangzhouRoutes(app) {
   });
 
   app.post('/api/admin/hangzhou/needs', (req, res) => {
-    mustAdmin(req);
+    const admin = mustAdmin(req);
     try {
-      return data(res, { need: hzSvc.createNeed(req.body || {}) }, 201);
+      const need = hzSvc.createNeed(req.body || {});
+      sceneNotify([hzNeedItem(need)], admin);
+      return data(res, { need }, 201);
     } catch (err) {
       return bizFail(res, err, '创建失败');
     }
@@ -262,9 +302,11 @@ export default function registerHangzhouRoutes(app) {
   });
 
   app.post('/api/admin/hangzhou/caps', (req, res) => {
-    mustAdmin(req);
+    const admin = mustAdmin(req);
     try {
-      return data(res, { cap: hzSvc.createCap(req.body || {}) }, 201);
+      const cap = hzSvc.createCap(req.body || {});
+      sceneNotify([hzCapItem(cap)], admin);
+      return data(res, { cap }, 201);
     } catch (err) {
       return bizFail(res, err, '创建失败');
     }
@@ -295,12 +337,21 @@ export default function registerHangzhouRoutes(app) {
    * body: { kind: 'needs' | 'caps', text: 'JSON 或 TSV' }
    */
   app.post('/api/admin/hangzhou/import', (req, res) => {
-    mustAdmin(req);
+    const admin = mustAdmin(req);
     const kind = str(req.body?.kind, 10) === 'caps' ? 'caps' : 'needs';
     const text = String(req.body?.text || '');
     if (text.length > 400_000) return fail(res, '导入内容过大，请分批导入', 413, 'too_large');
     try {
-      return data(res, hzSvc.importBatch(kind, text));
+      const r = hzSvc.importBatch(kind, text);
+      /* 批量导入新增的条目也推「场景上新」（多条合并成一封） */
+      const added = (r.addedItems || [])
+        .map((x) => {
+          const rec = kind === 'caps' ? hzSvc.getCap(x.id) : hzSvc.getNeed(x.id);
+          return rec ? (kind === 'caps' ? hzCapItem(rec) : hzNeedItem(rec)) : null;
+        })
+        .filter(Boolean);
+      sceneNotify(added, admin);
+      return data(res, r);
     } catch (err) {
       return bizFail(res, err, '导入失败');
     }
