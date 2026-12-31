@@ -92,8 +92,18 @@ function cleanItem(raw, idx) {
     url: String(raw.url || '').slice(0, 300),
     status: String(raw.status || '').slice(0, 20),
   };
-  for (const k of ['titleEn', 'expectBegin', 'expectEnd', 'deadline', 'publishBegin']) {
-    if (raw[k] !== undefined && raw[k] !== null && raw[k] !== '') out[k] = String(raw[k]).slice(0, 60);
+  for (const k of ['titleEn', 'expectBegin', 'expectEnd', 'deadline', 'publishBegin', 'priceType', 'priceText', 'cycle', 'scope', 'projectName', 'projectId']) {
+    if (raw[k] !== undefined && raw[k] !== null && raw[k] !== '') out[k] = String(raw[k]).slice(0, k === 'priceText' ? 80 : 60);
+  }
+  for (const k of ['recruitCount', 'joined', 'totalCollectNum']) {
+    if (raw[k] !== undefined && raw[k] !== null && raw[k] !== '') {
+      const n = Number(raw[k]);
+      out[k] = Number.isFinite(n) ? n : String(raw[k]).slice(0, 20);
+    }
+  }
+  if (raw.dimension) out.dimension = String(raw.dimension).slice(0, 30);
+  for (const k of ['needSample', 'needMessage']) {
+    if (raw[k] !== undefined && raw[k] !== null) out[k] = raw[k] === true || raw[k] === '1' || raw[k] === 1;
   }
   if (raw.summary) out.summary = String(raw.summary).slice(0, 4000);
   if (raw.detail) out.detail = String(raw.detail).slice(0, 20000);
