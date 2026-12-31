@@ -36,6 +36,7 @@ import registerKfqRoutes from './kfq.js';
 import registerShortVideoProfileRoutes from './short-video-profile.js';
 import registerAdsRoutes from './ads.js';
 import registerFuzeyuanRoutes from './fuzeyuan.js';
+import registerAutoPublishRoutes from './auto-publish.js';
 
 export default function registerRoutes(app) {
   registerCoreRoutes(app);
@@ -71,6 +72,7 @@ export default function registerRoutes(app) {
   registerKfqRoutes(app);
   registerShortVideoProfileRoutes(app);
   registerMpRoutes(app);
+  registerAutoPublishRoutes(app);
   registerAdsRoutes(app);
   registerFuzeyuanRoutes(app);
   return app;

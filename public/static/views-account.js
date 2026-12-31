@@ -1601,6 +1601,14 @@ export async function renderMe(ctx, query) {
       cell('#/my-contracts', '📄', '我的合同'),
     ])}
 
+    ${u.isAdmin ? group('自动发布', [
+      cell('#/auto-publish?platform=mp-sub', '📰', '公众号·订阅号'),
+      cell('#/auto-publish?platform=mp-service', '📰', '公众号·服务号'),
+      cell('#/auto-publish?platform=shipinhao', '🎬', '视频号'),
+      cell('#/auto-publish?platform=xiaohongshu', '📕', '小红书'),
+      cell('#/auto-publish?platform=douyin', '🎵', '抖音'),
+    ]) : ''}
+
     ${u.isAdmin ? group('管理', [
       cell('#/admin', '🛠️', '管理后台'),
       cell('#/admin-covers', '🖼️', '封面管理'),

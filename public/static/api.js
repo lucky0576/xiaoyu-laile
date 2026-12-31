@@ -852,6 +852,10 @@ export const service = {
   mpDaily: (query) => api.get('/api/mp/daily', query),
   mpList: () => api.get('/api/mp/list'),
   mpPushDraft: (payload) => api.post('/api/mp/push-draft', payload),
+  autoPublishOverview: () => api.get('/api/auto-publish/overview'),
+  autoPublishChannelsPublish: (body) => api.post('/api/auto-publish/channels/publish', body || {}),
+  autoPublishSocialLogin: (platform) => api.post('/api/auto-publish/social/login', { platform }),
+  autoPublishSocialPublish: (body) => api.post('/api/auto-publish/social/publish', body || {}),
   adminListings: (query) => api.get('/api/admin/listings', query),
   adminModerate: (id, action, note) => api.post(`/api/admin/listings/${id}/moderate`, { action, note }),
 
