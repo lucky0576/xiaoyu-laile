@@ -34,7 +34,7 @@ export async function renderAdminHangzhou(ctx) {
     service.adminBaiduQuotes({ status: '' }).catch(() => ({ items: [] })),
     service.hangzhouBaiduScenes().catch(() => null),
   ]);
-  const bdMeta = bdScenesRes || { total: 0, capturedAt: '', ageDays: null, stale: false, refreshDays: 7, dueAt: '' };
+  const bdMeta = bdScenesRes || { total: 0, capturedAt: '', ageDays: null, stale: false, refreshLabel: '每周一、周三、周五', dueAt: '' };
   const quotes = quoteRes.items || [];
   const quotePending = quotes.filter((q) => q.status === 'pending').length;
 
@@ -89,14 +89,14 @@ export async function renderAdminHangzhou(ctx) {
 
     <div class="hzadm-panel hide" id="hzadm-baidu">
       <div class="card card-pad">
-        <div class="strong mb8">🌐 百度场景数据（每周更新一次）</div>
+        <div class="strong mb8">🌐 百度场景数据（${ui.esc(bdMeta.refreshLabel || '每周一、周三、周五')}更新）</div>
         <div class="small muted" style="line-height:1.9" id="hzadm-bd-status">
           上次抓取：<b>${ui.esc(bdMeta.capturedAt || '—')}</b>${bdMeta.ageDays !== null && bdMeta.ageDays !== undefined ? `（${bdMeta.ageDays} 天前）` : ''} · 共 <b>${bdMeta.total || 0}</b> 条
-          ${bdMeta.stale ? `<span class="badge warn" style="margin-left:6px">已超过 ${bdMeta.refreshDays || 7} 天，请更新</span>` : '<span class="badge ok" style="margin-left:6px">在有效期内</span>'}
+          ${bdMeta.stale ? `<span class="badge warn" style="margin-left:6px">已过更新日（${ui.esc(bdMeta.refreshLabel || '每周一、周三、周五')}），请更新</span>` : '<span class="badge ok" style="margin-left:6px">在有效期内</span>'}
           ${bdMeta.dueAt ? `<span class="tiny dim"> · 下次更新截止 ${ui.esc(bdMeta.dueAt)}</span>` : ''}
         </div>
         <div class="tiny dim mt8" style="line-height:1.8">数据源为「采集渠道项目广场」（test.baidu.com/collection/channel/square），需登录百度众测渠道账号，服务器无法匿名抓取。<br>
-          更新步骤：① 用爬虫脚本抓取新的任务列表 + 详情（<code>baidu/</code> 下的脚本）；② 整理成 items 数组 JSON；③ 粘贴到下方保存 —— <b>保存后立即生效、无需重启</b>；超过 7 天未更新会自动给管理员发站内提醒。</div>
+          更新步骤：① 用爬虫脚本抓取新的任务列表 + 详情（<code>baidu/</code> 下的脚本）；② 整理成 items 数组 JSON；③ 粘贴到下方保存 —— <b>保存后立即生效、无需重启</b>；百度众测场景每周一、三、五更新，过了更新日仍未更新会自动给管理员发站内提醒。</div>
         <div class="field mt12"><label>更新数据 JSON（支持 <code>{"capturedAt":"YYYY-MM-DD HH:mm","items":[...]}</code> 或直接 <code>[ ... ]</code>；capturedAt 不填默认当前时间）</label>
           <textarea class="textarea" id="hzadm-bd-json" rows="10" placeholder='{"capturedAt":"2027-01-06 10:00","items":[{"id":"1466","kind":"inquiry","kindName":"询价任务","title":"德国/法国/波兰采集需求","status":"询价中","publishBegin":"2026-12-28 11:47:05","deadline":"2026-12-31 11:47:05","summary":"...","detail":"..."}]}'></textarea></div>
         <div class="hzadm-actions">
@@ -391,7 +391,7 @@ export async function renderAdminHangzhou(ctx) {
           ui.toast(`已更新：${r.total} 条 · 抓取时间 ${r.capturedAt}`, 'ok');
           const statusEl = root.querySelector('#hzadm-bd-status');
           if (statusEl && r) {
-            statusEl.innerHTML = `上次抓取：<b>${ui.esc(r.capturedAt || '—')}</b>${r.ageDays !== null && r.ageDays !== undefined ? `（${r.ageDays} 天前）` : ''} · 共 <b>${r.total || 0}</b> 条 ${r.stale ? `<span class="badge warn" style="margin-left:6px">已超过 ${r.refreshDays || 7} 天，请更新</span>` : '<span class="badge ok" style="margin-left:6px">在有效期内</span>'}${r.dueAt ? `<span class="tiny dim"> · 下次更新截止 ${ui.esc(r.dueAt)}</span>` : ''}`;
+            statusEl.innerHTML = `上次抓取：<b>${ui.esc(r.capturedAt || '—')}</b>${r.ageDays !== null && r.ageDays !== undefined ? `（${r.ageDays} 天前）` : ''} · 共 <b>${r.total || 0}</b> 条 ${r.stale ? `<span class="badge warn" style="margin-left:6px">已过更新日（${ui.esc(r.refreshLabel || '每周一、周三、周五')}），请更新</span>` : '<span class="badge ok" style="margin-left:6px">在有效期内</span>'}${r.dueAt ? `<span class="tiny dim"> · 下次更新截止 ${ui.esc(r.dueAt)}</span>` : ''}`;
           }
           const tabEl = root.querySelector('.hzadm-tab[data-tab="baidu"] i'); if (tabEl && r) tabEl.textContent = String(r.total || 0);
           root.querySelector('#hzadm-bd-json').value = '';

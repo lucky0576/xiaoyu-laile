@@ -46,6 +46,7 @@ export async function renderHangzhou(ctx, query = {}) {
   const baiduSourceUrl = baiduRes.sourceUrl || '';
   const baiduAgeDays = baiduRes.ageDays;
   const baiduStale = !!baiduRes.stale;
+  const baiduRefreshLabel = baiduRes.refreshLabel || '每周一、周三、周五';
   const recentItems = (recentRes && recentRes.items) || [];
   const recentHref = (it) => {
     if (it.kind === 'baidu') return `#/hangzhou?tab=baidu&open=${encodeURIComponent(it.id)}`;
@@ -129,7 +130,7 @@ export async function renderHangzhou(ctx, query = {}) {
 
     <div class="hz-foot">
       <span id="hz-foot-hz" class="${scene === 'hangzhou' ? '' : 'hide'}">数据来自杭州市 AI+X 首批场景供需清单（官方征集），点开任意一条可查看详情、匹配对方、提交对接意向。</span>
-      <span id="hz-foot-bd" class="${scene === 'baidu' ? '' : 'hide'}" style="font-size:11.5px">🌐 百度场景为「采集渠道项目广场」公开任务快照（${ui.esc(baiduCapturedAt)} 抓取${baiduAgeDays !== null && baiduAgeDays !== undefined ? `，${baiduAgeDays} 天前` : ''}${baiduStale ? ' ⚠️ 已超过 7 天未更新，正在更新中' : ''}），仅供参考，请以原页面为准。来源：${ui.esc(baiduSourceUrl)}</span>
+<span id="hz-foot-bd" class="${scene === 'baidu' ? '' : 'hide'}" style="font-size:11.5px">🌐 百度场景为「采集渠道项目广场」公开任务快照（${ui.esc(baiduCapturedAt)} 抓取${baiduAgeDays !== null && baiduAgeDays !== undefined ? `，${baiduAgeDays} 天前` : ''}，${ui.esc(baiduRefreshLabel)}更新${baiduStale ? ' ⚠️ 已过更新日，正在更新中' : ''}），仅供参考，请以原页面为准。来源：${ui.esc(baiduSourceUrl)}</span>
     </div>
   </div>`;
 

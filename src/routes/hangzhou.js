@@ -58,7 +58,7 @@ export default function registerHangzhouRoutes(app) {
     });
   });
 
-  /* ---------------- 百度场景（采集渠道项目广场 快照；每周更新一次） ---------------- */
+  /* ---------------- 百度场景（采集渠道项目广场 快照；每周一、三、五更新） ---------------- */
   app.get('/api/hangzhou/baidu-scenes', (req, res) => {
     const meta = baiduScenesSvc.getBaiduScenes();
     return data(res, meta);
@@ -144,7 +144,7 @@ export default function registerHangzhouRoutes(app) {
     try {
       mustAdmin(req);
       const m = baiduScenesSvc.getBaiduScenes();
-      return data(res, { capturedAt: m.capturedAt, ageDays: m.ageDays, stale: m.stale, refreshDays: m.refreshDays, dueAt: m.dueAt, total: m.total, from: m.from, updatedBy: m.updatedBy, updatedAt: m.updatedAt });
+      return data(res, { capturedAt: m.capturedAt, ageDays: m.ageDays, stale: m.stale, refreshDays: m.refreshDays, refreshLabel: m.refreshLabel, refreshWeekdays: m.refreshWeekdays, dueAt: m.dueAt, total: m.total, from: m.from, updatedBy: m.updatedBy, updatedAt: m.updatedAt });
     } catch (err) {
       return bizFail(res, err, '读取失败');
     }

@@ -1,11 +1,13 @@
 /**
- * 百度场景（百度众测 · 采集渠道项目广场）快照存储 + 每周更新状态
+ * 百度场景（百度众测 · 采集渠道项目广场）快照存储 + 更新状态
  *
  * 背景（2026-12-30 用户要求）：百度场景数据 **每周要更新一次**。
+ * 2026-12-31 调整：改为 **每周更新 3 次：周一、周三、周五**（百度众测场景按此节奏更新）。
  *   - 默认读取静态快照 src/data/baidu-scenes.js（2026-12-28 抓取）
  *   - 管理员可在「场景管理 → 百度场景」粘贴新抓取的 JSON → 写入 db.collection('baidu_scenes').get('latest')
  *     （覆盖静态数据、无需重启发版；公开接口 /api/hangzhou/baidu-scenes 优先返回这份 override）
- *   - 超过 7 天未更新 → stale=true；server.js 定时任务每天给管理员发一次站内提醒
+ *   - 到期规则：下次更新日 = 抓取时间之后的下一个周一/周三/周五（同一时刻）；
+ *     过了该时刻仍未更新 → stale=true；server.js 定时任务每天给管理员发一次站内提醒
  *
  * 数据采集：来源 test.baidu.com/collection/channel/square 需要登录百度众测渠道账号，
  * 服务器端无法匿名抓取；本地爬虫脚本见 workspace 的 baidu/（crawl_all_cdp.mjs 等），
@@ -20,7 +22,9 @@ import {
   BAIDU_SCENES_SOURCE_NAME,
 } from '../data/baidu-scenes.js';
 
-const REFRESH_DAYS = 7;
+const REFRESH_WEEKDAYS = [1, 3, 5]; // 周一、周三、周五（北京时间）
+const REFRESH_LABEL = '每周一、周三、周五';
+const REFRESH_DAYS = 3; // 兼容旧字段：两次更新之间的最大间隔天数
 const KEY = 'latest';
 const REMIND_ID = 'baidu_scenes_remind';
 const DAY_MS = 86400_000;
@@ -46,6 +50,31 @@ export function formatCapturedAt(ms) {
   const d = new Date((Number(ms) || Date.now()) + 8 * 3600_000);
   const p = (n) => String(n).padStart(2, '0');
   return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+
+/** 下一次应更新时刻：抓取时间之后的下一个周一/周三/周五（北京时间，同一时刻） */
+export function nextRefreshDue(ts) {
+  if (!ts) return 0;
+  for (let delta = 1; delta <= 7; delta++) {
+    const cand = ts + delta * DAY_MS;
+    const bjDay = new Date(cand + 8 * 3600_000).getUTCDay();
+    if (REFRESH_WEEKDAYS.includes(bjDay)) return cand;
+  }
+  return ts + 7 * DAY_MS;
+}
+
+/** 按「周一/三/五更新」计算快照新鲜度状态（now 可注入便于测试） */
+export function computeRefreshState(capturedAt, now = Date.now()) {
+  const ts = parseCapturedAt(capturedAt);
+  const dueTs = nextRefreshDue(ts);
+  return {
+    ageDays: ts ? Math.max(0, Math.floor((now - ts) / DAY_MS)) : null,
+    stale: !ts || now >= dueTs,
+    refreshDays: REFRESH_DAYS,
+    refreshLabel: REFRESH_LABEL,
+    refreshWeekdays: REFRESH_WEEKDAYS,
+    dueAt: dueTs ? formatCapturedAt(dueTs) : '',
+  };
 }
 
 /** 只保留白名单字段，去掉奇怪的大字段（详情/附件保留，其它丢弃） */
@@ -105,20 +134,14 @@ export function getBaiduScenes() {
     items = BAIDU_SCENES;
     capturedAt = BAIDU_SCENES_CAPTURED_AT;
   }
-  const ts = parseCapturedAt(capturedAt);
-  const now = Date.now();
-  const ageDays = ts ? Math.max(0, Math.floor((now - ts) / DAY_MS)) : null;
-  const stale = !ts || now - ts >= REFRESH_DAYS * DAY_MS;
+  const freshness = computeRefreshState(capturedAt);
   return {
     items,
     total: items.length,
     capturedAt,
     sourceUrl: BAIDU_SCENES_SOURCE_URL,
     sourceName: BAIDU_SCENES_SOURCE_NAME,
-    ageDays,
-    stale,
-    refreshDays: REFRESH_DAYS,
-    dueAt: ts ? formatCapturedAt(ts + REFRESH_DAYS * DAY_MS) : '',
+    ...freshness,
     updatedBy,
     updatedAt,
     from,
@@ -167,7 +190,7 @@ export function saveBaiduScenes({ items, capturedAt, by } = {}) {
   return getBaiduScenes();
 }
 
-/** 每周更新提醒：超过 7 天未更新 → 给所有管理员发站内通知（每个自然日最多一次） */
+/** 更新提醒：过了下一个更新日（周一/三/五）仍未更新 → 给所有管理员发站内通知（每个自然日最多一次） */
 export function checkAndRemind(now = Date.now()) {
   const meta = getBaiduScenes();
   if (!meta.stale) return { reminded: false, stale: false, ageDays: meta.ageDays, capturedAt: meta.capturedAt };
@@ -181,8 +204,8 @@ export function checkAndRemind(now = Date.now()) {
       notifySvc.notify({
         userId: a.id,
         type: 'system',
-        title: '百度场景快照已超过 7 天，请更新',
-        body: `上次抓取：${meta.capturedAt}（${meta.ageDays} 天前）。每周需更新一次：进入「场景管理 → 百度场景」，粘贴新抓取的数据 JSON 保存即可。`,
+        title: '百度场景快照已到更新日（周一/三/五），请更新',
+        body: `上次抓取：${meta.capturedAt}（${meta.ageDays} 天前）。百度众测场景每周一、三、五更新：请进入「场景管理 → 百度场景」，粘贴新抓取的数据 JSON 保存即可。`,
         link: '#/admin-hangzhou',
         meta: { channel: 'baidu-scenes', key: 'stale' },
       });
@@ -195,4 +218,15 @@ export function checkAndRemind(now = Date.now()) {
   return { reminded: true, stale: true, ageDays: meta.ageDays, capturedAt: meta.capturedAt, admins: admins.length };
 }
 
-export default { getBaiduScenes, saveBaiduScenes, checkAndRemind, parseCapturedAt, formatCapturedAt, REFRESH_DAYS };
+export default {
+  getBaiduScenes,
+  saveBaiduScenes,
+  checkAndRemind,
+  parseCapturedAt,
+  formatCapturedAt,
+  nextRefreshDue,
+  computeRefreshState,
+  REFRESH_DAYS,
+  REFRESH_LABEL,
+  REFRESH_WEEKDAYS,
+};
