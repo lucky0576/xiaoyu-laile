@@ -10,7 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { ROOT, DATA_DIR } from '../config.js';
+import { ROOT, DATA_DIR, config } from '../config.js';
+import mpArticle from './mp-article.js';
 import db, { newId } from '../store/db.js';
 import distribution from './distribution.js';
 
@@ -623,4 +624,30 @@ export async function publishItem(item, targetsRaw) {
   return { type: item.type, id: item.id, title: item.title, ok: results.every((r) => r.ok), results };
 }
 
-export default { overview, loginWithKey, logout, normalizeAccounts, accountsList, previewItem, publishItem, loadMpIssue, previewMpIssue, publishMpIssue, SUPPORTED_ARTICLE_PLATFORMS };
+/**
+ * 把平台当天汇总文章（与公众号同一篇）通过蚁小二发布到指定文章平台。
+ * 用已授权账号（头条号 / 新浪微博 / 百家号），内部走 validate → dry-run → publish。
+ * @param {string} dateArg YYYY-MM-DD
+ * @param {string[]} platformNames 蚁小二平台名，如 ['头条号'] / ['新浪微博'] / ['百家号']
+ */
+export async function publishDailyArticle(dateArg, platformNames = []) {
+  const date = String(dateArg || shanghaiDate()).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Object.assign(new Error('日期格式应为 YYYY-MM-DD'), { code: 'bad_date' });
+  const art = await mpArticle.getDailyArticle({ date, siteHost: String(config.siteDomain || 'www.xiaoyulaile.icu') });
+  if (!art || art.empty || !art.html) throw Object.assign(new Error(date + ' 没有可发布的文章内容'), { code: 'article_empty' });
+  const all = await accountsList();
+  const want = new Set(platformNames.map(String));
+  const accs = (all || []).filter((a) => Number(a.status) === 1 && want.has(String(a.platformName || '')));
+  if (!accs.length) throw Object.assign(new Error('蚁小二没有已授权的目标账号（' + [...want].join('、') + '）'), { code: 'account_missing' });
+  const targets = accs.map((a) => ({ accountId: String(a.id), platform: String(a.platformName || ''), accountName: a.platformAccountName || a.platformName || '' }));
+  const item = {
+    type: 'mp_daily', typeLabel: '公众号图文', id: 'mp_daily_' + art.date,
+    title: art.title || '', summary: art.digest || '', body: htmlToText(art.html || ''),
+    sourceName: '小鱼来了', sourceUrl: art.content_source_url || '', publishedAt: art.date,
+    tags: [],
+  };
+  const r = await publishItem(item, targets);
+  return { date: art.date, title: art.title || '', articleUrl: art.content_source_url || '', ...r };
+}
+
+export default { overview, loginWithKey, logout, normalizeAccounts, accountsList, previewItem, publishItem, loadMpIssue, previewMpIssue, publishMpIssue, publishDailyArticle, SUPPORTED_ARTICLE_PLATFORMS };

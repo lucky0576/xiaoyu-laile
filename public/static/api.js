@@ -856,6 +856,7 @@ export const service = {
   autoPublishChannelsPublish: (body) => api.post('/api/auto-publish/channels/publish', body || {}),
   autoPublishSocialLogin: (platform) => api.post('/api/auto-publish/social/login', { platform }),
   autoPublishSocialPublish: (body) => api.post('/api/auto-publish/social/publish', body || {}),
+  autoPublishArticlePublish: (body) => api.post('/api/auto-publish/article/publish', body || {}),
   adminListings: (query) => api.get('/api/admin/listings', query),
   adminModerate: (id, action, note) => api.post(`/api/admin/listings/${id}/moderate`, { action, note }),
 

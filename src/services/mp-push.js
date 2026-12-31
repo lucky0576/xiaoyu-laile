@@ -9,7 +9,9 @@
  *     → 生成 900×383 封面（调 scripts/mp-daily-cover.py，需要服务器有 Pillow）
  *     → material/add_material?type=image 换成 thumb_media_id
  *     → draft/add 建草稿
- *   「发表」永远留给人点：订阅号一天只能群发一次，API 发出去收不回。
+ *   默认只建草稿（「发表」由人到公众号后台点）。
+ *   2026-12-31 起支持自动发布：建完草稿后调用 freepublish/submit（发布能力，非群发），
+ *   公众号会生成永久文章链接并公开可见，无需人工去后台点「发表」。
  */
 import path from 'node:path';
 import fs from 'node:fs/promises';
@@ -308,4 +310,55 @@ export async function pushToDraft(article, opts = {}) {
   return out;
 }
 
-export default { pushToDraft, saveCoverFromBase64 };
+/**
+ * 把草稿箱里的一篇草稿提交「发布」（freepublish/submit）—— 自动发布，不需要人到后台点发表。
+ * 注意：这是「发布」不是「群发」；接口返回 publish_id，发布结果异步生效，可再用 getPublishStatus 查询。
+ */
+export async function publishDraft(account, mediaId) {
+  if (!mediaId) {
+    const e = new Error('缺少草稿 mediaId，无法发布');
+    e.code = 'mp_no_media_id';
+    throw e;
+  }
+  const token = await getAccessToken(false, account);
+  const res = await fetch(`${API}/cgi-bin/freepublish/submit?access_token=${encodeURIComponent(token)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ media_id: String(mediaId) }),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || j.errcode) {
+    const e = new Error(j.errmsg || `公众号发布失败（HTTP ${res.status}）`);
+    e.errcode = j.errcode;
+    e.code = 'mp_publish_failed';
+    e.hint = j.errcode === 48001 ? '这个号没有发布接口权限' : '';
+    throw e;
+  }
+  return { publishId: String(j.publish_id || ''), msgDataId: String(j.msg_data_id || '') };
+}
+
+/** 查询 freepublish 发布状态（publish_status：0 成功 / 1 发布中 / 2 原创校验失败 / 3 常规失败 / 4 平台审核失败 / 5 发布成功） */
+export async function getPublishStatus(account, publishId) {
+  const token = await getAccessToken(false, account);
+  const res = await fetch(`${API}/cgi-bin/freepublish/get?access_token=${encodeURIComponent(token)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ publish_id: String(publishId) }),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || j.errcode) {
+    const e = new Error(j.errmsg || `查询发布状态失败（HTTP ${res.status}）`);
+    e.errcode = j.errcode;
+    throw e;
+  }
+  const item = (j.article_detail && Array.isArray(j.article_detail.item) && j.article_detail.item[0]) || {};
+  return {
+    publishId: String(j.publish_id || publishId),
+    status: j.publish_status,
+    failIdx: Array.isArray(j.fail_idx) ? j.fail_idx : [],
+    articleUrl: item.article_url || '',
+    articleId: item.article_id || '',
+  };
+}
+
+export default { pushToDraft, saveCoverFromBase64, publishDraft, getPublishStatus };

@@ -17,6 +17,9 @@ const TABS = [
   { id: 'shipinhao', name: '视频号', short: '视频号', icon: '🎬', platform: 'channels' },
   { id: 'xiaohongshu', name: '小红书', short: '小红书', icon: '📕', platform: 'social' },
   { id: 'douyin', name: '抖音', short: '抖音', icon: '🎵', platform: 'social' },
+  { id: 'toutiao', name: '今日头条', short: '今日头条', icon: '📰', platform: 'article' },
+  { id: 'weibo', name: '微博', short: '微博', icon: '🌤️', platform: 'article' },
+  { id: 'baidu', name: '百度', short: '百度', icon: '🐾', platform: 'article' },
 ];
 
 const STATUS_TEXT = {
@@ -117,12 +120,14 @@ export async function renderAutoPublish(ctx, params = {}) {
               <input type="date" id="ap-mp-date" class="input" style="width:auto" value="${esc(ov.today || todayCN())}">
               <button class="btn btn-sm btn-primary" id="ap-mp-load" type="button">查看这一天</button>
               <button class="btn btn-sm" id="ap-mp-push" type="button" disabled>推送到${name}草稿箱</button>
+              <button class="btn btn-sm btn-primary" id="ap-mp-publish-now" type="button" disabled>🚀 自动发布（不用手动）</button>
             </div>
             <div id="ap-mp-info" class="mt8"><div class="tiny dim">选择日期后加载当天文章。</div></div>
           </div>`;
 
         const infoEl = body.querySelector('#ap-mp-info');
         const pushBtn = body.querySelector('#ap-mp-push');
+        const publishNowBtn = body.querySelector('#ap-mp-publish-now');
         const loadBtn = body.querySelector('#ap-mp-load');
         const dateEl = body.querySelector('#ap-mp-date');
 
@@ -136,6 +141,7 @@ export async function renderAutoPublish(ctx, params = {}) {
               mpArt = null;
               infoEl.innerHTML = `<div class="tiny" style="color:#b45309">${esc(d)} 没有可发的信息（当天平台没有新发布的内容）。</div>`;
               if (pushBtn) pushBtn.disabled = true;
+              if (publishNowBtn) publishNowBtn.disabled = true;
               return;
             }
             mpArt = art;
@@ -151,40 +157,63 @@ export async function renderAutoPublish(ctx, params = {}) {
                 <div class="tiny dim mt4">${esc(art.digest || '')}</div>
               </div>`;
             if (pushBtn) pushBtn.disabled = !info.configured;
+            if (publishNowBtn) publishNowBtn.disabled = !info.configured;
           } catch (e) {
             mpArt = null;
             infoEl.innerHTML = `<div class="tiny" style="color:#c0392b">⚠️ ${esc(e?.message || '加载失败')}</div>`;
             if (pushBtn) pushBtn.disabled = true;
+            if (publishNowBtn) publishNowBtn.disabled = true;
           } finally {
             loadBtn.disabled = false;
           }
         });
 
-        pushBtn?.addEventListener('click', async () => {
+        const doPush = async (publishNow) => {
           if (!mpArt) return;
           const okGo = await ui.confirmDialog({
-            title: `推送到${name}草稿箱`,
-            message: `会把「${mpArt.title}」推到${name}草稿箱；不会直接群发，发表请到公众号后台点。继续？`,
-            okText: '推送',
+            title: publishNow ? `自动发布到${name}` : `推送到${name}草稿箱`,
+            message: publishNow
+              ? `会把「${mpArt.title}」直接发布到${name}（调用微信发布接口，不需要再去后台点「发表」）。发布后公开可见。确认发布？`
+              : `会把「${mpArt.title}」推到${name}草稿箱；不会直接群发，发表请到公众号后台点。继续？`,
+            okText: publishNow ? '直接发布' : '推送',
           });
           if (!okGo) return;
-          pushBtn.disabled = true;
-          const old = pushBtn.textContent;
-          pushBtn.textContent = '推送中，通常 10—30 秒…';
+          const btns = [pushBtn, publishNowBtn].filter(Boolean);
+          btns.forEach((b) => {
+            b.disabled = true;
+          });
+          const activeBtn = publishNow ? publishNowBtn : pushBtn;
+          const old = activeBtn.textContent;
+          activeBtn.textContent = publishNow ? '发布中，通常 10—30 秒…' : '推送中，通常 10—30 秒…';
           try {
-            const r = await service.mpPushDraft({ date: mpArt.date, article: { ...mpArt }, account: acc });
+            const payload = { date: mpArt.date, article: { ...mpArt }, account: acc };
+            if (publishNow) payload.publishNow = true;
+            const r = await service.mpPushDraft(payload);
             const results = r?.results || [];
             const ok = results.filter((x) => x.ok).length;
             const bad = results.filter((x) => !x.ok);
-            infoEl.innerHTML += `<div class="tiny mt8" style="color:${bad.length ? '#b45309' : '#0e8f5f'}">✅ 已推送到${name}草稿箱（成功 ${ok} 个）${bad.length ? '；失败：' + esc(bad.map((x) => x.error || x.name).join('；')) : ''}。请到公众号后台检查排版并发表。</div>`;
-            ui.toast(`已进${name}草稿箱`, 'ok');
-            pushBtn.textContent = '✅ 已在草稿箱';
+            if (publishNow) {
+              const pr = r?.publishResults || [];
+              const pubOk = pr.filter((x) => x.published);
+              const pubBad = pr.filter((x) => !x.published);
+              infoEl.innerHTML += `<div class="tiny mt8" style="color:${pubBad.length ? '#b45309' : '#0e8f5f'}">${pubOk.length ? `✅ 已提交发布（发布 ID ${esc(pubOk.map((x) => x.publishId).join('、'))}；公众号发布异步生效，通常 1 分钟内可见）` : '未提交发布'}${pubBad.length ? '；失败：' + esc(pubBad.map((x) => x.publishError || x.name).join('；')) : ''}</div>`;
+              ui.toast(pubOk.length ? `已提交发布到${name}` : '发布失败', pubOk.length ? 'ok' : 'err');
+              if (pubOk.length) activeBtn.textContent = '✅ 已提交发布';
+              else activeBtn.disabled = false;
+            } else {
+              infoEl.innerHTML += `<div class="tiny mt8" style="color:${bad.length ? '#b45309' : '#0e8f5f'}">✅ 已推送到${name}草稿箱（成功 ${ok} 个）${bad.length ? '；失败：' + esc(bad.map((x) => x.error || x.name).join('；')) : ''}。请到公众号后台检查排版并发表。</div>`;
+              ui.toast(`已进${name}草稿箱`, 'ok');
+              activeBtn.textContent = '✅ 已在草稿箱';
+            }
           } catch (e) {
-            ui.toast(e?.message || '推送失败', 'err');
-            pushBtn.textContent = old;
-            pushBtn.disabled = false;
+            ui.toast(e?.message || (publishNow ? '发布失败' : '推送失败'), 'err');
+            activeBtn.textContent = old;
+            activeBtn.disabled = false;
+            if (publishNow && pushBtn) pushBtn.disabled = false;
           }
-        });
+        };
+        pushBtn?.addEventListener('click', () => doPush(false));
+        publishNowBtn?.addEventListener('click', () => doPush(true));
       };
 
       /* ------------------------------ 视频号 ------------------------------ */
@@ -375,6 +404,95 @@ export async function renderAutoPublish(ctx, params = {}) {
         });
       };
 
+      /* --------------------- 今日头条 / 微博 / 百度 --------------------- */
+      const renderArticle = () => {
+        const key = active.id;
+        const meta = (ov.articles || []).find((a) => a.id === key) || { name: active.name, ready: false, accountName: '', yxName: '' };
+        const recs = ((ov.records && ov.records.articles) || []).filter((r) => r.platform === key);
+        body.innerHTML = `
+          <div class="card card-pad">
+            <div class="row between mb6">
+              <div class="strong">${active.icon} ${esc(active.name)}自动发布</div>
+              <span class="badge ${meta.ready ? 'ok' : 'warn'}">${meta.ready ? '已授权' : '未授权'}</span>
+            </div>
+            <div class="tiny dim">把平台当天汇总文章（与公众号同一篇）通过蚁小二自动发布到「${esc(meta.yxName || active.name)}」${meta.accountName ? ' · 账号：' + esc(meta.accountName) : ''}。${meta.ready ? '' : ' 需要先在蚁小二绑定并授权该平台账号。'}</div>
+            <div class="row gap8 mt8" style="align-items:center;flex-wrap:wrap">
+              <input type="date" id="ap-art-date" class="input" style="width:auto" value="${esc(ov.today || todayCN())}">
+              <button class="btn btn-sm btn-primary" id="ap-art-load" type="button">查看这一天</button>
+              <button class="btn btn-sm btn-primary" id="ap-art-publish" type="button" disabled>🚀 自动发布到${esc(active.name)}</button>
+            </div>
+            <div id="ap-art-info" class="mt8"><div class="tiny dim">选择日期后加载当天文章。</div></div>
+          </div>
+          <div class="card card-pad mt12">
+            <div class="strong mb6">最近发布记录</div>
+            ${
+              recs.length
+                ? recs
+                    .map(
+                      (r) =>
+                        `<div class="tiny" style="padding:4px 0">${r.ok ? '✅' : '❌'} ${esc(r.at ? fmtTime(r.at) : '')} · ${esc(r.name || '')} · ${esc(r.title || '')}${r.taskSetId ? ' · 任务 ' + esc(r.taskSetId) : ''}${r.error ? ' · ' + esc(r.error) : ''}</div>`,
+                    )
+                    .join('')
+                : '<div class="tiny dim">暂无记录</div>'
+            }
+          </div>`;
+        const infoEl = body.querySelector('#ap-art-info');
+        const loadBtn = body.querySelector('#ap-art-load');
+        const pubBtn = body.querySelector('#ap-art-publish');
+        let art = null;
+        loadBtn?.addEventListener('click', async () => {
+          const d = body.querySelector('#ap-art-date')?.value || todayCN();
+          infoEl.innerHTML = '<div class="tiny dim">正在生成当天文章，通常 3—10 秒…</div>';
+          loadBtn.disabled = true;
+          try {
+            const a = await service.mpDaily({ date: d });
+            if (!a || a.empty) {
+              art = null;
+              infoEl.innerHTML = `<div class="tiny" style="color:#b45309">${esc(d)} 没有可发布的文章（当天没有新发布内容）。</div>`;
+              if (pubBtn) pubBtn.disabled = true;
+              return;
+            }
+            art = a;
+            const s = a.stats || {};
+            infoEl.innerHTML = `<div class="card card-pad" style="background:#f8fafc"><div class="row gap8" style="flex-wrap:wrap"><span class="badge ok">${esc(a.date)}</span><span class="badge">${s.count || 0} 条信息</span><span class="badge">${s.cities || 0} 个城市</span></div><div class="small" style="font-weight:600;margin-top:8px">${esc(a.title || '')}</div><div class="tiny dim mt4">${esc(a.digest || '')}</div></div>`;
+            if (pubBtn) pubBtn.disabled = !meta.ready;
+          } catch (e) {
+            art = null;
+            infoEl.innerHTML = `<div class="tiny" style="color:#c0392b">⚠️ ${esc(e?.message || '加载失败')}</div>`;
+            if (pubBtn) pubBtn.disabled = true;
+          } finally {
+            loadBtn.disabled = false;
+          }
+        });
+        pubBtn?.addEventListener('click', async () => {
+          if (!art || busy) return;
+          const okGo = await ui.confirmDialog({
+            title: `发布到${active.name}`,
+            message: `将把「${art.title}」通过蚁小二发布到${active.name}（账号：${meta.accountName || meta.yxName}），发布后公开可见。确认发布？`,
+            okText: '发布',
+          });
+          if (!okGo) return;
+          busy = true;
+          pubBtn.disabled = true;
+          const old = pubBtn.textContent;
+          pubBtn.textContent = '发布中…约 10—60 秒';
+          try {
+            const r = await service.autoPublishArticlePublish({ platform: key, date: art.date });
+            const res = (r?.result?.results || [])[0] || {};
+            infoEl.innerHTML += `<div class="tiny mt8" style="color:#0e8f5f">✅ 已提交发布到${esc(active.name)}（账号：${esc(res.accountName || meta.accountName || '')}${res.taskSetId ? ' · 任务 ' + esc(res.taskSetId) : ''}）。</div>`;
+            ui.toast(`已提交发布到${active.name}`, 'ok');
+            await loadOverview();
+            if (active.platform === 'article' && _still()) renderArticle();
+          } catch (e) {
+            ui.toast(e?.message || '发布失败', 'err');
+            pubBtn.textContent = old;
+            pubBtn.disabled = false;
+          } finally {
+            busy = false;
+          }
+        });
+      };
+
       const _still = () => document.body.contains(root);
 
       const pollTick = async () => {
@@ -409,6 +527,7 @@ export async function renderAutoPublish(ctx, params = {}) {
         stopPoll();
         if (active.platform === 'mp') renderMp();
         else if (active.platform === 'channels') renderChannels();
+        else if (active.platform === 'article') renderArticle();
         else {
           renderSocial();
           const key = active.id;

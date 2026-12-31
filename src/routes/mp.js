@@ -42,9 +42,32 @@ export default function registerMpRoutes(app) {
         coverBase64: body.coverBase64 || '',
         author: body.author || '',
       });
+      /*
+       * publishNow：建完草稿后立刻调 freepublish/submit 自动发布（不用人到公众号后台点发表）。
+       * 2026-12-31 用户要求「公众号可以自动发布吗 不需要手动」。
+       */
+      const wantPublish = body.publishNow === true || body.publishNow === '1' || body.publishNow === 'true';
+      let publishResults = null;
+      if (wantPublish) {
+        publishResults = [];
+        for (const one of r.results || []) {
+          if (!one.ok || !one.mediaId) {
+            publishResults.push({ account: one.account, name: one.name, published: false, publishError: '草稿未创建成功，无法发布' });
+            continue;
+          }
+          try {
+            const pr = await mpPush.publishDraft(one.account, one.mediaId);
+            publishResults.push({ account: one.account, name: one.name, published: true, publishId: pr.publishId, msgDataId: pr.msgDataId, mediaId: one.mediaId });
+          } catch (pe) {
+            publishResults.push({ account: one.account, name: one.name, published: false, publishError: pe.message || '发布失败', errcode: pe.errcode || 0, mediaId: one.mediaId });
+          }
+        }
+      }
       const failed = (r.results || []).filter((x) => !x.ok);
       return data(res, {
         pushed: true,
+        publishNow: wantPublish,
+        publishResults,
         // 部分成功也要如实告诉调用方：哪个号成了、哪个号没成、为什么
         partial: failed.length > 0,
         results: r.results,

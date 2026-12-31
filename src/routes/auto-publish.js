@@ -16,6 +16,7 @@ import { promisify } from 'node:util';
 import { ROOT, DATA_DIR } from '../config.js';
 import { data, fail, mustAuth } from './_util.js';
 import * as mpConfig from '../services/mp-config.js';
+import yixiaoer from '../services/yixiaoer.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -59,6 +60,48 @@ function fileAgeMs(file) {
 const loginRunning = new Set(); // xiaohongshu / douyin
 const socialBusy = new Set(); // xiaohongshu / douyin
 const channelBusy = new Set(); // day / night
+const articleBusy = new Set(); // toutiao / weibo / baidu
+
+/* 今日头条 / 微博 / 百度：通过蚁小二已授权账号发布平台当天汇总文章 */
+const ARTICLE_PLATFORMS = {
+  toutiao: { name: '今日头条', yx: '头条号' },
+  weibo: { name: '微博', yx: '新浪微博' },
+  baidu: { name: '百度', yx: '百家号' },
+};
+let yxCache = { at: 0, accounts: [] };
+async function yxAccounts() {
+  if (Date.now() - yxCache.at < 60000 && yxCache.accounts.length) return yxCache.accounts;
+  const all = await yixiaoer.accountsList();
+  yxCache = { at: Date.now(), accounts: Array.isArray(all) ? all : [] };
+  return yxCache.accounts;
+}
+function readArticleRecords() {
+  const file = path.join(DATA_DIR, 'auto-publish', 'article-ledger.jsonl');
+  const out = [];
+  try {
+    const lines = fs.readFileSync(file, 'utf8').trim().split('\n').slice(-60);
+    for (const ln of lines) {
+      try {
+        const r = JSON.parse(ln);
+        if (r) out.push(r);
+      } catch {
+        /* ignore */
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return out.slice(-20).reverse();
+}
+function appendArticleRecord(rec) {
+  try {
+    const dir = path.join(DATA_DIR, 'auto-publish');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(path.join(dir, 'article-ledger.jsonl'), JSON.stringify(rec) + '\n', 'utf8');
+  } catch {
+    /* ignore */
+  }
+}
 
 function socialBase(platform) {
   return path.join(DATA_DIR, platform === 'xiaohongshu' ? 'xiaohongshu' : 'douyin');
@@ -169,7 +212,7 @@ function requireAdmin(req, res) {
 
 export default function registerAutoPublishRoutes(app) {
   /** 全部平台总览（状态 / 今日队列 / 最近记录） */
-  app.get('/api/auto-publish/overview', (req, res) => {
+  app.get('/api/auto-publish/overview', async (req, res) => {
     const user = requireAdmin(req, res);
     if (!user) return;
     const mp = mpConfig.accountsPublic().map((a) => ({
@@ -180,17 +223,78 @@ export default function registerAutoPublishRoutes(app) {
       needSecret: Boolean(a.needSecret),
       appIdMasked: a.appIdMasked || '',
     }));
+    let articles = [];
+    try {
+      const accs = await yxAccounts();
+      articles = Object.entries(ARTICLE_PLATFORMS).map(([id, meta]) => {
+        const a = accs.find((x) => String(x.platformName || '') === meta.yx && Number(x.status) === 1);
+        return { id, name: meta.name, yxName: meta.yx, ready: Boolean(a), accountName: a ? a.platformAccountName || a.platformName || '' : '' };
+      });
+    } catch (e) {
+      articles = Object.entries(ARTICLE_PLATFORMS).map(([id, meta]) => ({
+        id,
+        name: meta.name,
+        yxName: meta.yx,
+        ready: false,
+        accountName: '',
+        error: String(e?.message || e).slice(0, 120),
+      }));
+    }
     return data(res, {
       today: todayCN(),
       mp,
+      articles,
       channels: channelsOverview(),
       xiaohongshu: socialStatus('xiaohongshu'),
       douyin: socialStatus('douyin'),
       records: {
         xiaohongshu: readSocialRecords('xiaohongshu'),
         douyin: readSocialRecords('douyin'),
+        articles: readArticleRecords(),
       },
     });
+  });
+
+  /** 今日头条 / 微博 / 百度：把当天汇总文章通过蚁小二自动发布 */
+  app.post('/api/auto-publish/article/publish', async (req, res) => {
+    const user = requireAdmin(req, res);
+    if (!user) return;
+    const platform = String(req.body?.platform || '');
+    const meta = ARTICLE_PLATFORMS[platform];
+    if (!meta) return fail(res, '不支持的平台', 400, 'bad_platform');
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.date || '')) ? String(req.body.date) : todayCN();
+    if (articleBusy.has(platform)) return fail(res, meta.name + '正在发布中，请稍候', 409, 'busy');
+    articleBusy.add(platform);
+    const startedAt = new Date().toISOString();
+    try {
+      const r = await yixiaoer.publishDailyArticle(date, [meta.yx]);
+      const first = (r.results || [])[0] || {};
+      appendArticleRecord({
+        at: new Date().toISOString(),
+        startedAt,
+        platform,
+        name: meta.name,
+        date,
+        title: r.title || '',
+        ok: Boolean(r.ok),
+        taskSetId: first.taskSetId || '',
+        accountName: first.accountName || '',
+        error: first.error || '',
+      });
+      if (!r.ok) {
+        return res.status(500).json({
+          ok: false,
+          error: '发布失败：' + String(first.error || (r.results || []).map((x) => x.error).filter(Boolean).join('；') || '未知错误').slice(0, 200),
+          data: { result: r },
+        });
+      }
+      return data(res, { platform, name: meta.name, result: r });
+    } catch (e) {
+      appendArticleRecord({ at: new Date().toISOString(), startedAt, platform, name: meta.name, date, title: '', ok: false, error: String(e?.message || e).slice(0, 200) });
+      return fail(res, (e?.message || '发布失败').slice(0, 240), 500, e?.code || 'publish_failed');
+    } finally {
+      articleBusy.delete(platform);
+    }
   });
 
   /** 视频号：立即发一条（trigger 既有浏览器自动发布脚本） */

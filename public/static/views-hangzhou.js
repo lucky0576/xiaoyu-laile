@@ -89,6 +89,11 @@ export async function renderHangzhou(ctx, query = {}) {
   ].join('');
 
   const html = `
+  <style>
+    .hz-card-acts{display:inline-flex;align-items:center;gap:8px;flex:none}
+    .hz-share-mini{border:1px solid var(--line,#e2e8f0);background:#fff;color:#334155;border-radius:999px;padding:4px 10px;font-size:12px;line-height:1.2;cursor:pointer;white-space:nowrap}
+    .hz-share-mini:active{background:#f1f5f9}
+  </style>
   <div class="page hz-page">
     <div class="hz-hero">
       <div class="hz-hero-badge">🤖 场景供需 · 机会对接</div>
@@ -182,7 +187,10 @@ export async function renderHangzhou(ctx, query = {}) {
                   <div class="hz-card-sum">${ui.esc(n.summary)}</div>
                   <div class="hz-card-meta">
                     <span class="hz-mode">🤝 ${ui.esc(n.mode || '合作模式待沟通')}</span>
-                    <span class="hz-more">查看详情与匹配 ›</span>
+                    <span class="hz-card-acts">
+                      <button class="hz-share-mini" data-share-item="need" data-share-id="${ui.esc(n.id)}" type="button">📤 分享</button>
+                      <span class="hz-more">查看详情与匹配 ›</span>
+                    </span>
                   </div>
                 </div>`,
               )
@@ -213,7 +221,10 @@ export async function renderHangzhou(ctx, query = {}) {
                   <div class="hz-card-sum">${ui.esc(c.summary)}</div>
                   <div class="hz-card-meta">
                     <span class="hz-mode">🤝 ${ui.esc((c.mode || '').slice(0, 40))}</span>
-                    <span class="hz-more">查看详情与匹配 ›</span>
+                    <span class="hz-card-acts">
+                      <button class="hz-share-mini" data-share-item="cap" data-share-id="${ui.esc(c.id)}" type="button">📤 分享</button>
+                      <span class="hz-more">查看详情与匹配 ›</span>
+                    </span>
                   </div>
                 </div>`,
               )
@@ -252,7 +263,10 @@ export async function renderHangzhou(ctx, query = {}) {
                   ${b.summary ? `<div class="hz-card-sum">${ui.esc(b.summary)}</div>` : ''}
                   <div class="hz-card-meta">
                     <span class="hz-mode">${isInq ? '📥 公开询价' : '🏷 渠道范围：' + ui.esc(b.scope || '—')}</span>
-                    <span class="hz-more">查看详情 ›</span>
+                    <span class="hz-card-acts">
+                      <button class="hz-share-mini" data-share-item="baidu" data-share-id="${ui.esc(b.id)}" type="button">📤 分享</button>
+                      <span class="hz-more">查看详情 ›</span>
+                    </span>
                   </div>
                 </div>`;
               })
@@ -317,7 +331,48 @@ export async function renderHangzhou(ctx, query = {}) {
         }, 200),
       );
 
+      const shareFor = (kind, id) => {
+        const origin = typeof location !== 'undefined' ? location.origin : '';
+        if (kind === 'need') {
+          const n = needs.find((x) => String(x.id) === String(id));
+          if (!n) return null;
+          return {
+            title: n.scene || '场景需求',
+            desc: [n.org, n.summary].filter(Boolean).join('｜'),
+            url: `${origin}/#/hangzhou?tab=hangzhou&hzsub=needs&open=${encodeURIComponent(n.id)}`,
+            tag: '场景需求',
+          };
+        }
+        if (kind === 'cap') {
+          const c = caps.find((x) => String(x.id) === String(id));
+          if (!c) return null;
+          return {
+            title: `${c.company || ''} · ${c.project || ''}`,
+            desc: [c.company, c.summary].filter(Boolean).join('｜'),
+            url: `${origin}/#/hangzhou?tab=hangzhou&hzsub=caps&open=${encodeURIComponent(c.id)}`,
+            tag: '能力供给',
+          };
+        }
+        const b = baidu.find((x) => String(x.id) === String(id));
+        if (!b) return null;
+        const bits = [b.kindName, b.status, b.deadline ? '截止 ' + String(b.deadline).slice(0, 16) : '', b.priceText || ''].filter(Boolean).join(' · ');
+        return {
+          title: b.title || '百度场景任务',
+          desc: [bits, b.summary || ''].filter(Boolean).join('\n'),
+          url: `${origin}/#/hangzhou?tab=baidu&open=${encodeURIComponent(b.id)}`,
+          tag: '百度场景',
+        };
+      };
+
       listEl.addEventListener('click', (e) => {
+        const shareBtn = e.target.closest('[data-share-item]');
+        if (shareBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          const payload = shareFor(shareBtn.getAttribute('data-share-item'), shareBtn.getAttribute('data-share-id'));
+          if (payload) shareSceneItem(payload);
+          return;
+        }
         const card = e.target.closest('.hz-card');
         if (!card) return;
         if (card.dataset.kind === 'need') openNeedDetail(card.dataset.id);
@@ -340,6 +395,25 @@ export async function renderHangzhou(ctx, query = {}) {
       }
     },
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* 子项分享：场景广场里每个子项目（百度场景任务 / 杭州场景需求 / 能力供给）都能单独分享 */
+/* ------------------------------------------------------------------ */
+async function shareSceneItem(payload) {
+  if (!payload) return;
+  try {
+    const m = await import('./share.js');
+    await m.openQuickShare({
+      title: payload.title || '小鱼来了 · 场景供需',
+      desc: payload.desc || '',
+      url: payload.url || (typeof location !== 'undefined' ? location.href : ''),
+      tag: payload.tag || '场景广场',
+      image: payload.image || '',
+    });
+  } catch (err) {
+    ui.toast(err.message || '分享失败', 'err');
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -404,6 +478,7 @@ function openBaiduDetail(id) {
       <button class="btn btn-primary btn-block mt12" id="bd-quote-btn" type="button" style="font-size:15px">💰 填写报价 · 最大可完成数量 / 单位报价</button>
       <div class="tiny dim center mt6">在小鱼来了直接填写报价单（含优势说明与样例上传），管理员审核后给出审核结果</div>
       <button class="btn btn-outline btn-block mt8" id="bd-my-quotes" type="button">📋 查看我的报价记录</button>
+      <button class="btn btn-outline btn-block mt8" id="bd-share-btn" type="button">📤 分享这个项目</button>
     </div>`;
   ui.openSheet({
     title: isInq ? '百度询价任务详情' : '百度垂类招募任务详情',
@@ -417,6 +492,15 @@ function openBaiduDetail(id) {
       sheet.querySelector('#bd-my-quotes')?.addEventListener('click', () => {
         close && close();
         openMyBaiduQuotes(b);
+      });
+      sheet.querySelector('#bd-share-btn')?.addEventListener('click', () => {
+        const bits = [b.kindName, b.status, b.deadline ? '截止 ' + String(b.deadline).slice(0, 16) : '', b.priceText || ''].filter(Boolean).join(' · ');
+        shareSceneItem({
+          title: b.title || '百度场景任务',
+          desc: [bits, b.summary || ''].filter(Boolean).join('\n'),
+          url: `${location.origin}/#/hangzhou?tab=baidu&open=${encodeURIComponent(b.id)}`,
+          tag: '百度场景',
+        });
       });
       sheet.querySelectorAll('[data-bd-prev]').forEach((a) => {
         a.addEventListener('click', async (e) => {
@@ -663,6 +747,7 @@ async function openNeedDetail(id) {
       }
 
       <button class="btn btn-primary btn-block mt12" id="hz-intent-btn">提交对接意向</button>
+      <button class="btn btn-outline btn-block mt8" id="hz-share-need-btn" type="button">📤 分享这条场景需求</button>
       <div class="tiny dim center mt8">提交后平台会联系你核对需求，并按官方渠道推进对接</div>
     </div>`;
 
@@ -674,6 +759,14 @@ async function openNeedDetail(id) {
       sheet.querySelector('#hz-intent-btn')?.addEventListener('click', () => {
         close();
         openIntentForm({ kind: 'need', targetId: need.id, targetName: need.scene, org: need.org });
+      });
+      sheet.querySelector('#hz-share-need-btn')?.addEventListener('click', () => {
+        shareSceneItem({
+          title: need.scene || '场景需求',
+          desc: [need.org, need.summary || (need.content || '').slice(0, 120)].filter(Boolean).join('｜'),
+          url: `${location.origin}/#/hangzhou?tab=hangzhou&hzsub=needs&open=${encodeURIComponent(need.id)}`,
+          tag: '场景需求',
+        });
       });
       sheet.querySelectorAll('.hz-match').forEach((el) => {
         el.addEventListener('click', () => {
@@ -747,6 +840,7 @@ async function openCapDetail(id) {
       }
 
       <button class="btn btn-primary btn-block mt12" id="hz-intent-btn">联系这家企业 / 提交对接意向</button>
+      <button class="btn btn-outline btn-block mt8" id="hz-share-cap-btn" type="button">📤 分享这家企业能力</button>
     </div>`;
 
   ui.openSheet({
@@ -757,6 +851,14 @@ async function openCapDetail(id) {
       sheet.querySelector('#hz-intent-btn')?.addEventListener('click', () => {
         close();
         openIntentForm({ kind: 'cap', targetId: cap.id, targetName: cap.company, org: cap.company });
+      });
+      sheet.querySelector('#hz-share-cap-btn')?.addEventListener('click', () => {
+        shareSceneItem({
+          title: `${cap.company || ''} · ${cap.project || ''}`,
+          desc: [cap.company, cap.summary || (cap.ability || '').slice(0, 120)].filter(Boolean).join('｜'),
+          url: `${location.origin}/#/hangzhou?tab=hangzhou&hzsub=caps&open=${encodeURIComponent(cap.id)}`,
+          tag: '能力供给',
+        });
       });
       sheet.querySelectorAll('.hz-match').forEach((el) => {
         el.addEventListener('click', () => {
